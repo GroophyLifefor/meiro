@@ -24,6 +24,16 @@ class RoomPersistence(private val db: MeiroDatabase) : Persistence {
 
     @Serializable private data class SourceRefDto(val source: String, val id: String = "", val url: String = "")
 
+    /**
+     * `sourcesJson` of a song, read by hand: it is `[{"source":"…","id":"…","url":"…"}, …]` as [SyncJson] writes it (no
+     * defaults), 4,000 songs of it were 0.4 s of the app's start. Anything this does not recognise (an escape, a
+     * space, another shape) goes to the serializer.
+     */
+    private fun sourceRefs(json: String): List<SourceRef> {
+        if (json == "[]" || json.isEmpty()) return emptyList()
+        return fastSourceRefs(json) ?: SyncJson.decodeFromString(ListSerializer(SourceRefDto.serializer()), json).map { SourceRef(it.source, it.id, it.url) }
+    }
+
     private fun t(i: Instant) = Rfc3339Nano.format(i)
     private fun p(s: String) = Rfc3339Nano.parse(s)
     private fun tn(i: Instant?) = i?.let(::t)
@@ -40,7 +50,7 @@ class RoomPersistence(private val db: MeiroDatabase) : Persistence {
                         source = i.source, key = i.key, url = i.url, title = i.title, artist = i.artist, durationMs = i.durationMs,
                         state = i.state, thumbnail = i.thumbnail, albumThumbnail = i.albumThumbnail, why = i.why, mbid = i.mbid,
                         artistMbid = i.artistMbid, artistState = i.artistState, addedAt = p(i.addedAt), updatedAt = p(i.updatedAt),
-                        sources = SyncJson.decodeFromString(ListSerializer(SourceRefDto.serializer()), i.sourcesJson).map { SourceRef(it.source, it.id, it.url) },
+                        sources = sourceRefs(i.sourcesJson),
                     )
                 },
                 removed = tombs[l.id].orEmpty().map { Tombstone(it.source, it.key, it.url, it.title, it.artist, p(it.removedAt)) },
@@ -112,4 +122,41 @@ class RoomPersistence(private val db: MeiroDatabase) : Persistence {
     override fun saveOutboxJson(json: String) = dao.putDocument(DocumentRow("outbox", json))
     override fun loadLinksJson(): String? = dao.document("links")
     override fun saveLinksJson(json: String) = dao.putDocument(DocumentRow("links", json))
+}
+
+/** The scanner behind [RoomPersistence.sourceRefs]; null when the text is not exactly the plain shape. Internal for the tests. */
+internal fun fastSourceRefs(json: String): List<SourceRef>? {
+    val n = json.length
+    if (n < 2 || json[0] != '[' || json[n - 1] != ']') return null
+    val out = ArrayList<SourceRef>(2)
+    var i = 1
+    if (json[i] == ']') return out
+    while (true) {
+        if (json[i] != '{') return null
+        i++
+        var source = ""; var id = ""; var url = ""
+        if (json[i] != '}') {
+            while (true) {
+                if (json[i] != '"') return null
+                val ke = json.indexOf('"', i + 1); if (ke < 0) return null
+                val key = json.substring(i + 1, ke)
+                if (ke + 2 >= n || json[ke + 1] != ':' || json[ke + 2] != '"') return null
+                val ve = json.indexOf('"', ke + 3); if (ve < 0) return null
+                val v = json.substring(ke + 3, ve)
+                if (v.indexOf('\\') >= 0) return null
+                when (key) { "source" -> source = v; "id" -> id = v; "url" -> url = v; else -> return null }
+                i = ve + 1
+                if (i >= n) return null
+                if (json[i] == ',') { i++; continue }
+                if (json[i] == '}') break
+                return null
+            }
+        }
+        i++ // past the '}'
+        out.add(SourceRef(source, id, url))
+        if (i >= n) return null
+        if (json[i] == ',') { i++; continue }
+        if (json[i] == ']' && i == n - 1) return out
+        return null
+    }
 }

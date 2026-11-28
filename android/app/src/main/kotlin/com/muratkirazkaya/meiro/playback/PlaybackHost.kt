@@ -24,11 +24,27 @@ object PlaybackHost {
     /** What is playing, or null when the queue is empty (the mini player is hidden). */
     val ui: StateFlow<PlayerUi?> = _ui
 
+    // The player's clock moves every 250 ms; a screen that only needs to know what plays must not redraw for it.
+    // [core] is [ui] with the position zeroed (it changes only when something else does), [position] and [progress]
+    // are the clock alone, read by the seek bar, the lyrics and the mini player's bar.
+    private val _core = MutableStateFlow<PlayerUi?>(null)
+    val core: StateFlow<PlayerUi?> = _core
+    private val _position = MutableStateFlow(0L)
+    val position: StateFlow<Long> = _position
+    private val _progress = MutableStateFlow(0f)
+    val progress: StateFlow<Float> = _progress
+    private fun setUi(state: PlayerUi?) {
+        _core.value = state?.copy(positionMs = 0)
+        _position.value = state?.positionMs ?: 0L
+        _progress.value = state?.progress ?: 0f
+        _ui.value = state
+    }
+
     private val engineFlow = MutableStateFlow<PlaybackEngine?>(null)
     private var controller: MediaController? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    internal fun publish(state: PlayerUi?) { _ui.value = state }
+    internal fun publish(state: PlayerUi?) { setUi(state) }
 
     private val _notices = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** What playback has to tell the listener once (a track passed over because it did not play): shown as a snack. */
@@ -36,7 +52,7 @@ object PlaybackHost {
     internal fun notice(message: String) { _notices.tryEmit(message) }
     internal fun attach(e: PlaybackEngine) { engineFlow.value = e }
     internal fun detach(e: PlaybackEngine?) {
-        if (e != null && engineFlow.value === e) { engineFlow.value = null; _ui.value = null; controller?.release(); controller = null }
+        if (e != null && engineFlow.value === e) { engineFlow.value = null; setUi(null); controller?.release(); controller = null }
     }
 
     /**

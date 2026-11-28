@@ -16,9 +16,19 @@ android {
         applicationId = "com.muratkirazkaya.meiro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = "0.1.0"
         ndk { abiFilters += listOf("x86_64", "arm64-v8a") }
+    }
+    // The release build is what goes on the phone: not debuggable (Compose is several times slower when it is), signed
+    // with the same debug keystore as before so it installs over the debug build and keeps its data and downloads.
+    // No R8 shrinking: youtubedl-android, Room and the serializers need keep rules nobody has tested yet.
+    buildTypes {
+        release {
+            isDebuggable = false
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     buildFeatures { compose = true }
     testOptions {

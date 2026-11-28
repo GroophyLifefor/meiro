@@ -73,7 +73,7 @@ fun coverBrush(hue: Int, spread: Int = 50) = Brush.linearGradient(
 )
 
 @Composable
-fun MiniPlayer(state: MiniState, modifier: Modifier = Modifier, onPlayPause: () -> Unit = {}, onNext: () -> Unit = {}, onOpen: () -> Unit = {}) {
+fun MiniPlayer(state: MiniState, modifier: Modifier = Modifier, onPlayPause: () -> Unit = {}, onNext: () -> Unit = {}, onOpen: () -> Unit = {}, liveProgress: androidx.compose.runtime.State<Float>? = null) {
     val c = Meiro.colors
     Box(
         modifier.fillMaxWidth().height(64.dp).inv("mini", bg = c.surfaceContainerHigh, radiusDp = 16f)
@@ -121,7 +121,7 @@ fun MiniPlayer(state: MiniState, modifier: Modifier = Modifier, onPlayPause: () 
                 .clip(RoundedCornerShape(1.dp)).background(c.outlineVariant),
         ) {
             Box(
-                Modifier.fillMaxWidth(state.progress).fillMaxHeight()
+                Modifier.fillMaxWidth((liveProgress?.value ?: state.progress).coerceIn(0f, 1f)).fillMaxHeight()
                     .inv("mini.bar.fill", bg = c.primary, radiusDp = 1f)
                     .clip(RoundedCornerShape(1.dp)).background(c.primary),
             )

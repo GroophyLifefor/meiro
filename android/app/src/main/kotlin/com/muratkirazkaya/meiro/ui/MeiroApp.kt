@@ -185,7 +185,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     val entry by nav.currentBackStackEntryAsState()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val playing by PlaybackHost.ui.collectAsState()
+    val playing by PlaybackHost.core.collectAsState()
     val route = entry?.destination?.route
     // A list keeps the tab it was opened from selected (Kütüphane, or Ana sayfa for a quick pick), as the mock's stack
     // does; an album or artist page carries the tab it was opened from (it can be several pages deep).
@@ -241,10 +241,13 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         MeiroShell(
             selected = selected,
             onSelect = { tab ->
+                // The mock's 'tab' action: a tab opens at its own first page, whatever was open (`st.stack = []`). The
+                // saved stack of a tab is not brought back: it put a list opened from Kütüphane back over it, so the
+                // tab could not be left to its own page.
                 nav.navigate(tab.route) {
-                    popUpTo(Tab.Home.route) { saveState = true }
+                    popUpTo(Tab.Home.route) { saveState = false }
                     launchSingleTop = true
-                    restoreState = true
+                    restoreState = false
                 }
             },
             bars = bars,
@@ -252,6 +255,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
             onPlayPause = { PlaybackHost.togglePlay(ctx) },
             onNext = { PlaybackHost.next(ctx) },
             onOpenPlayer = openPlayer,
+            miniProgress = PlaybackHost.progress.collectAsState(),
         ) {
             NavHost(
                 nav, startDestination = Tab.Home.route,
@@ -411,7 +415,7 @@ private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit) {
     val batches by c.downloader.state.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
     val online by com.muratkirazkaya.meiro.downloads.Online.state.collectAsState()
-    val now by PlaybackHost.ui.collectAsState()
+    val now by PlaybackHost.core.collectAsState()
     var sort by rememberSaveable { mutableStateOf(DownloadSort.Newest) }
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(5_000); tick++ } }
@@ -479,7 +483,7 @@ private fun HomeRoute(
     val version by c.libraries.version.collectAsState()
     val historyVersion by c.historyVersion.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
-    val now by PlaybackHost.ui.collectAsState()
+    val now by PlaybackHost.core.collectAsState()
     var clock by remember { mutableStateOf(ZonedDateTime.now()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); clock = ZonedDateTime.now() } }
     val playingKey = now?.item?.key
@@ -593,7 +597,7 @@ private fun MixRoute(c: AppContainer, onBack: () -> Unit, onSnack: (String) -> U
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
     val version by c.libraries.version.collectAsState()
-    val now by PlaybackHost.ui.collectAsState()
+    val now by PlaybackHost.core.collectAsState()
     val lib = remember(version) { HomeMapping.dailyMix(c.libraries.list(), c.engine.settings.dailyMixId) }
     // The mix is gone (no mix stored any more): back to where it was opened from.
     if (lib == null) { LaunchedEffect(Unit) { onBack() }; return }
@@ -622,7 +626,7 @@ private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (S
     val openPlayer = LocalOpenPlayer.current
     val ctl = c.search
     val s by ctl.state.collectAsState()
-    val now by PlaybackHost.ui.collectAsState()
+    val now by PlaybackHost.core.collectAsState()
     val listsVersion by c.libraries.version.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
     val playingKey = now?.item?.key
@@ -663,7 +667,7 @@ private fun PlaylistRoute(c: AppContainer, id: String, onBack: () -> Unit, onSna
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
     val version by c.libraries.version.collectAsState()
-    val now by PlaybackHost.ui.collectAsState()
+    val now by PlaybackHost.core.collectAsState()
     val lib = remember(version, id) { c.libraries.get(id) }
     // The list is gone (deleted on another device, say): back to the lists.
     if (lib == null) { LaunchedEffect(Unit) { onBack() }; return }
@@ -719,7 +723,7 @@ private fun YtmListRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnac
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
-    val now by PlaybackHost.ui.collectAsState()
+    val now by PlaybackHost.core.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
     var retry by remember { mutableStateOf(0) }
     val loaded by produceState<Pair<com.muratkirazkaya.meiro.data.Library?, String?>?>(null, id, retry) {
@@ -788,7 +792,7 @@ private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack:
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
     val scope = rememberCoroutineScope()
-    val now by PlaybackHost.ui.collectAsState()
+    val now by PlaybackHost.core.collectAsState()
     val version by c.libraries.version.collectAsState()
     var retry by remember { mutableStateOf(0) }
     val loaded = rememberBrowsePage(c, id, retry)
@@ -834,7 +838,7 @@ private fun ArtistRoute(c: AppContainer, id: String, onBack: () -> Unit, onAlbum
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
-    val now by PlaybackHost.ui.collectAsState()
+    val now by PlaybackHost.core.collectAsState()
     val version by c.libraries.version.collectAsState()
     var retry by remember { mutableStateOf(0) }
     val loaded = rememberBrowsePage(c, id, retry)
@@ -872,7 +876,7 @@ private fun MbArtistRoute(c: AppContainer, mbid: String, onBack: () -> Unit, onA
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
-    val now by PlaybackHost.ui.collectAsState()
+    val now by PlaybackHost.core.collectAsState()
     val version by c.libraries.version.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
     var retry by remember { mutableStateOf(0) }
@@ -912,7 +916,7 @@ private fun MbArtistRoute(c: AppContainer, mbid: String, onBack: () -> Unit, onA
  */
 @Composable
 private fun PlayerRoute(
-    c: AppContainer, p: com.muratkirazkaya.meiro.playback.PlayerUi, bars: SystemBars, sheetTab: com.muratkirazkaya.meiro.ui.screens.PlayerTab?,
+    c: AppContainer, p0: com.muratkirazkaya.meiro.playback.PlayerUi, bars: SystemBars, sheetTab: com.muratkirazkaya.meiro.ui.screens.PlayerTab?,
     onSheet: (com.muratkirazkaya.meiro.ui.screens.PlayerTab?) -> Unit,
     onClose: () -> Unit, onSnack: (String) -> Unit,
 ) {
@@ -920,6 +924,9 @@ private fun PlayerRoute(
     val scope = rememberCoroutineScope()
     val menus = LocalMenus.current
     val version by c.libraries.version.collectAsState()
+    // The clock is read here, not by the shell: only the open player redraws for it.
+    val clock by PlaybackHost.position.collectAsState()
+    val p = remember(p0, clock) { p0.copy(positionMs = clock) }
     LightStatusBarIcons()
     val linkVersion by c.linker.version.collectAsState()
     val linkOf: (String, String) -> String? = remember(version, linkVersion) {
@@ -1032,7 +1039,7 @@ private fun HistoryRoute(c: AppContainer, signedIn: Boolean, onBack: () -> Unit,
     val historyVersion by c.historyVersion.collectAsState()
     val version by c.libraries.version.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
-    val now by PlaybackHost.ui.collectAsState()
+    val now by PlaybackHost.core.collectAsState()
     var filter by rememberSaveable { mutableStateOf(HistoryMapping.ALL) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }

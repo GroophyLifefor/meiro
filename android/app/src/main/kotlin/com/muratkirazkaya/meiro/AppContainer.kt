@@ -151,7 +151,7 @@ class AppContainer(private val context: Context) {
     fun startAutoLink() {
         linkScope.launch {
             var last: Pair<String, String>? = null
-            com.muratkirazkaya.meiro.playback.PlaybackHost.ui.collect { p ->
+            com.muratkirazkaya.meiro.playback.PlaybackHost.core.collect { p ->
                 val item = p?.item ?: return@collect
                 val k = item.provider() to item.key
                 if (k == last) return@collect
