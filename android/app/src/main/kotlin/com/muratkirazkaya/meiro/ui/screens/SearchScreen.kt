@@ -1,5 +1,6 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.blocksTabSwipe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -133,7 +134,7 @@ fun SearchScreen(ui: SearchUi, playing: Boolean, actions: SearchActions, state: 
                 return@LazyColumn
             }
             item(key = "chips") {
-                LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(SearchChip.entries.size) { i ->
                         val f = SearchChip.entries[i]
                         val sel = f == ui.chip
@@ -144,7 +145,7 @@ fun SearchScreen(ui: SearchUi, playing: Boolean, actions: SearchActions, state: 
                 }
             }
             item(key = "providers") {
-                LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { SearchChipBox("prov.ytm", "YouTube Music", ui.ytmOn, { actions.onProvider(Provider.Ytm) }) { SourceLogo("prov.ytm.logo", Provider.Ytm, false) } }
                     item { SearchChipBox("prov.sc", "SoundCloud", ui.scOn, { actions.onProvider(Provider.Sc) }) { SourceLogo("prov.sc.logo", Provider.Sc, false) } }
                 }
@@ -166,7 +167,7 @@ fun SearchScreen(ui: SearchUi, playing: Boolean, actions: SearchActions, state: 
             if (ui.albums.isNotEmpty()) {
                 item(key = "albums.head") { SectionHead("Albümler", "albums.title") }
                 item(key = "albums") {
-                    LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         itemsIndexed(ui.albums, key = { i, t -> "t$i/${t.key}" }) { i, t -> AlbumTile("album${i + 1}", t) { actions.onAlbum(i) } }
                     }
                 }

@@ -152,8 +152,11 @@ fun SongRow(
     onLink: () -> Unit = {},
 ) {
     val c = Meiro.colors
+    // A row with ⋮ swiped left plays its track next (the mock's row swipe); not the queue's rows, which have a drag handle.
+    val playNext = LocalRowPlayNext.current
     Row(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).then(if (row.dim) Modifier.alpha(0.55f) else Modifier)
+        modifier.rowSwipe(if (playNext != null && row.menu && dragHandle == null) ({ playNext(onMore) }) else null)
+            .fillMaxWidth().heightIn(min = 64.dp).then(if (row.dim) Modifier.alpha(0.55f) else Modifier)
             .then(if (row.now) Modifier.background(c.primary.copy(alpha = 0.12f)) else Modifier)
             .clickableNoIndication(onClick).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

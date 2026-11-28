@@ -73,7 +73,7 @@ fun SearchField(
                 )
             }
             BasicTextField(
-                value, onValue, Modifier.fillMaxWidth().focusRequester(focus),
+                value, onValue, Modifier.fillMaxWidth().focusRequester(focus).blocksTabSwipe(),
                 textStyle = MeiroType.FieldInput.toStyle(c.onSurface), singleLine = true,
                 cursorBrush = SolidColor(c.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

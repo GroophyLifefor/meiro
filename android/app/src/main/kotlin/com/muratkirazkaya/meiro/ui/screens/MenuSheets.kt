@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import com.muratkirazkaya.meiro.ui.components.LocalSheetProgress
 import com.muratkirazkaya.meiro.ui.components.sheetScrim
 import com.muratkirazkaya.meiro.ui.components.sheetSlide
+import com.muratkirazkaya.meiro.ui.components.sheetDrag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,7 +94,7 @@ fun MenuSheetFrame(p: String, bars: SystemBars, onDismiss: () -> Unit, tall: Boo
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .then(if (tall) Modifier.height(maxHeight * 0.88f) else Modifier.heightIn(max = maxHeight * 0.88f))
-                .sheetSlide(prog)
+                .sheetSlide(prog).sheetDrag(prog, onDismiss)
                 .inv("$p.sheet", bg = c.surfaceContainerLow, radiusDp = 28f).clip(shape).background(c.surfaceContainerLow)
                 .clickableNoIndication {}.padding(bottom = maxOf(20.dp, bars.bottom)),
         ) {

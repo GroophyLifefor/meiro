@@ -1,5 +1,6 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.blocksTabSwipe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,7 +112,7 @@ fun HomeScreen(ui: HomeUi, playing: Boolean, actions: HomeActions, state: LazyLi
             if (ui.picks.isNotEmpty()) {
                 item(key = "picks.head") { SectionHead("Hızlı seçimler", "quick.title") }
                 item(key = "picks") {
-                    LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         itemsIndexed(ui.picks, key = { i, t -> "p$i/${t.key}" }) { i, t -> AlbumTile("pick${i + 1}", t) { actions.onPick(i) } }
                     }
                 }
@@ -123,7 +124,7 @@ fun HomeScreen(ui: HomeUi, playing: Boolean, actions: HomeActions, state: LazyLi
             if (ui.releases.isNotEmpty()) {
                 item(key = "releases.head") { SectionHead("YouTube Music: Yeni çıkanlar", "fresh.title", "Tümü", "fresh.allBtn", actions.onReleases) }
                 item(key = "releases") {
-                    LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         itemsIndexed(ui.releases, key = { i, t -> "n$i/${t.key}" }) { i, t -> AlbumTile("rel${i + 1}", t) { actions.onRelease(i) } }
                     }
                 }

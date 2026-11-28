@@ -18,11 +18,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -44,6 +48,7 @@ object Motion {
     const val PAGE_MS = 300      // navSlide (the mock's page slide)
     const val PAGE_FADE_IN_MS = 150
     const val PAGE_FADE_OUT_MS = 200
+    const val TAB_SWIPE_MS = 200 // tabSlide (the mock's tab swipe)
 
     /** A closed sheet sits at translateY(105%). */
     const val SHEET_CLOSED = 1.05f
@@ -62,10 +67,28 @@ object Motion {
     val pageExit: ExitTransition = slideOutHorizontally(pageSpec()) { -it / 4 } + fadeOut(tween(PAGE_FADE_OUT_MS, easing = androidx.compose.animation.core.LinearEasing))
     val pagePopEnter: EnterTransition = slideInHorizontally(pageSpec()) { -it / 4 } + fadeIn(tween(PAGE_FADE_IN_MS, easing = androidx.compose.animation.core.LinearEasing))
     val pagePopExit: ExitTransition = slideOutHorizontally(pageSpec()) { it } + fadeOut(tween(PAGE_FADE_OUT_MS, easing = androidx.compose.animation.core.LinearEasing))
+
+    // The tab swipe (the mock's tabSlide): [dir] 1 is the next tab, which comes in from the right while the old one goes
+    // out to the left; -1 the other way. 200 ms, the standard curve.
+    fun tabSwipeEnter(dir: Int): EnterTransition = slideInHorizontally(tween(TAB_SWIPE_MS, easing = Standard)) { dir * it }
+    fun tabSwipeExit(dir: Int): ExitTransition = slideOutHorizontally(tween(TAB_SWIPE_MS, easing = Standard)) { -dir * it }
 }
 
-/** How far a sheet and its scrim have come, 0 (closed) to 1 (open). Read in the draw phase only, so a slide does not recompose. */
-class SheetProgress(val scrim: Animatable<Float, *>, val sheet: Animatable<Float, *>)
+/**
+ * How far a sheet and its scrim have come, 0 (closed) to 1 (open), and how far a finger has pulled the sheet down
+ * ([drag], px, see [sheetDrag]) out of the sheet's [height]. Read in the draw phase only, so a slide does not recompose.
+ */
+class SheetProgress(val scrim: Animatable<Float, *>, val sheet: Animatable<Float, *>) {
+    var drag by mutableFloatStateOf(0f)
+    var height by mutableFloatStateOf(0f)
+    /** The slide back up after a short pull; a new pull stops it. */
+    internal var settling: Job? = null
+    /** The current touch scrolled the sheet's list, so the list's leftover pull is not the sheet's (see [sheetDrag]). */
+    internal var listMoved = false
+
+    /** The scrim's share left by the pull: 1 at rest, 0 with the sheet pulled its whole height down. */
+    val dragKeep: Float get() = if (height > 0f) (1f - drag / height).coerceIn(0f, 1f) else 1f
+}
 
 /** Null where a sheet is drawn on its own (the element comparison, previews): settled, open. */
 val LocalSheetProgress = compositionLocalOf<SheetProgress?> { null }
@@ -83,6 +106,8 @@ fun <T : Any> SheetPresence(value: T?, content: @Composable (T) -> Unit) {
     val progress = remember { SheetProgress(Animatable(0f), Animatable(0f)) }
     val open = value != null
     LaunchedEffect(open) {
+        // A sheet closed by a pull goes on from where the finger left it; one that opens starts with no pull.
+        if (open) { progress.settling?.cancel(); progress.drag = 0f }
         val target = if (open) 1f else 0f
         launch { progress.scrim.animateTo(target, Motion.scrimSpec()) }
         progress.sheet.animateTo(target, Motion.sheetSpec())
@@ -103,12 +128,13 @@ fun <T : Any> SheetPresence(value: T?, content: @Composable (T) -> Unit) {
     }
 }
 
-/** The scrim's fade (`.scrim` opacity .2s). */
-fun Modifier.sheetScrim(p: SheetProgress?): Modifier = if (p == null) this else graphicsLayer { alpha = p.scrim.value }
+/** The scrim's fade (`.scrim` opacity .2s), lighter as the sheet is pulled down. */
+fun Modifier.sheetScrim(p: SheetProgress?): Modifier = if (p == null) this else graphicsLayer { alpha = p.scrim.value * p.dragKeep }
 
-/** The sheet's slide (`.sheet` translateY(105%) to none in .28s). Put it after the sheet's size modifiers. */
+/** The sheet's slide (`.sheet` translateY(105%) to none in .28s) plus the pull. Put it after the sheet's size modifiers. */
 fun Modifier.sheetSlide(p: SheetProgress?): Modifier =
-    if (p == null) this else graphicsLayer { translationY = (1f - p.sheet.value) * Motion.SHEET_CLOSED * size.height }
+    if (p == null) this else onSizeChanged { p.height = it.height.toFloat() }
+        .graphicsLayer { translationY = (1f - p.sheet.value) * Motion.SHEET_CLOSED * size.height + p.drag }
 
 /** Whether [route] is one of the bottom bar's four tabs. */
 fun isTabRoute(route: String?): Boolean = Tab.entries.any { it.route == route }
@@ -118,3 +144,7 @@ fun popEnter(from: String?, to: String?): EnterTransition = if (isTabRoute(from)
 fun popExit(from: String?, to: String?): ExitTransition = if (isTabRoute(from) && isTabRoute(to)) ExitTransition.None else Motion.pagePopExit
 fun pushEnter(toRoute: String?): EnterTransition = if (isTabRoute(toRoute)) EnterTransition.None else Motion.pageEnter
 fun pushExit(toRoute: String?): ExitTransition = if (isTabRoute(toRoute)) ExitTransition.None else Motion.pageExit
+
+/** A tab swipe in [dir] (0: none) between two tabs slides; anything else is null (the page slide or no motion). */
+fun swipeEnter(dir: Int, from: String?, to: String?): EnterTransition? = if (dir != 0 && isTabRoute(from) && isTabRoute(to)) Motion.tabSwipeEnter(dir) else null
+fun swipeExit(dir: Int, from: String?, to: String?): ExitTransition? = if (dir != 0 && isTabRoute(from) && isTabRoute(to)) Motion.tabSwipeExit(dir) else null

@@ -320,6 +320,10 @@
   .sheet .shead h3{flex:1; margin:0; font-size:20px; line-height:26px; font-weight:500}
   .sheet .sbody{overflow-y:auto; flex:1; min-height:0}
   .sheet .div{height:1px; background:var(--outline-variant); margin:4px 0}
+  /* a song row swiped left: "Sıradaki" in the room it leaves on the right (drawn only while the row is dragged) */
+  .swipeact{position:absolute; top:0; bottom:0; left:100%; width:0; display:flex; align-items:center; justify-content:flex-end; overflow:hidden; white-space:nowrap; background:var(--primary-container); color:var(--on-primary-container); font-size:14px; font-weight:500}
+  .swipeact span{display:flex; align-items:center; gap:8px; padding-right:20px; flex:none}
+  .swipeact svg{width:24px; height:24px; fill:currentColor; flex:none}
   .mi{display:flex; align-items:center; gap:16px; width:100%; height:52px; padding:0 20px; border:0; background:transparent; text-align:left; font-size:15px}
   .mi svg{width:24px; height:24px; fill:var(--on-surface-variant); flex:none}
   .mi .r{margin-left:auto; display:flex; gap:6px; align-items:center; font-size:12px; color:var(--on-surface-variant)}
@@ -437,6 +441,11 @@
       <button class="tog on" id="tYtm">YouTube Music girişli</button>
     </div>
     <div id="jumps"></div>
+    <h2>Dokunma hareketleri</h2>
+    <p class="lead">Fareyle ya da parmakla, telefonun içinde. Durağan ekranda hiçbiri görünmez.<br>
+      <b>Alt sayfayı aşağı çek:</b> tutamaktan ve başlıktan, ya da listesi en üstteyken listeden. Boyunun %35'inden fazla çekilip ya da hızla (800 dp/sn) aşağı atılıp bırakılınca kapanır, yoksa geri yerine kayar; karartma çekişle açılır.<br>
+      <b>Sekmeler arasında kaydır:</b> sekmenin kendi sayfasında sola kaydırınca sonraki sekme, sağa kaydırınca önceki (Ana sayfa, Ara, Kütüphane, İndirilenler; uçlarda bir şey olmaz). Genişliğin %25'i ya da hızlı bir atış yeter; yeni sekme o yandan 200 ms'de gelir. Raflarda, çiplerde, yazı alanında, açık alt sayfa ya da çalar varken ve açılmış sayfalarda çalışmaz.<br>
+      <b>Şarkıyı sola kaydır:</b> ⋮ menüsü olan şarkı satırında "Sıradaki" görünür. Satırın %40'ından fazla ya da hızla kaydırılıp bırakılınca "Sıradaki olarak çal" ne yapıyorsa o olur; satır her durumda geri kayar. Sıradakiler listesindeki tutamaklı satırlarda ve inen indirmelerde yoktur.</p>
   </aside>
 </div>
 
@@ -1019,6 +1028,114 @@ function navSlide(dir, change){
   setTimeout(() => { old.remove(); c.style.position = c.style.zIndex = ''; c.getAnimations().forEach(a => a.cancel()); }, NAV_MS + 30);
 }
 
+/* A tab opens at its own first page, whatever was open: the bottom bar's tap and the tab swipe. */
+function openTab(t){ st.tab = t; st.stack = []; st.searchDone = false; current = t; render(); $('content').scrollTop = 0; }
+
+/* ---------- dokunma hareketleri (touch gestures) ----------
+   Three drags, by finger or mouse (pointer events), with the app's numbers (ui/components/Gestures.kt). Which one a
+   touch is decided once it has moved 8 px, by the axis it moved most along. At rest none of them draws anything.
+   - Sheet: follows a drag down from its handle and head, or from its list while that list is at its top (a list scrolled
+     down scrolls). Let go past 35% of its height or flicked down faster than 800 dp/s it closes the way the scrim does
+     (closeSheet), else it slides back up with the sheet's own .28s curve. The scrim fades with the drag.
+   - Tab: on a tab's own page (nothing pushed, no sheet, no player) a swipe to the left opens the next tab, to the right
+     the one before (Ana sayfa, Ara, Kütüphane, İndirilenler; nothing past the ends), past 25% of the width or with a
+     flick; it opens the tab as its tap does and the new tab slides in from that side in 200 ms. Not from a shelf, the
+     chips, a field or the seek bar. A song row swiped left is the row's, not the tab's.
+   - Song row (with ⋮; not the queue's rows with the drag glyph, not a download on its way): swiped left it shows
+     "Sıradaki" in the room it leaves. Let go past 40% of its width or flicked left, it does what "Sıradaki olarak çal"
+     does; then (or under that) it slides back with the sheet's curve. */
+const GEST = {SLOP: 8, FLICK: 0.8 /* px per ms: 800 dp/s */, SHEET: .35, TAB: .25, ROW: .4, TAB_MS: 200, BACK: 'transform .28s cubic-bezier(.2,0,0,1)'};
+let gst = null, gSwallow = false;
+const TABS = ['home','search','library','downloads'];
+// Velocity over the last 100 ms, px per ms.
+function gVel(g){ const s = g.samples, a = s[0], b = s[s.length - 1], dt = b.t - a.t; return dt > 0 ? {x: (b.x - a.x) / dt, y: (b.y - a.y) / dt} : {x: 0, y: 0}; }
+// The new tab comes in from the side the finger left (dir 1: the next tab, from the right), the old one goes out the other.
+function tabSlide(dir, change){
+  const c = $('content'), app = c.parentNode, old = c.cloneNode(true);
+  old.removeAttribute('id'); old.style.cssText = 'position:absolute; left:0; right:0; z-index:5; pointer-events:none; background:var(--surface); top:' + c.offsetTop + 'px; height:' + c.offsetHeight + 'px';
+  const top = c.scrollTop;
+  change();
+  if (!c.animate) return;
+  app.insertBefore(old, c); old.scrollTop = top;
+  const o = {duration: GEST.TAB_MS, easing: NAV_EASE, fill: 'both'};
+  c.animate([{transform: 'translateX(' + dir * 100 + '%)'}, {transform: 'none'}], o);
+  old.animate([{transform: 'none'}, {transform: 'translateX(' + -dir * 100 + '%)'}], o);
+  setTimeout(() => { old.remove(); c.getAnimations().forEach(a => a.cancel()); }, GEST.TAB_MS + 30);
+}
+document.addEventListener('pointerdown', e => {
+  if (gst || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const t = e.target, sheet = $('sheet'), open = sheet.classList.contains('open');
+  if (!$('box').contains(t) || t.closest('input, textarea')) return;
+  const g = {id: e.pointerId, x0: e.clientX, y0: e.clientY, samples: [{t: e.timeStamp, x: e.clientX, y: e.clientY}], kind: null};
+  if (open && sheet.contains(t)) { g.body = t.closest('.sbody'); g.sheet = !g.body || g.body.scrollTop <= 0; }
+  const row = t.closest('.row');
+  if (row && row.dataset.act === 'play' && row.querySelector('[data-act="menu"]') && !row.querySelector('.drag')) g.row = row;
+  g.tab = !open && !st.npOpen && !st.stack.length && !$('lock').classList.contains('open') && $('content').contains(t) && !t.closest('.shelf, .chips, .seek');
+  if (g.sheet || g.row || g.tab) gst = g;
+}, true);
+document.addEventListener('pointermove', e => {
+  const g = gst;
+  if (!g || e.pointerId !== g.id) return;
+  const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+  g.samples.push({t: e.timeStamp, x: e.clientX, y: e.clientY});
+  while (g.samples.length > 2 && e.timeStamp - g.samples[0].t > 100) g.samples.shift();
+  if (!g.kind) {
+    if (Math.hypot(dx, dy) < GEST.SLOP) return;
+    const x = Math.abs(dx) > Math.abs(dy);
+    // In a list at its top only a pull down is the sheet's; a push up scrolls the list.
+    if (!x && g.sheet && (dy > 0 || !g.body)) g.kind = 'sheet';
+    else if (x && g.row && dx < 0) g.kind = 'row';
+    else if (x && g.tab) g.kind = 'tab';
+    else { gst = null; return; }
+    gSwallow = true;
+    getSelection().removeAllRanges();
+    if (g.kind === 'sheet') { g.el = $('sheet'); g.h = g.el.offsetHeight; g.el.style.transition = $('scrim').style.transition = 'none'; }
+    if (g.kind === 'row') {
+      g.el = g.row; g.el.style.transition = 'none';
+      g.act = document.createElement('div'); g.act.className = 'swipeact'; g.act.innerHTML = '<span>' + I('playnext') + 'Sıradaki</span>';
+      g.el.appendChild(g.act);
+    }
+  }
+  if (g.kind === 'sheet') { g.off = Math.max(0, dy); g.el.style.transform = 'translateY(' + g.off + 'px)'; $('scrim').style.opacity = Math.max(0, 1 - g.off / g.h); }
+  if (g.kind === 'row') { g.off = Math.min(0, dx); g.el.style.transform = 'translateX(' + g.off + 'px)'; g.act.style.width = -g.off + 'px'; }
+  if (g.kind === 'tab') g.off = dx;
+});
+function gEnd(e){
+  const g = gst;
+  if (!g || e.pointerId !== g.id) return;
+  gst = null;
+  if (!g.kind) return;
+  setTimeout(() => { gSwallow = false; }, 0);
+  const v = gVel(g), cancel = e.type === 'pointercancel';
+  if (g.kind === 'sheet') {
+    const close = !cancel && (g.off > GEST.SHEET * g.h || v.y > GEST.FLICK);
+    g.el.style.transition = $('scrim').style.transition = '';
+    void g.el.offsetHeight;
+    g.el.style.transform = $('scrim').style.opacity = '';
+    if (close) closeSheet();
+  }
+  if (g.kind === 'row') {
+    const go = !cancel && g.off < 0 && (-g.off > GEST.ROW * g.el.offsetWidth || v.x < -GEST.FLICK);
+    g.el.style.transition = GEST.BACK; g.act.style.transition = GEST.BACK.replace('transform', 'width');
+    void g.el.offsetHeight;
+    g.el.style.transform = ''; g.act.style.width = '0';
+    const el = g.el, act = g.act;
+    setTimeout(() => { act.remove(); el.style.transition = ''; }, 300);
+    if (go) snack('Sıradaki olarak eklendi');
+  }
+  if (g.kind === 'tab') {
+    const dir = g.off < 0 ? 1 : -1, w = $('content').offsetWidth;
+    const go = !cancel && g.off !== 0 && (Math.abs(g.off) > GEST.TAB * w || (dir > 0 ? v.x < -GEST.FLICK : v.x > GEST.FLICK));
+    const i = TABS.indexOf(st.tab) + dir;
+    if (go && i >= 0 && i < TABS.length) tabSlide(dir, () => openTab(TABS[i]));
+  }
+}
+document.addEventListener('pointerup', gEnd);
+document.addEventListener('pointercancel', gEnd);
+// A drag ends in no tap; on a phone, a drag the page has taken does not scroll it as well.
+document.addEventListener('click', e => { if (gSwallow) { gSwallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener('touchmove', e => { if (gst && gst.kind && e.cancelable) e.preventDefault(); }, {passive: false});
+
 /* ---------- gezinme ---------- */
 function reset(){ st.npOpen = false; st.preparing = false; if (st.err) { st.err = ''; st.now = 's10'; st.playing = true; } closeSheet(); $('lock').classList.remove('open'); }
 function goTo(key){
@@ -1060,7 +1177,7 @@ document.addEventListener('click', e => {
   const a = el.dataset.act, id = el.dataset.id;
   e.stopPropagation();
   switch (a){
-    case 'tab': st.tab = el.dataset.t; st.stack = []; st.searchDone = false; current = el.dataset.t; render(); $('content').scrollTop = 0; break;
+    case 'tab': openTab(el.dataset.t); break;
     case 'back': navSlide(-1, () => { st.stack.pop(); render(); }); break;
     // The app finishes the sign-in by itself once Google's page has set the session cookie (SAPISID): it reads the
     // cookie, clears the page's cookies and storage, asks YouTube Music who it is and goes back to Ayarlar. Here a tap

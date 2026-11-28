@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import com.muratkirazkaya.meiro.ui.components.LocalSheetProgress
 import com.muratkirazkaya.meiro.ui.components.sheetScrim
 import com.muratkirazkaya.meiro.ui.components.sheetSlide
+import com.muratkirazkaya.meiro.ui.components.sheetDrag
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,7 +64,7 @@ fun NewListSheet(
     val prog = LocalSheetProgress.current
     Box(Modifier.fillMaxSize().sheetScrim(prog).background(c.scrim).clickableNoIndication(onCancel)) {
         Column(
-            Modifier.align(Alignment.BottomCenter).imePadding().fillMaxWidth().sheetSlide(prog)
+            Modifier.align(Alignment.BottomCenter).imePadding().fillMaxWidth().sheetSlide(prog).sheetDrag(prog, onCancel)
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.surfaceContainerLow)
                 .clickableNoIndication {}
                 .padding(bottom = maxOf(20.dp, bars.bottom)),

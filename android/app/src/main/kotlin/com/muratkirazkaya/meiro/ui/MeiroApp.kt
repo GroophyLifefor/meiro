@@ -23,6 +23,14 @@ import com.muratkirazkaya.meiro.ui.components.popEnter
 import com.muratkirazkaya.meiro.ui.components.popExit
 import com.muratkirazkaya.meiro.ui.components.pushEnter
 import com.muratkirazkaya.meiro.ui.components.pushExit
+import com.muratkirazkaya.meiro.ui.components.LocalRowPlayNext
+import com.muratkirazkaya.meiro.ui.components.LocalTabSwipeGuard
+import com.muratkirazkaya.meiro.ui.components.TabSwipeGuard
+import com.muratkirazkaya.meiro.ui.components.isTabRoute
+import com.muratkirazkaya.meiro.ui.components.swipeEnter
+import com.muratkirazkaya.meiro.ui.components.swipeExit
+import com.muratkirazkaya.meiro.ui.components.tabAfterSwipe
+import com.muratkirazkaya.meiro.ui.components.tabSwipe
 import com.muratkirazkaya.meiro.ui.components.SnackHost
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
@@ -223,7 +231,21 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     val openPlayer = { if (PlaybackHost.ui.value != null) npOpen = true }
     // The track menu, the list menu and the sheets they open (M4h), over everything else.
     val menus = remember { MenuState() }
-    val openers = remember { MenuOpeners({ menus.track = it }, { menus.list = it }, { menus.link = it }, { menus.sort = it }) }
+    // A song row swiped left (the mock's row swipe) runs the row's ⋮ with this set, and the track opener then does
+    // what the menu's "Sıradaki olarak çal" does instead of opening the menu: the same track, the same snack.
+    val rowPlayNext = remember { booleanArrayOf(false) }
+    val openers = remember {
+        MenuOpeners(
+            { t -> if (rowPlayNext[0]) { PlaybackHost.enqueue(ctx, t.item, true); snack = "Sıradaki olarak eklendi" } else menus.track = t },
+            { menus.list = it }, { menus.link = it }, { menus.sort = it },
+        )
+    }
+    val swipePlayNext: (() -> Unit) -> Unit = remember { { more -> rowPlayNext[0] = true; try { more() } finally { rowPlayNext[0] = false } } }
+    // The tab swipe (the mock's GEST tab): the direction the last swipe went, read by the NavHost's transitions (0: a tap,
+    // no motion), and what keeps a touch on a shelf, the chips or the search field out of it.
+    val tabSwipeDir = remember { intArrayOf(0) }
+    val tabGuard = remember { TabSwipeGuard() }
+    LaunchedEffect(route) { if (tabSwipeDir[0] != 0) { delay(Motion.TAB_SWIPE_MS + 100L); tabSwipeDir[0] = 0 } }
     // M5: the downloaded marks, the offline banner, and the downloads' own snacks (a download that failed).
     val downloaded by c.downloads.keys.collectAsState()
     val online by com.muratkirazkaya.meiro.downloads.Online.state.collectAsState()
@@ -237,19 +259,21 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         LocalAvatarInitial provides avatarInitial(email), LocalOpenPlayer provides openPlayer, LocalMenus provides openers,
         com.muratkirazkaya.meiro.ui.components.LocalOpenAccount provides { accountOpen = true },
         com.muratkirazkaya.meiro.ui.components.LocalDownloaded provides downloaded, com.muratkirazkaya.meiro.ui.components.LocalOffline provides !online,
+        LocalRowPlayNext provides swipePlayNext, LocalTabSwipeGuard provides tabGuard,
     ) { Box(Modifier.fillMaxSize()) {
+        // The mock's 'tab' action: a tab opens at its own first page, whatever was open (`st.stack = []`). The saved stack
+        // of a tab is not brought back: it put a list opened from Kütüphane back over it, so the tab could not be left to
+        // its own page. The bottom bar's tap and the tab swipe both open a tab this way.
+        val openTab = { tab: Tab ->
+            nav.navigate(tab.route) {
+                popUpTo(Tab.Home.route) { saveState = false }
+                launchSingleTop = true
+                restoreState = false
+            }
+        }
         MeiroShell(
             selected = selected,
-            onSelect = { tab ->
-                // The mock's 'tab' action: a tab opens at its own first page, whatever was open (`st.stack = []`). The
-                // saved stack of a tab is not brought back: it put a list opened from Kütüphane back over it, so the
-                // tab could not be left to its own page.
-                nav.navigate(tab.route) {
-                    popUpTo(Tab.Home.route) { saveState = false }
-                    launchSingleTop = true
-                    restoreState = false
-                }
-            },
+            onSelect = { tab -> tabSwipeDir[0] = 0; openTab(tab) },
             bars = bars,
             mini = playing?.toMini(),
             onPlayPause = { PlaybackHost.togglePlay(ctx) },
@@ -259,11 +283,16 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         ) {
             NavHost(
                 nav, startDestination = Tab.Home.route,
-                // The mock's page slide (Android-style, shared axis X); switching the bottom bar's tabs does not move.
-                enterTransition = { pushEnter(targetState.destination.route) },
-                exitTransition = { pushExit(targetState.destination.route) },
-                popEnterTransition = { popEnter(initialState.destination.route, targetState.destination.route) },
-                popExitTransition = { popExit(initialState.destination.route, targetState.destination.route) },
+                // A sideways swipe on a tab's own page, with nothing over it (a sheet, a menu, the full player).
+                modifier = Modifier.tabSwipe(
+                    isTabRoute(route) && !npOpen && !menus.open && !sheet && !accountOpen && !histMenu && !clearAsk, tabGuard,
+                ) { dir -> tabAfterSwipe(selected, dir)?.let { tabSwipeDir[0] = dir; openTab(it) } },
+                // The mock's page slide (Android-style, shared axis X); a tap on the bottom bar's tabs does not move, a
+                // tab swipe slides the new tab in from the side it was swiped from.
+                enterTransition = { swipeEnter(tabSwipeDir[0], initialState.destination.route, targetState.destination.route) ?: pushEnter(targetState.destination.route) },
+                exitTransition = { swipeExit(tabSwipeDir[0], initialState.destination.route, targetState.destination.route) ?: pushExit(targetState.destination.route) },
+                popEnterTransition = { swipeEnter(tabSwipeDir[0], initialState.destination.route, targetState.destination.route) ?: popEnter(initialState.destination.route, targetState.destination.route) },
+                popExitTransition = { swipeExit(tabSwipeDir[0], initialState.destination.route, targetState.destination.route) ?: popExit(initialState.destination.route, targetState.destination.route) },
             ) {
                 composable(Tab.Home.route) {
                     HomeRoute(c, email, onOpen = { nav.navigate("playlist/$it") }, onMix = { nav.navigate(MIX_ROUTE) }, onSnack = { snack = it }, onStats = openStats, onHistory = openHistory, onYtmList = openYtmList, onAlbum = openAlbum)

@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import com.muratkirazkaya.meiro.ui.components.LocalSheetProgress
 import com.muratkirazkaya.meiro.ui.components.sheetScrim
 import com.muratkirazkaya.meiro.ui.components.sheetSlide
+import com.muratkirazkaya.meiro.ui.components.sheetDrag
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,7 +98,7 @@ fun UpNextSheet(
         Box(Modifier.fillMaxSize().sheetScrim(prog).background(c.scrim).clickableNoIndication(actions.onClose))
         val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(maxHeight * 0.88f).sheetSlide(prog)
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(maxHeight * 0.88f).sheetSlide(prog).sheetDrag(prog, actions.onClose)
                 .inv("q.sheet", bg = c.surfaceContainerLow, radiusDp = 28f).clip(shape).background(c.surfaceContainerLow)
                 .clickableNoIndication {}.padding(bottom = maxOf(20.dp, bars.bottom)),
         ) {
