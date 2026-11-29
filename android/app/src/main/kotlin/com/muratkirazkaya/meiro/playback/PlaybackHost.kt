@@ -90,9 +90,15 @@ object PlaybackHost {
     fun setAutoPlay(context: Context, on: Boolean) = withEngine(context) { it.setAutoPlay(on) }
     fun playFromQueue(context: Context, index: Int) = withEngine(context) { it.playFromQueue(index) }
     fun moveQueueItem(context: Context, from: Int, to: Int) = withEngine(context) { it.moveQueueItem(from, to) }
-    fun clearUpcoming(context: Context) = withEngine(context) { it.clearUpcoming() }
-    /** "Sıradaki olarak çal" ([playNext]) and "Kuyruğa ekle" of the track menu (`enqueue`). */
-    fun enqueue(context: Context, item: QItem, playNext: Boolean) = withEngine(context) { it.enqueue(item, playNext) }
+    /** "Temizle" of the queue; [onCleared] gets what it dropped (null: nothing followed), for [restoreUpcoming]. */
+    fun clearUpcoming(context: Context, onCleared: (ClearedUpcoming?) -> Unit = {}) = withEngine(context) { onCleared(it.clearUpcoming()) }
+    fun restoreUpcoming(context: Context, cleared: ClearedUpcoming) = withEngine(context) { it.restoreUpcoming(cleared) }
+    /**
+     * "Sıradaki olarak çal" ([playNext]) and "Kuyruğa ekle" of the track menu (`enqueue`). [onAdded] gets what was added
+     * to the queue, for [undoEnqueue]; null when nothing was playing and the track began to play on its own.
+     */
+    fun enqueue(context: Context, item: QItem, playNext: Boolean, onAdded: (QueueAdd?) -> Unit = {}) = withEngine(context) { onAdded(it.enqueue(item, playNext)) }
+    fun undoEnqueue(context: Context, add: QueueAdd) = withEngine(context) { it.undoEnqueue(add) }
     /** Switches the track playing to [source]; [onSwitched] gets the key it had before, when it switched. */
     fun switchSource(context: Context, source: String, onSwitched: (oldKey: String) -> Unit = {}) = withEngine(context) { e ->
         val old = e.current?.key.orEmpty()

@@ -128,7 +128,7 @@ class MotionTest {
     @Test fun snackFadesOutBeforeItLeaves() {
         var msg by mutableStateOf<String?>("Merhaba")
         rule.mainClock.autoAdvance = false
-        rule.setContent { MeiroTheme { Box(Modifier.fillMaxSize()) { SnackHost(msg, { msg = null }, Modifier.inv("snack")) } } }
+        rule.setContent { MeiroTheme { Box(Modifier.fillMaxSize()) { SnackHost(msg, false, 0, { msg = null }, Modifier.inv("snack")) } } }
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithTag("snack").assertExists()
         msg = null

@@ -64,6 +64,12 @@ import com.muratkirazkaya.meiro.ui.screens.SearchScreen
 import com.muratkirazkaya.meiro.ui.screens.ListMenuUi
 import com.muratkirazkaya.meiro.data.LinkState
 import com.muratkirazkaya.meiro.ui.components.Snack
+import com.muratkirazkaya.meiro.ui.components.SnackState
+import com.muratkirazkaya.meiro.ui.components.PlayerPresence
+import com.muratkirazkaya.meiro.ui.components.PlayerSlide
+import com.muratkirazkaya.meiro.ui.components.LocalPlayerDragGuard
+import com.muratkirazkaya.meiro.ui.components.playerDrag
+import com.muratkirazkaya.meiro.ui.components.SnackUndo
 import com.muratkirazkaya.meiro.ui.components.LocalAvatarInitial
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.padding
@@ -221,7 +227,11 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     var syncing by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
-    var snack by remember { mutableStateOf<String?>(null) }
+    val snacks = remember { SnackState() }
+    val snack: (String) -> Unit = { snacks.show(it) }
+    val snackUndo: (String, SnackUndo?) -> Unit = { m, u -> snacks.show(m, u) }
+    // Leaving the shell closes the snack, so a removal waiting for it to close is carried out.
+    androidx.compose.runtime.DisposableEffect(snacks) { onDispose { snacks.hide() } }
     val openSheet = { newName = ""; sheet = true }
     // The full player (the mock's `.np`, opened by the mini player or the playing track's row) and its queue sheet.
     var npOpen by rememberSaveable { mutableStateOf(false) }
@@ -229,6 +239,9 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     var sheetTab by rememberSaveable { mutableStateOf<com.muratkirazkaya.meiro.ui.screens.PlayerTab?>(null) }
     LaunchedEffect(playing == null) { if (playing == null) { npOpen = false; sheetTab = null } }
     val openPlayer = { if (PlaybackHost.ui.value != null) npOpen = true }
+    // Where the full player is between closed and open: a finger holds it (a pull down on it, a swipe up on the mini player).
+    val playerSlide = remember { PlayerSlide(if (npOpen) 0f else 1f) }
+    val playerGuard = remember { TabSwipeGuard() }
     // The track menu, the list menu and the sheets they open (M4h), over everything else.
     val menus = remember { MenuState() }
     // A song row swiped left (the mock's row swipe) runs the row's ⋮ with this set, and the track opener then does
@@ -236,7 +249,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     val rowPlayNext = remember { booleanArrayOf(false) }
     val openers = remember {
         MenuOpeners(
-            { t -> if (rowPlayNext[0]) { PlaybackHost.enqueue(ctx, t.item, true); snack = "Sıradaki olarak eklendi" } else menus.track = t },
+            { t -> if (rowPlayNext[0]) { enqueueWithUndo(ctx, t.item, true, snackUndo) } else menus.track = t },
             { menus.list = it }, { menus.link = it }, { menus.sort = it },
         )
     }
@@ -249,11 +262,11 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     // M5: the downloaded marks, the offline banner, and the downloads' own snacks (a download that failed).
     val downloaded by c.downloads.keys.collectAsState()
     val online by com.muratkirazkaya.meiro.downloads.Online.state.collectAsState()
-    LaunchedEffect(c) { c.downloadEvents.collect { snack = it } }
+    LaunchedEffect(c) { c.downloadEvents.collect { snack(it) } }
     // A track passed over because it did not play (the mock's `playerr` snack, the desktop's notice).
-    LaunchedEffect(c) { PlaybackHost.notices.collect { snack = it } }
+    LaunchedEffect(c) { PlaybackHost.notices.collect { snack(it) } }
     // M6f: YouTube Music stopped taking the session (the desktop's `sessionExpiredNotice`).
-    LaunchedEffect(c) { c.ytmAccount.notices.collect { snack = it } }
+    LaunchedEffect(c) { c.ytmAccount.notices.collect { snack(it) } }
 
     CompositionLocalProvider(
         LocalAvatarInitial provides avatarInitial(email), LocalOpenPlayer provides openPlayer, LocalMenus provides openers,
@@ -280,6 +293,10 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
             onNext = { PlaybackHost.next(ctx) },
             onOpenPlayer = openPlayer,
             miniProgress = PlaybackHost.progress.collectAsState(),
+            // The mock's `mini` swipe: the full player rises under the finger; the same two numbers open it.
+            miniModifier = Modifier.playerDrag(
+                playerSlide, opening = true, enabled = playing != null && !npOpen && !menus.open && !sheet && !accountOpen && !histMenu && !clearAsk, guard = null,
+            ) { openPlayer() },
         ) {
             NavHost(
                 nav, startDestination = Tab.Home.route,
@@ -295,15 +312,15 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 popExitTransition = { swipeExit(tabSwipeDir[0], initialState.destination.route, targetState.destination.route) ?: popExit(initialState.destination.route, targetState.destination.route) },
             ) {
                 composable(Tab.Home.route) {
-                    HomeRoute(c, email, onOpen = { nav.navigate("playlist/$it") }, onMix = { nav.navigate(MIX_ROUTE) }, onSnack = { snack = it }, onStats = openStats, onHistory = openHistory, onYtmList = openYtmList, onAlbum = openAlbum)
+                    HomeRoute(c, email, onOpen = { nav.navigate("playlist/$it") }, onMix = { nav.navigate(MIX_ROUTE) }, onSnack = { snack(it) }, onStats = openStats, onHistory = openHistory, onYtmList = openYtmList, onAlbum = openAlbum)
                 }
                 composable(Tab.Search.route) { SearchRoute(c, openAlbum, openArtist, openYtmList) }
                 composable(Tab.Library.route) {
                     LibraryRoute(c, onOpen = { nav.navigate("playlist/$it") }, onMix = { nav.navigate(MIX_ROUTE) }, onNew = openSheet, onYtmList = openYtmList, onAlbum = openAlbum)
                 }
-                composable(Tab.Downloads.route) { DownloadsRoute(c, onSnack = { snack = it }) }
+                composable(Tab.Downloads.route) { DownloadsRoute(c, onSnack = { snack(it) }) }
                 composable(ALBUM_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Search.route })) { e ->
-                    AlbumRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSnack = { snack = it })
+                    AlbumRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSnack = { snack(it) })
                 }
                 composable(ARTIST_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Search.route })) { e ->
                     ArtistRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, openAlbum, openArtist)
@@ -311,25 +328,25 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 composable(MB_ARTIST_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Search.route })) { e ->
                     MbArtistRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, openMbArtist)
                 }
-                composable(MIX_ROUTE) { MixRoute(c, onBack = { nav.popBackStack() }, onSnack = { snack = it }, onSettings = openSettings) }
+                composable(MIX_ROUTE) { MixRoute(c, onBack = { nav.popBackStack() }, onSnack = { snack(it) }, onSettings = openSettings) }
                 composable(HISTORY_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) {
                     HistoryRoute(c, signedIn, onBack = { nav.popBackStack() }, onMenu = { histMenu = true })
                 }
                 composable(STATS_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) { StatsRoute(c, signedIn, onBack = { nav.popBackStack() }) }
                 composable(SETTINGS_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) {
                     SettingsRoute(
-                        c, email, signedIn, onBack = { nav.popBackStack() }, onHistory = openHistory, onExit = onExit, onSnack = { snack = it },
+                        c, email, signedIn, onBack = { nav.popBackStack() }, onHistory = openHistory, onExit = onExit, onSnack = { snack(it) },
                         onYtmLogin = { nav.navigate("ytmlogin?tab=${selected.route}") },
                     )
                 }
                 composable(YTM_LOGIN_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) {
-                    YtmLoginRoute(c, onBack = { nav.popBackStack() }, onDone = { msg -> nav.popBackStack(); snack = msg }, onSnack = { snack = it })
+                    YtmLoginRoute(c, onBack = { nav.popBackStack() }, onDone = { msg -> nav.popBackStack(); snack(msg) }, onSnack = { snack(it) })
                 }
                 composable(YTM_LIST_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Library.route })) { e ->
-                    YtmListRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSnack = { snack = it })
+                    YtmListRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSnack = { snack(it) })
                 }
                 composable(PLAYLIST_ROUTE) { e ->
-                    PlaylistRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSnack = { snack = it })
+                    PlaylistRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSnack = { snack(it) })
                 }
             }
         }
@@ -338,7 +355,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 val n = newName.trim()
                 if (n.isNotEmpty()) {
                     sheet = false
-                    scope.launch { c.createList(n); snack = "\u201C$n\u201D oluşturuldu" }
+                    scope.launch { c.createList(n); snack("\u201C$n\u201D oluşturuldu") }
                 }
             }
             NewListSheet(newName, { newName = it }, { sheet = false }, create, bars)
@@ -346,17 +363,20 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         // The last state stays drawn while the player slides away after playback stopped.
         val shown = remember { mutableStateOf<com.muratkirazkaya.meiro.playback.PlayerUi?>(null) }
         if (playing != null) shown.value = playing
-        AnimatedVisibility(
-            visible = npOpen && playing != null,
-            enter = slideInVertically(Motion.playerSpec()) { it },
-            exit = slideOutVertically(Motion.playerSpec()) { it },
-        ) {
+        // The player follows a finger pulling it down (not from the seek bar, not with its sheet open); see [playerDrag].
+        PlayerPresence(playerSlide, npOpen && playing != null) {
             shown.value?.let { p ->
-                PlayerRoute(c, p, bars, sheetTab, { sheetTab = it }, onClose = { sheetTab = null; npOpen = false }, onSnack = { snack = it })
+                Box(
+                    Modifier.fillMaxSize().playerDrag(playerSlide, opening = false, enabled = sheetTab == null, guard = playerGuard) { sheetTab = null; npOpen = false },
+                ) {
+                    CompositionLocalProvider(LocalPlayerDragGuard provides playerGuard) {
+                        PlayerRoute(c, p, bars, sheetTab, { sheetTab = it }, onClose = { sheetTab = null; npOpen = false }, onSnack = { snack(it) }, onSnackUndo = snackUndo)
+                    }
+                }
             }
         }
         BackHandler(enabled = npOpen) { if (sheetTab != null) sheetTab = null else npOpen = false }
-        MenuLayer(c, menus, bars, MenuNav(openArtist, openAlbum, closePlayer = { sheetTab = null; npOpen = false }), snack = { snack = it })
+        MenuLayer(c, menus, bars, MenuNav(openArtist, openAlbum, closePlayer = { sheetTab = null; npOpen = false }), snack = { snack(it) }, snackUndo = snackUndo)
         // M6b: the account sheet (every tab's avatar), the history menu and the question before clearing the history.
         if (accountOpen) BackHandler { accountOpen = false }
         SheetPresence(if (accountOpen) Unit else null) {
@@ -392,7 +412,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                         histMenu = false
                         val paused = !prefs.historyPaused
                         c.updatePrefs { it.copy(historyPaused = paused) }
-                        snack = if (paused) "Geçmiş kaydı duraklatıldı" else "Geçmiş kaydı sürdürüldü"
+                        snack(if (paused) "Geçmiş kaydı duraklatıldı" else "Geçmiş kaydı sürdürüldü")
                     },
                     onStats = { histMenu = false; openStats() },
                     onClear = { histMenu = false; clearAsk = true },
@@ -403,11 +423,12 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         SheetPresence(if (clearAsk) Unit else null) {
             com.muratkirazkaya.meiro.ui.screens.ClearHistorySheet(signedIn, bars, onCancel = { clearAsk = false }) {
                 clearAsk = false
-                scope.launch { c.clearHistory(); snack = "Dinleme geçmişi temizlendi" }
+                scope.launch { c.clearHistory(); snack("Dinleme geçmişi temizlendi") }
             }
         }
-        snack?.let { m -> LaunchedEffect(m) { delay(2600); if (snack == m) snack = null } }
-        SnackHost(snack, { snack = null }, Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 160.dp))
+        // The timer is keyed on the counter, not the text: the same message shown again starts it over.
+        snacks.message?.let { LaunchedEffect(snacks.seq) { delay(snacks.millis); snacks.hide() } }
+        SnackHost(snacks.message, snacks.undo != null, snacks.seq, { if (snacks.undo != null) snacks.takeUndo() else snacks.hide() }, Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 160.dp))
     } }
 }
 
@@ -947,7 +968,7 @@ private fun MbArtistRoute(c: AppContainer, mbid: String, onBack: () -> Unit, onA
 private fun PlayerRoute(
     c: AppContainer, p0: com.muratkirazkaya.meiro.playback.PlayerUi, bars: SystemBars, sheetTab: com.muratkirazkaya.meiro.ui.screens.PlayerTab?,
     onSheet: (com.muratkirazkaya.meiro.ui.screens.PlayerTab?) -> Unit,
-    onClose: () -> Unit, onSnack: (String) -> Unit,
+    onClose: () -> Unit, onSnack: (String) -> Unit, onSnackUndo: (String, SnackUndo?) -> Unit,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1020,7 +1041,12 @@ private fun PlayerRoute(
             com.muratkirazkaya.meiro.ui.screens.UpNextActions(
                 onClose = { onSheet(null) },
                 onAutoPlay = { PlaybackHost.setAutoPlay(ctx, it) },
-                onClear = { PlaybackHost.clearUpcoming(ctx) },
+                // "Temizle" (the mock's `snack-keep`): the sheet stays, the snack offers to put the tracks back.
+                onClear = {
+                    PlaybackHost.clearUpcoming(ctx) { cleared ->
+                        if (cleared != null) onSnackUndo("Kuyruk temizlendi", SnackUndo({ PlaybackHost.restoreUpcoming(ctx, cleared) }))
+                    }
+                },
                 onRow = { PlaybackHost.playFromQueue(ctx, it) },
                 onMove = { from, to -> PlaybackHost.moveQueueItem(ctx, from, to) },
                 onTab = { onSheet(it) },

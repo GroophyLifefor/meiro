@@ -264,6 +264,15 @@ class AppContainer(private val context: Context) {
         downloadForeground.watch(dlScope) { com.muratkirazkaya.meiro.downloads.DownloadService.start(context) }
     }
 
+    /**
+     * "İndirildi · kaldır" with an undo: the download leaves the app's views at once ([hideDownload]) but its record and
+     * file stay until the snack closes. Then [finishRemoveDownload] does the real removal; "Geri al" calls
+     * [unhideDownload] instead. If the app dies in between nothing was deleted and the track is still downloaded.
+     */
+    fun hideDownload(source: String, key: String): Boolean = downloads.hide(source, key)
+    fun unhideDownload(source: String, key: String) = downloads.unhide(source, key)
+    fun finishRemoveDownload(source: String, key: String) { dlScope.launch { removeDownload(source, key) } }
+
     /** Takes a download out (its file goes); signed in, the removal is sent as `deleted` (`removeDownload`). */
     fun removeDownload(source: String, key: String) {
         val gone = downloads.remove(source, key)
@@ -384,10 +393,19 @@ class AppContainer(private val context: Context) {
     }
 
     /** `removeFromLibrary`: takes the track with [key] out of the list [id] (a tombstone the server is told of). */
-    suspend fun removeFromList(id: String, key: String) = withContext(Dispatchers.IO) {
-        libraries.removeItem(id, key)
-        Log.i(TAG, "list: removed $key from id=$id")
+    suspend fun removeFromList(id: String, key: String): com.muratkirazkaya.meiro.data.RemovedItem = withContext(Dispatchers.IO) {
+        val taken = libraries.removeItem(id, key)
+        Log.i(TAG, "list: removed $key from id=$id at ${taken.position}")
         pushLists("remove")
+        taken
+    }
+
+    /** The snack's "Geri al" after [removeFromList]: the track goes back to its place in the list (and to the server). */
+    suspend fun restoreToList(id: String, taken: com.muratkirazkaya.meiro.data.RemovedItem): Boolean = withContext(Dispatchers.IO) {
+        val back = libraries.insertItem(id, taken.item, taken.position)
+        Log.i(TAG, "list: restored ${taken.item.key} to id=$id at ${taken.position} back=$back")
+        if (back) pushLists("restore")
+        back
     }
 
     suspend fun renameList(id: String, name: String) = withContext(Dispatchers.IO) {

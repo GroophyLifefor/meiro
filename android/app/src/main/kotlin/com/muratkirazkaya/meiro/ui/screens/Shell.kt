@@ -37,13 +37,15 @@ fun MeiroShell(
     onOpenPlayer: () -> Unit = {},
     /** The mini player's bar, read here so that only the mini player redraws as it moves (null: [MiniState.progress]). */
     miniProgress: androidx.compose.runtime.State<Float>? = null,
+    /** The mini player's own touch handling beyond its tap (the swipe up that opens the full player). */
+    miniModifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Meiro.colors.surface)) {
         Spacer(Modifier.height(bars.top))
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         // The mock draws the mini player over a song that plays; with nothing queued there is no mock for it, so it is hidden.
-        if (mini != null) MiniPlayer(mini, Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp), onPlayPause, onNext, onOpenPlayer, miniProgress)
+        if (mini != null) MiniPlayer(mini, Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp).then(miniModifier), onPlayPause, onNext, onOpenPlayer, miniProgress)
         NavBar(selected, onSelect, bars.bottom)
     }
 }

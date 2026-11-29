@@ -68,6 +68,17 @@ fun dragAxis(dx: Float, dy: Float, slop: Float): Axis? =
 fun sheetCloses(pulled: Float, height: Float, velocityY: Float, flick: Float): Boolean =
     pulled > Gestures.SHEET_CLOSE * height || velocityY > flick
 
+/** The full player let go [pulled] px down (out of [height]) at [velocityY] px/s (down positive) closes: the sheet's numbers. */
+fun playerCloses(pulled: Float, height: Float, velocityY: Float, flick: Float): Boolean = sheetCloses(pulled, height, velocityY, flick)
+
+/** The mini player swiped up so the full player has risen [risen] px (out of [height]), let go at [velocityY] px/s (up negative), opens it. */
+fun playerOpens(risen: Float, height: Float, velocityY: Float, flick: Float): Boolean =
+    risen > Gestures.SHEET_CLOSE * height || -velocityY > flick
+
+/** How far closed the full player is (0 open, 1 closed) with a finger [dy] px from where it went down: pulling it down from open, or raising it from closed. */
+fun playerClosedShare(opening: Boolean, dy: Float, height: Float): Float =
+    if (height <= 0f) (if (opening) 1f else 0f) else ((if (opening) 1f else 0f) + dy / height).coerceIn(0f, 1f)
+
 /** What a pull of [dy] (down positive) gives back before the sheet's list scrolls: a push up first lifts a pulled sheet. */
 fun sheetTakesBefore(pulled: Float, dy: Float): Float = if (pulled > 0f && dy < 0f) maxOf(dy, -pulled) else 0f
 

@@ -390,7 +390,7 @@
 
   .snack{position:absolute; left:12px; right:12px; bottom:160px; z-index:25; background:var(--on-surface); color:var(--surface); border-radius:6px; padding:14px 16px; display:flex; align-items:center; gap:12px; font-size:14px; box-shadow:var(--shadow); opacity:0; transform:translateY(10px); transition:.2s; pointer-events:none}
   .snack.open{opacity:1; transform:none; pointer-events:auto}
-  .snack button{margin-left:auto; border:0; background:transparent; color:var(--primary-container); font-weight:600}
+  .snack button{margin:-14px -16px -14px auto; padding:0 16px; min-height:48px; border:0; background:transparent; color:var(--primary-container); font-weight:600}
 
   /* giris */
   .welcome{padding:48px 24px 24px; display:flex; flex-direction:column; min-height:100%}
@@ -445,7 +445,10 @@
     <p class="lead">Fareyle ya da parmakla, telefonun içinde. Durağan ekranda hiçbiri görünmez.<br>
       <b>Alt sayfayı aşağı çek:</b> tutamaktan ve başlıktan, ya da listesi en üstteyken listeden. Boyunun %35'inden fazla çekilip ya da hızla (800 dp/sn) aşağı atılıp bırakılınca kapanır, yoksa geri yerine kayar; karartma çekişle açılır.<br>
       <b>Sekmeler arasında kaydır:</b> sekmenin kendi sayfasında sola kaydırınca sonraki sekme, sağa kaydırınca önceki (Ana sayfa, Ara, Kütüphane, İndirilenler; uçlarda bir şey olmaz). Genişliğin %25'i ya da hızlı bir atış yeter; yeni sekme o yandan 200 ms'de gelir. Raflarda, çiplerde, yazı alanında, açık alt sayfa ya da çalar varken ve açılmış sayfalarda çalışmaz.<br>
-      <b>Şarkıyı sola kaydır:</b> ⋮ menüsü olan şarkı satırında "Sıradaki" görünür. Satırın %40'ından fazla ya da hızla kaydırılıp bırakılınca "Sıradaki olarak çal" ne yapıyorsa o olur; satır her durumda geri kayar. Sıradakiler listesindeki tutamaklı satırlarda ve inen indirmelerde yoktur.</p>
+      <b>Şarkıyı sola kaydır:</b> ⋮ menüsü olan şarkı satırında "Sıradaki" görünür. Satırın %40'ından fazla ya da hızla kaydırılıp bırakılınca "Sıradaki olarak çal" ne yapıyorsa o olur; satır her durumda geri kayar. Sıradakiler listesindeki tutamaklı satırlarda ve inen indirmelerde yoktur.<br>
+      <b>Tam oynatıcıyı aşağı çek:</b> parmağı izler; boyunun %35'inden fazla çekilip ya da hızla aşağı atılıp bırakılınca kapanır, yoksa geri yerine kayar. Arama çubuğundan ve açık alt sayfadan başlayan dokunuşlar oynatıcının değildir.<br>
+      <b>Mini oynatıcıyı yukarı çek:</b> tam oynatıcı parmakla birlikte yükselir; aynı eşiklerle açılır, yoksa iner.<br>
+      <b>Geri al:</b> kuyruğa ekleme, sıradaki olarak çalma, kuyruğu temizleme ve indirilenlerden kaldırma bildiriminde "Tamam" yerine "Geri al" olur ve 4 sn kalır (düz bildirim 2,6 sn); aynı bildirim yeniden gösterilince süre ve belirme baştan başlar.</p>
   </aside>
 </div>
 
@@ -928,10 +931,10 @@ SHEET.histmenu = () => '<div class="shead"><h3>Dinleme geçmişi</h3></div><div 
 SHEET.menu = id => {
   const s = DB[id];
   return '<div class="shead"><div class="cv" style="' + cov(s.h) + '"></div><div class="t"><b>' + s.t + '</b><span>' + s.a + '</span></div><button class="ibtn" data-act="like-in">' + I(st.liked[id] ? 'heartf' : 'heart') + '</button></div><div class="div"></div><div class="sbody">' +
-    '<button class="mi" data-act="snack" data-m="Sıradaki olarak eklendi">' + I('playnext') + 'Sıradaki olarak çal</button>' +
-    '<button class="mi" data-act="snack" data-m="Kuyruğun sonuna eklendi">' + I('queue') + 'Kuyruğa ekle</button>' +
+    '<button class="mi" data-act="snack" data-undo="1" data-m="Sıradaki olarak eklendi">' + I('playnext') + 'Sıradaki olarak çal</button>' +
+    '<button class="mi" data-act="snack" data-undo="1" data-m="Kuyruğun sonuna eklendi">' + I('queue') + 'Kuyruğa ekle</button>' +
     '<button class="mi" data-act="sheet" data-k="addto" data-id="' + id + '">' + I('add') + 'Listeye ekle</button>' +
-    '<button class="mi" data-act="snack" data-m="İndirme başladı">' + I(s.dl ? 'done' : 'download') + (s.dl ? 'İndirildi · kaldır' : 'İndir') + '</button>' +
+    (s.dl ? '<button class="mi" data-act="snack" data-undo="1" data-m="“' + s.t + '” indirilenlerden kaldırıldı">' + I('done') + 'İndirildi · kaldır</button>' : '<button class="mi" data-act="snack" data-m="İndirme başladı">' + I('download') + 'İndir</button>') +
     '<button class="mi" data-act="sheet" data-k="link" data-id="' + id + '">' + I('link') + 'MusicBrainz\'e bağla<span class="r">' + (s.st === 'matched' ? 'eşleşti' : s.st === 'other' ? 'diğer' : 'unknown') + '</span></button>' +
     '<button class="mi">' + I('sync') + 'Kaynağı değiştir<span class="r">' + s.srcs.map(x => '<span class="src">' + LOGO[x] + '</span>').join('') + '</span></button>' +
     '<div class="div"></div>' +
@@ -967,7 +970,7 @@ SHEET.qsheet = () => {
   let body = '';
   if (t === 'upnext'){
     body = '<div class="qhead"><div class="k"><b>Otomatik devam</b><span>Kuyruk bitince benzer müzik ekle</span></div><span class="sw on"></span></div>' +
-      '<div class="qhead"><div class="k"><span>Gece Sürüşü\'nden çalıyor · 2 sırada</span></div><button class="btn text">Temizle</button></div>' +
+      '<div class="qhead"><div class="k"><span>Gece Sürüşü\'nden çalıyor · 2 sırada</span></div><button class="btn text" data-act="snack-keep" data-m="Kuyruk temizlendi">Temizle</button></div>' +
       songRow('s10', {drag:true}) + songRow('s9', {drag:true}) + songRow('s5', {drag:true}) +
       '<div class="qlabel">Önerilenler <span class="tag">Meiro: zevkine göre</span></div>' + songRow('s11', {drag:true, why:'Fikret Kızılok dinleyenler de dinliyor'}) +
       '<div class="qlabel">Önerilenler <span class="tag yt">YouTube Music</span></div>' + songRow('s12', {drag:true}) + songRow('s6', {drag:true});
@@ -1005,8 +1008,16 @@ function renderLock(){
     '<button class="btn tonal" style="margin-top:auto;margin-bottom:40px" data-act="unlock">Kilidi aç</button>';
 }
 
+/* The snack: a message and "Tamam", or with an undo "Geri al" in its place. An undo lasts 4 s, a plain one 2.6 s; the same
+   message shown again starts both over (the fade too). The mock only draws it: "Geri al" closes the snack. The buttons
+   are 48px tall (the bar stays 48px: they use its padding). */
 let snackT;
-function snack(m){ const s = $('snack'); s.innerHTML = m + '<button data-act="hide-snack">Tamam</button>'; s.classList.add('open'); clearTimeout(snackT); snackT = setTimeout(() => s.classList.remove('open'), 2600); }
+function snack(m, undo){
+  const s = $('snack');
+  s.innerHTML = m + (undo ? '<button data-act="undo-snack">Geri al</button>' : '<button data-act="hide-snack">Tamam</button>');
+  s.style.transition = 'none'; s.classList.remove('open'); void s.offsetWidth; s.style.transition = '';
+  s.classList.add('open'); clearTimeout(snackT); snackT = setTimeout(() => s.classList.remove('open'), undo ? 4000 : 2600);
+}
 
 /* Page-to-page motion (Android-style slide, shared axis X): a new page slides in from the right with a short fade, Back
    slides the page out to the right. 300 ms, the same easing as the sheets and the player. Only taps animate; goTo (the
@@ -1043,7 +1054,10 @@ function openTab(t){ st.tab = t; st.stack = []; st.searchDone = false; current =
      chips, a field or the seek bar. A song row swiped left is the row's, not the tab's.
    - Song row (with ⋮; not the queue's rows with the drag glyph, not a download on its way): swiped left it shows
      "Sıradaki" in the room it leaves. Let go past 40% of its width or flicked left, it does what "Sıradaki olarak çal"
-     does; then (or under that) it slides back with the sheet's curve. */
+     does; then (or under that) it slides back with the sheet's curve.
+   - Full player: follows a drag down (not from the seek bar, not with a sheet open); let go past 35% of its height or
+     flicked down faster than 800 dp/s it closes, else it slides back with its own .32s curve.
+   - Mini player: a drag up raises the full player under the finger; the same two thresholds open it, else it goes back down. */
 const GEST = {SLOP: 8, FLICK: 0.8 /* px per ms: 800 dp/s */, SHEET: .35, TAB: .25, ROW: .4, TAB_MS: 200, BACK: 'transform .28s cubic-bezier(.2,0,0,1)'};
 let gst = null, gSwallow = false;
 const TABS = ['home','search','library','downloads'];
@@ -1070,8 +1084,10 @@ document.addEventListener('pointerdown', e => {
   if (open && sheet.contains(t)) { g.body = t.closest('.sbody'); g.sheet = !g.body || g.body.scrollTop <= 0; }
   const row = t.closest('.row');
   if (row && row.dataset.act === 'play' && row.querySelector('[data-act="menu"]') && !row.querySelector('.drag')) g.row = row;
+  if (!open && st.npOpen && $('np').contains(t) && !t.closest('.seek')) g.np = true;
+  if (!open && !st.npOpen && t.closest('.mini')) g.mini = true;
   g.tab = !open && !st.npOpen && !st.stack.length && !$('lock').classList.contains('open') && $('content').contains(t) && !t.closest('.shelf, .chips, .seek');
-  if (g.sheet || g.row || g.tab) gst = g;
+  if (g.sheet || g.row || g.tab || g.np || g.mini) gst = g;
 }, true);
 document.addEventListener('pointermove', e => {
   const g = gst;
@@ -1084,12 +1100,15 @@ document.addEventListener('pointermove', e => {
     const x = Math.abs(dx) > Math.abs(dy);
     // In a list at its top only a pull down is the sheet's; a push up scrolls the list.
     if (!x && g.sheet && (dy > 0 || !g.body)) g.kind = 'sheet';
+    else if (!x && g.np && dy > 0) g.kind = 'np';
+    else if (!x && g.mini && dy < 0) g.kind = 'mini';
     else if (x && g.row && dx < 0) g.kind = 'row';
     else if (x && g.tab) g.kind = 'tab';
     else { gst = null; return; }
     gSwallow = true;
     getSelection().removeAllRanges();
     if (g.kind === 'sheet') { g.el = $('sheet'); g.h = g.el.offsetHeight; g.el.style.transition = $('scrim').style.transition = 'none'; }
+    if (g.kind === 'np' || g.kind === 'mini') { g.el = $('np'); g.h = g.el.offsetHeight; g.el.style.transition = 'none'; }
     if (g.kind === 'row') {
       g.el = g.row; g.el.style.transition = 'none';
       g.act = document.createElement('div'); g.act.className = 'swipeact'; g.act.innerHTML = '<span>' + I('playnext') + 'Sıradaki</span>';
@@ -1097,6 +1116,8 @@ document.addEventListener('pointermove', e => {
     }
   }
   if (g.kind === 'sheet') { g.off = Math.max(0, dy); g.el.style.transform = 'translateY(' + g.off + 'px)'; $('scrim').style.opacity = Math.max(0, 1 - g.off / g.h); }
+  if (g.kind === 'np') { g.off = Math.max(0, dy); g.el.style.transform = 'translateY(' + g.off + 'px)'; }
+  if (g.kind === 'mini') { g.off = Math.max(-g.h, Math.min(0, dy)); g.el.style.transform = 'translateY(' + (g.h + g.off) + 'px)'; }
   if (g.kind === 'row') { g.off = Math.min(0, dx); g.el.style.transform = 'translateX(' + g.off + 'px)'; g.act.style.width = -g.off + 'px'; }
   if (g.kind === 'tab') g.off = dx;
 });
@@ -1114,6 +1135,14 @@ function gEnd(e){
     g.el.style.transform = $('scrim').style.opacity = '';
     if (close) closeSheet();
   }
+  if (g.kind === 'np' || g.kind === 'mini') {
+    const down = g.kind === 'np';
+    const go = !cancel && (down ? g.off > GEST.SHEET * g.h || v.y > GEST.FLICK : -g.off > GEST.SHEET * g.h || v.y < -GEST.FLICK);
+    g.el.style.transition = '';
+    void g.el.offsetHeight;
+    g.el.style.transform = '';
+    if (go) { st.npOpen = !down; render(); }
+  }
   if (g.kind === 'row') {
     const go = !cancel && g.off < 0 && (-g.off > GEST.ROW * g.el.offsetWidth || v.x < -GEST.FLICK);
     g.el.style.transition = GEST.BACK; g.act.style.transition = GEST.BACK.replace('transform', 'width');
@@ -1121,7 +1150,7 @@ function gEnd(e){
     g.el.style.transform = ''; g.act.style.width = '0';
     const el = g.el, act = g.act;
     setTimeout(() => { act.remove(); el.style.transition = ''; }, 300);
-    if (go) snack('Sıradaki olarak eklendi');
+    if (go) snack('Sıradaki olarak eklendi', true);
   }
   if (g.kind === 'tab') {
     const dir = g.off < 0 ? 1 : -1, w = $('content').offsetWidth;
@@ -1226,8 +1255,10 @@ document.addEventListener('click', e => {
     case 'mbsel': st.mbSel = +el.dataset.i; $('sheet').querySelectorAll('.res').forEach((r, i) => r.classList.toggle('sel', i === st.mbSel)); break;
     case 'mb-ok': DB.s7.st = 'matched'; closeSheet(); render(); snack('Bağlandı · bütün cihazlarda görünür'); break;
     case 'mb-other': DB.s7.st = 'other'; closeSheet(); render(); snack('"Diğer" olarak işaretlendi'); break;
-    case 'snack': closeSheet(); snack(el.dataset.m); break;
-    case 'hide-snack': $('snack').classList.remove('open'); break;
+    case 'snack': closeSheet(); snack(el.dataset.m, !!el.dataset.undo); break;
+    // The queue's "Temizle" keeps its sheet open and offers the undo.
+    case 'snack-keep': snack(el.dataset.m, true); break;
+    case 'hide-snack': case 'undo-snack': clearTimeout(snackT); $('snack').classList.remove('open'); break;
     case 'libtab': st.libTab = el.dataset.t; render(); break;
     case 'filter': st.filter = el.dataset.f; render(); break;
     case 'hfilter': st.histFilter = el.dataset.f; render(); break;

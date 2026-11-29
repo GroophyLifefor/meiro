@@ -245,17 +245,34 @@ class PlaybackEngine(
      * `enqueue`: adds a chosen track without changing the one playing, after it ([playNext]) or at the end of the chosen
      * tracks (ahead of the generated ones). With nothing playing it plays the track alone, as a queue named [ENQUEUE_SOURCE].
      */
-    fun enqueue(item: QItem, playNext: Boolean) {
-        if (item.queueKey().isEmpty()) return
-        if (current == null || queue.size == 0) { playQueue(listOf(item), 0, ENQUEUE_SOURCE); return }
-        queue.insert(item, playNext, autoPlay)
+    fun enqueue(item: QItem, playNext: Boolean): QueueAdd? {
+        if (item.queueKey().isEmpty()) return null
+        if (current == null || queue.size == 0) { playQueue(listOf(item), 0, ENQUEUE_SOURCE); return null }
+        val add = queue.insert(item, playNext, autoPlay)
         log("queue: ${if (playNext) "next" else "end"} ${item.provider()}:${item.key}, ${queue.size} tracks")
         queueChanged()
+        return add
     }
 
-    /** `clearUpcoming`: drops every track after the one playing, the generated ones included. */
-    fun clearUpcoming() {
-        if (queue.clearUpcoming()) { upNext.suggested.clear(); queueChanged() }
+    /** The snack's "Geri al" after [enqueue]: takes exactly that entry out again. */
+    fun undoEnqueue(add: QueueAdd) {
+        if (queue.undoAdd(add)) { log("queue: undo add ${add.key}, ${queue.size} tracks"); queueChanged() }
+    }
+
+    /** `clearUpcoming`: drops every track after the one playing, the generated ones included. Returns what it dropped (null: nothing). */
+    fun clearUpcoming(): ClearedUpcoming? {
+        val cleared = queue.takeUpcoming()?.copy(suggested = upNext.suggested.toSet()) ?: return null
+        upNext.suggested.clear()
+        queueChanged()
+        return cleared
+    }
+
+    /** The snack's "Geri al" after [clearUpcoming]: the dropped tracks come back behind the track still playing. */
+    fun restoreUpcoming(cleared: ClearedUpcoming) {
+        if (!queue.restoreUpcoming(cleared)) return
+        log("queue: undo clear, ${queue.size} tracks")
+        upNext.suggested.addAll(cleared.suggested)
+        queueChanged()
     }
 
     /**

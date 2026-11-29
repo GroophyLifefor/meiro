@@ -49,6 +49,7 @@ import com.muratkirazkaya.meiro.ui.components.MIcon
 import com.muratkirazkaya.meiro.ui.components.MText
 import com.muratkirazkaya.meiro.ui.components.Provider
 import com.muratkirazkaya.meiro.ui.components.Spinner
+import com.muratkirazkaya.meiro.ui.components.blocksPlayerDrag
 import com.muratkirazkaya.meiro.ui.components.clickableNoIndication
 import com.muratkirazkaya.meiro.ui.components.coverBrush
 import com.muratkirazkaya.meiro.ui.icons.MeiroIcons
@@ -255,6 +256,7 @@ private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) 
     val pad = 24.dp
     Column(
         Modifier.fillMaxWidth()
+            .blocksPlayerDrag()
             .pointerInput(durationMs) {
                 val left = pad.toPx()
                 fun frac(x: Float) = ((x - left) / widthPx).coerceIn(0f, 1f)

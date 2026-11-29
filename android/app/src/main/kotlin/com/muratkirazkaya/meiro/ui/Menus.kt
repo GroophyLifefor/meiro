@@ -18,6 +18,7 @@ import com.muratkirazkaya.meiro.AppContainer
 import com.muratkirazkaya.meiro.data.Item
 import com.muratkirazkaya.meiro.data.Library
 import com.muratkirazkaya.meiro.playback.PlaybackHost
+import com.muratkirazkaya.meiro.ui.components.SnackUndo
 import com.muratkirazkaya.meiro.ui.TrackMenuMapping.toListItem
 import com.muratkirazkaya.meiro.ui.screens.AddToSheet
 import com.muratkirazkaya.meiro.ui.screens.DeleteListSheet
@@ -117,7 +118,7 @@ class MenuNav(val openArtist: (String) -> Unit, val openAlbum: (String) -> Unit,
  * "Bunu önerme" (the desktop has no such feature) does nothing.
  */
 @Composable
-fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, snack: (String) -> Unit) {
+fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, snack: (String) -> Unit, snackUndo: (String, SnackUndo?) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val version by c.libraries.version.collectAsState()
@@ -150,15 +151,19 @@ fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, sna
             TrackMenuActions(
                 onDismiss = { m.track = null },
                 onLike = { if (c.ytmLikes.toggle(videoId) { like, _ -> snack(likeFailed(item.title, like)) }) m.track = null },
-                onPlayNext = { PlaybackHost.enqueue(ctx, item, true); m.track = null; snack("Sıradaki olarak eklendi") },
-                onQueue = { PlaybackHost.enqueue(ctx, item, false); m.track = null; snack("Kuyruğun sonuna eklendi") },
+                onPlayNext = { enqueueWithUndo(ctx, item, true, snackUndo); m.track = null },
+                onQueue = { enqueueWithUndo(ctx, item, false, snackUndo); m.track = null },
                 onAddTo = { m.track = null; m.addTo = t },
                 // "İndir" asks for the track's download (`startDownload`); "İndirildi · kaldır" takes it out (`removeDownloadItem`).
                 onDownload = {
                     m.track = null
-                    if (kept) launch("remove download") {
-                        withContext(Dispatchers.IO) { c.removeDownload(item.provider(), item.key) }
-                        snack("“${item.title}” indirilenlerden kaldırıldı")
+                    if (kept) {
+                        // The file goes when the snack closes; "Geri al" before that keeps it.
+                        val src = item.provider()
+                        if (c.hideDownload(src, item.key)) snackUndo(
+                            "“${item.title}” indirilenlerden kaldırıldı",
+                            SnackUndo(run = { c.unhideDownload(src, item.key) }, settle = { c.finishRemoveDownload(src, item.key) }),
+                        )
                     } else {
                         val target = if (item.thumbnail.isEmpty() && t.albumArt.isNotEmpty()) item.copy(thumbnail = t.albumArt) else item
                         val ask = c.downloader.download(listOf(target), null)
@@ -190,8 +195,11 @@ fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, sna
                     val lib = libs.firstOrNull { it.id == listId }
                     m.track = null
                     if (lib != null && held != null) launch("remove") {
-                        c.removeFromList(lib.id, held.key)
-                        snack("“${item.title}” “${lib.name}” listesinden çıkarıldı")
+                        val taken = c.removeFromList(lib.id, held.key)
+                        snackUndo(
+                            "“${item.title}” “${lib.name}” listesinden çıkarıldı",
+                            SnackUndo({ launch("restore") { c.restoreToList(lib.id, taken) } }),
+                        )
                     }
                 },
             ),
@@ -405,4 +413,18 @@ internal fun browseUrl(browseId: String): String {
         if (c < 0x80 && (c.toChar().isLetterOrDigit() || c.toChar() in keep)) out.append(c.toChar()) else out.append("%%%02X".format(c))
     }
     return out.toString()
+}
+
+/**
+ * "Sıradaki olarak çal" and "Kuyruğa ekle" (the track menu and the row swipe): adds the track and shows the mock's snack
+ * with "Geri al", which takes exactly that entry out again. With nothing playing the track starts to play on its own,
+ * and there is nothing to take back: the snack keeps "Tamam".
+ */
+fun enqueueWithUndo(ctx: Context, item: QItem, playNext: Boolean, show: (String, SnackUndo?) -> Unit) {
+    PlaybackHost.enqueue(ctx, item, playNext) { add ->
+        show(
+            if (playNext) "Sıradaki olarak eklendi" else "Kuyruğun sonuna eklendi",
+            add?.let { a -> SnackUndo({ PlaybackHost.undoEnqueue(ctx, a) }) },
+        )
+    }
 }

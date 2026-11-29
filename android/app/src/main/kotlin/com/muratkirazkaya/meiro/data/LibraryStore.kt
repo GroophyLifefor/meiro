@@ -8,6 +8,9 @@ import java.time.Instant
 
 class LibraryException(message: String) : Exception(message)
 
+/** A track [LibraryStore.removeItem] took out of a list, and the place it had there. */
+data class RemovedItem(val item: Item, val position: Int)
+
 /**
  * Port of internal/library/library.go: the user's own lists, with the UpdatedAt rules the sync depends on.
  *
@@ -164,19 +167,39 @@ class LibraryStore(
         added
     }
 
-    /** Takes the track with a key out of a list. */
-    fun removeItem(id: String, key: String) = synchronized(lock) {
+    /** Takes the track with a key out of a list. Returns what it took and where it stood, for [insertItem] (the snack's "Geri al"). */
+    fun removeItem(id: String, key: String): RemovedItem = synchronized(lock) {
         val i = at(id)
         var lib = libs[i]
         val now = clock.now()
         var removed = lib.removed
+        val position = lib.items.indexOfFirst { it.key == key }
+        val taken = lib.items.getOrNull(position)
         val items = lib.items.filter { item ->
             if (item.key != key) true else { removed = remember(removed, item.tombstone(now)); false }
         }
-        if (items.size == lib.items.size) throw LibraryException("library: no such item")
+        if (items.size == lib.items.size || taken == null) throw LibraryException("library: no such item")
         lib = lib.copy(items = items, removed = removed)
         libs[i] = lib
         save()
+        RemovedItem(taken, position)
+    }
+
+    /**
+     * Puts a track [removeItem] took back in the list at its place ([position], kept inside the list), as it was but
+     * stamped now, so the server hears the track again after the removal. False when the list is gone or already
+     * holds the track (nothing to put back).
+     */
+    fun insertItem(id: String, item: Item, position: Int): Boolean = synchronized(lock) {
+        val i = index(id)
+        if (i < 0) return false
+        val lib = libs[i]
+        if (lib.items.any { sameItem(it, item) }) return false
+        val back = item.copy(updatedAt = clock.now())
+        val items = lib.items.toMutableList().also { it.add(position.coerceIn(0, it.size), back) }
+        libs[i] = lib.copy(removed = forget(lib.removed, back), items = items)
+        save()
+        true
     }
 
     /**

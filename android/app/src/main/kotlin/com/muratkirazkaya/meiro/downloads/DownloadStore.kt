@@ -62,6 +62,8 @@ class DownloadStore(val dir: File, private val now: () -> Long = System::current
     private val lock = Any()
     private var items: List<DownloadItem> = emptyList()
     private var removed: List<DownloadTombstone> = emptyList()
+    /** Removals waiting for their snack to close (`source:key`): out of every view, still in the index and on disk. Memory only. */
+    private val hidden = HashSet<String>()
     private val _version = MutableStateFlow(0L)
 
     /** Grows on every change, so screens can redraw. */
@@ -92,7 +94,7 @@ class DownloadStore(val dir: File, private val now: () -> Long = System::current
     }
 
     private fun publish() {
-        _keys.value = items.map { mark(it.source, it.key) }.toSet()
+        _keys.value = items.filterNot { mark(it.source, it.key) in hidden }.map { mark(it.source, it.key) }.toSet()
         _version.value += 1
     }
 
@@ -103,9 +105,24 @@ class DownloadStore(val dir: File, private val now: () -> Long = System::current
     }
 
     /** The downloads, newest first (`List`). */
-    fun list(): List<DownloadItem> = synchronized(lock) { items.sortedByDescending { it.downloadedAt } }
+    fun list(): List<DownloadItem> = synchronized(lock) { items.filterNot { mark(it.source, it.key) in hidden }.sortedByDescending { it.downloadedAt } }
 
-    fun get(source: String, key: String): DownloadItem? = synchronized(lock) { items.firstOrNull { it.source == source.ifEmpty { Source.YTM } && it.key == key } }
+    fun get(source: String, key: String): DownloadItem? = synchronized(lock) {
+        items.firstOrNull { it.source == source.ifEmpty { Source.YTM } && it.key == key && mark(it.source, it.key) !in hidden }
+    }
+
+    /**
+     * Takes a download out of every view without deleting anything (the snack's undo window): [has], [get], [list],
+     * [keys] and [file] stop seeing it, the index on disk still holds it, so an app that dies now finds it kept.
+     * [unhide] brings it back; [remove] finishes the job. False when the track is not downloaded.
+     */
+    fun hide(source: String, key: String): Boolean = synchronized(lock) {
+        val m = mark(source, key)
+        if (items.none { mark(it.source, it.key) == m }) return false
+        hidden.add(m); publish(); true
+    }
+
+    fun unhide(source: String, key: String) = synchronized(lock) { if (hidden.remove(mark(source, key))) publish() }
 
     fun has(item: QItem): Boolean = get(item.provider(), item.key) != null
 
@@ -124,6 +141,7 @@ class DownloadStore(val dir: File, private val now: () -> Long = System::current
         require(item.key.isNotEmpty()) { "downloads: a key is needed" }
         val rec = item.copy(source = item.source.ifEmpty { Source.YTM })
         synchronized(lock) {
+            hidden.remove(mark(rec.source, rec.key))
             items = items.filterNot { it.source == rec.source && it.key == rec.key } + rec
             removed = removed.filterNot { it.source == rec.source && it.key == rec.key }
             save(); publish()
@@ -136,6 +154,7 @@ class DownloadStore(val dir: File, private val now: () -> Long = System::current
         val gone = synchronized(lock) {
             val rec = items.firstOrNull { it.source == src && it.key == key } ?: return null
             items = items - rec
+            hidden.remove(mark(src, key))
             prune()
             removed = removed.filterNot { it.source == src && it.key == key } +
                 DownloadTombstone(src, key, rec.title, rec.artist, now())
@@ -161,7 +180,7 @@ class DownloadStore(val dir: File, private val now: () -> Long = System::current
     }
 
     /** The bytes the downloads take and how many there are. */
-    fun usage(): Pair<Long, Int> = synchronized(lock) { items.sumOf { it.sizeBytes } to items.size }
+    fun usage(): Pair<Long, Int> = synchronized(lock) { items.filterNot { mark(it.source, it.key) in hidden }.let { v -> v.sumOf { it.sizeBytes } to v.size } }
 
     companion object {
         /** `tombstoneLife`. */

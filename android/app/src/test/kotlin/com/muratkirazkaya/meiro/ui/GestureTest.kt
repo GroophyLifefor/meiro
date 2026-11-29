@@ -1,6 +1,8 @@
 package com.muratkirazkaya.meiro.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -26,7 +29,15 @@ import com.muratkirazkaya.meiro.ui.compare.Dirs
 import com.muratkirazkaya.meiro.ui.components.Axis
 import com.muratkirazkaya.meiro.ui.components.CoverSpec
 import com.muratkirazkaya.meiro.ui.components.Gestures
+import com.muratkirazkaya.meiro.ui.components.LocalPlayerDragGuard
 import com.muratkirazkaya.meiro.ui.components.LocalRowPlayNext
+import com.muratkirazkaya.meiro.ui.components.PlayerPresence
+import com.muratkirazkaya.meiro.ui.components.PlayerSlide
+import com.muratkirazkaya.meiro.ui.components.blocksPlayerDrag
+import com.muratkirazkaya.meiro.ui.components.playerClosedShare
+import com.muratkirazkaya.meiro.ui.components.playerCloses
+import com.muratkirazkaya.meiro.ui.components.playerDrag
+import com.muratkirazkaya.meiro.ui.components.playerOpens
 import com.muratkirazkaya.meiro.ui.components.LocalSheetProgress
 import com.muratkirazkaya.meiro.ui.components.LocalTabSwipeGuard
 import com.muratkirazkaya.meiro.ui.components.Motion
@@ -321,5 +332,118 @@ class GestureTest {
         rule.onNodeWithTag("qbox", useUnmergedTree = true).performTouchInput { slow(Offset(300f, centerY), Offset(-250f, 0f)) }
         rule.waitForIdle()
         assertEquals(emptyList<String>(), row)
+    }
+
+    // ---- the full player and the mini player (D17) ----
+
+    @Test fun playerNumbersAreTheSheetsAndTheMocksHandlesThem() {
+        assertTrue(playerCloses(36f, 100f, 0f, flick)); assertFalse(playerCloses(34f, 100f, 799f, flick)); assertTrue(playerCloses(10f, 100f, 801f, flick))
+        assertTrue(playerOpens(36f, 100f, 0f, flick)); assertFalse(playerOpens(34f, 100f, -799f, flick)); assertTrue(playerOpens(10f, 100f, -801f, flick))
+        assertFalse("a flick down is not an opening", playerOpens(10f, 100f, 900f, flick))
+        // 0 open, 1 closed: pulled down from open, raised from closed, never outside.
+        assertEquals(0.25f, playerClosedShare(false, 25f, 100f), 1e-6f)
+        assertEquals(0f, playerClosedShare(false, -30f, 100f), 0f)
+        assertEquals(0.75f, playerClosedShare(true, -25f, 100f), 1e-6f)
+        assertEquals(1f, playerClosedShare(true, 30f, 100f), 0f)
+        val js = File(Dirs.mock, "index.html").readText()
+        assertTrue(js.contains("g.kind = 'np'") && js.contains("g.kind = 'mini'"))
+        assertTrue("the mock closes and opens with the sheet's 35% and the flick", js.contains("g.off > GEST.SHEET * g.h || v.y > GEST.FLICK") && js.contains("-g.off > GEST.SHEET * g.h || v.y < -GEST.FLICK"))
+        assertTrue("not from the seek bar, not with a sheet open", js.contains("!open && st.npOpen && \$('np').contains(t) && !t.closest('.seek')"))
+    }
+
+    private val slide = PlayerSlide(0f)
+
+    private fun player(startOpen: Boolean, onClose: () -> Unit = {}, onOpen: () -> Unit = {}): (Boolean) -> Unit {
+        var open by mutableStateOf(startOpen)
+        slide.closed = if (startOpen) 0f else 1f
+        val guard = TabSwipeGuard()
+        rule.setContent {
+            MeiroTheme {
+                CompositionLocalProvider(LocalPlayerDragGuard provides guard) {
+                    Box(Modifier.fillMaxSize()) {
+                        PlayerPresence(slide, open) {
+                            Box(Modifier.fillMaxSize().playerDrag(slide, false, true, guard) { open = false; onClose() }.inv("np")) {
+                                Box(Modifier.fillMaxWidth().height(40.dp).padding().blocksPlayerDrag().inv("seek"))
+                            }
+                        }
+                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(64.dp).playerDrag(slide, true, !open, null) { open = true; onOpen() }.inv("mini"))
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        return { open = it }
+    }
+
+    @Test fun playerFollowsAFingerPulledDownAndClosesPast35PercentOrOnAFlick() {
+        var closed = 0
+        val set = player(true, onClose = { closed++ })
+        val h = slide.height
+        assertTrue("measured, $h", h > 700f)
+        // Held at 30%: it is under the finger (the touch slop is the finger's first 8 dp).
+        rule.onNodeWithTag("np", useUnmergedTree = true).performTouchInput {
+            down(Offset(centerX, 200f)); repeat(10) { moveBy(Offset(0f, h * 0.03f)) }
+        }
+        rule.waitForIdle()
+        assertTrue("dragging", slide.dragging)
+        assertEquals(0.3f, slide.closed, 0.03f)
+        rule.onNodeWithTag("np", useUnmergedTree = true).performTouchInput { advanceEventTime(300); up() }
+        rule.waitForIdle()
+        assertEquals("let go under 35%: it slides back, nothing closes", 0, closed)
+        assertEquals(0f, slide.closed, 0.001f); assertFalse(slide.dragging)
+        // A slow pull past 35% closes, and it slides on out of sight.
+        rule.onNodeWithTag("np", useUnmergedTree = true).performTouchInput { slow(Offset(centerX, 200f), Offset(0f, h * 0.5f)) }
+        rule.waitForIdle()
+        assertEquals(1, closed); assertEquals(1f, slide.closed, 0.001f)
+        rule.onNodeWithTag("np", useUnmergedTree = true).assertDoesNotExist()
+        // Opened again, a short quick flick down closes it.
+        set(true); rule.waitForIdle()
+        assertEquals(0f, slide.closed, 0.001f)
+        rule.onNodeWithTag("np", useUnmergedTree = true).performTouchInput { fast(Offset(centerX, 200f), Offset(0f, 70f)) }
+        rule.waitForIdle()
+        assertEquals(2, closed)
+    }
+
+    @Test fun playerPullLeavesTheSeekBarSidewaysAndUpwardTouchesAlone() {
+        var closed = 0
+        player(true, onClose = { closed++ })
+        val h = slide.height
+        // Starting on the seek bar (a slider): the player does not move, however far it goes.
+        rule.onNodeWithTag("seek", useUnmergedTree = true).performTouchInput { slow(center, Offset(0f, h * 0.6f)) }
+        rule.waitForIdle()
+        assertEquals(0, closed); assertEquals(0f, slide.closed, 0.001f)
+        // Sideways and upward on the player: nothing.
+        rule.onNodeWithTag("np", useUnmergedTree = true).performTouchInput { slow(Offset(centerX, 300f), Offset(h * 0.4f, 20f)) }
+        rule.onNodeWithTag("np", useUnmergedTree = true).performTouchInput { slow(Offset(centerX, 500f), Offset(0f, -h * 0.4f)) }
+        rule.waitForIdle()
+        assertEquals(0, closed); assertEquals(0f, slide.closed, 0.001f)
+    }
+
+    @Test fun miniPlayerSwipedUpRaisesThePlayerUnderTheFingerAndOpensPast35PercentOrOnAFlick() {
+        var opened = 0
+        val set = player(false, onOpen = { opened++ })
+        val h = slide.height
+        rule.onNodeWithTag("np", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("mini", useUnmergedTree = true).performTouchInput {
+            down(center); repeat(10) { moveBy(Offset(0f, -h * 0.03f)) }
+        }
+        rule.waitForIdle()
+        assertTrue(slide.dragging)
+        assertEquals("risen by about 30%", 0.7f, slide.closed, 0.03f)
+        rule.onNodeWithTag("np", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("mini", useUnmergedTree = true).performTouchInput { advanceEventTime(300); up() }
+        rule.waitForIdle()
+        assertEquals("under 35% it goes back down", 0, opened)
+        assertEquals(1f, slide.closed, 0.001f)
+        rule.onNodeWithTag("np", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("mini", useUnmergedTree = true).performTouchInput { slow(center, Offset(0f, -h * 0.5f)) }
+        rule.waitForIdle()
+        assertEquals(1, opened); assertEquals(0f, slide.closed, 0.001f)
+        rule.onNodeWithTag("np", useUnmergedTree = true).assertExists()
+        set(false); rule.waitForIdle()
+        assertEquals(1f, slide.closed, 0.001f)
+        rule.onNodeWithTag("mini", useUnmergedTree = true).performTouchInput { fast(center, Offset(0f, -60f)) }
+        rule.waitForIdle()
+        assertEquals("a flick up opens", 2, opened)
     }
 }

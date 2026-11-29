@@ -11,6 +11,18 @@ enum class RepeatMode {
     fun next(): RepeatMode = entries[(ordinal + 1) % entries.size]
 }
 
+/**
+ * What [Queue.insert] did, so the snack's "Geri al" can take exactly that entry back: where it went, its key, the
+ * play-next mark before it, and the generated tracks' boundary before it when it moved the boundary (else null).
+ */
+data class QueueAdd(val position: Int, val key: String, val prevPlayNext: String, val prevRecStart: Int?)
+
+/**
+ * What [Queue.clearUpcoming] dropped: the track that was playing ([current]), the tracks after it ([tail]), where the
+ * generated ones began inside the tail ([recOffset], -1: none), the play-next mark, the generated keys and (set by the engine) the keys auto-play suggested.
+ */
+data class ClearedUpcoming(val current: String, val tail: List<QItem>, val recOffset: Int, val playNext: String, val generated: Set<String>, val suggested: Set<String> = emptySet())
+
 /** The generated tracks a queue holds, the current one and those to come (`autoplayQueueLimit`). */
 const val AUTOPLAY_QUEUE_LIMIT = 100
 
@@ -109,7 +121,9 @@ class Queue(private val random: Random = Random.Default) {
      * Adds a chosen track: after the current one when [playNext] is set, and otherwise at the end of the chosen
      * tracks, ahead of the generated ones.
      */
-    fun insert(item: QItem, playNext: Boolean, autoPlay: Boolean) {
+    fun insert(item: QItem, playNext: Boolean, autoPlay: Boolean): QueueAdd {
+        val prevPlayNext = this.playNext
+        var boundary: Int? = null
         var position = if (recStart >= 0) recStart else items.size
         if (playNext) position = index + 1
         position = position.coerceIn(0, items.size)
@@ -120,8 +134,23 @@ class Queue(private val random: Random = Random.Default) {
             this.playNext = item.queueKey()
             // With auto-play off the queue stops at the generated tracks, so a track to play next placed among them
             // moves the boundary past it.
-            if (!autoPlay && recStart >= 0 && position >= recStart) recStart = position + 1
+            if (!autoPlay && recStart >= 0 && position >= recStart) { boundary = recStart; recStart = position + 1 }
         }
+        return QueueAdd(position, item.queueKey(), prevPlayNext, boundary)
+    }
+
+    /**
+     * Takes back the entry [insert] made (the snack's "Geri al"): the entry [add] names, found where it was put or, if
+     * the queue moved under it, the nearest entry with its key after the current track. A track that has begun to play or
+     * has played is not taken out. The play-next mark and the generated tracks' boundary go back to what they were.
+     * Reports whether an entry was removed.
+     */
+    fun undoAdd(add: QueueAdd): Boolean {
+        val at = items.indices.filter { it > index && items[it].queueKey() == add.key }.minByOrNull { Math.abs(it - add.position) } ?: return false
+        if (!remove(at)) return false
+        if (playNext.isEmpty() && add.prevPlayNext.isNotEmpty() && find(add.prevPlayNext) > index) playNext = add.prevPlayNext
+        if (add.prevRecStart != null && recStart == at) recStart = if (add.prevRecStart >= items.size) -1 else add.prevRecStart
+        return true
     }
 
     /**
@@ -142,10 +171,39 @@ class Queue(private val random: Random = Random.Default) {
     }
 
     /** Drops every track that follows the current one, the generated tracks included. */
-    fun clearUpcoming(): Boolean {
-        if (remaining() < 1) return false
+    fun clearUpcoming(): Boolean = takeUpcoming() != null
+
+    /** [clearUpcoming] that hands back what it dropped, for [restoreUpcoming]; null when nothing followed the current track. */
+    fun takeUpcoming(): ClearedUpcoming? {
+        if (remaining() < 1) return null
+        val current = items[index].queueKey()
+        val tail = items.subList(index + 1, items.size).toList()
+        val cleared = ClearedUpcoming(current, tail, if (recStart >= 0) recStart - (index + 1) else -1, playNext, generated.toSet())
         items = items.subList(0, index + 1).toMutableList()
         playNext = ""; recStart = -1; generated = mutableSetOf()
+        return cleared
+    }
+
+    /**
+     * Puts back the tracks [clearUpcoming] dropped (the snack's "Geri al"), when the same track is still playing: after
+     * the current track come the chosen tracks it had, then those the user chose since, then its generated tracks;
+     * generated tracks the queue gained since are dropped. Reports whether anything was put back.
+     */
+    fun restoreUpcoming(c: ClearedUpcoming): Boolean {
+        if (items.isEmpty() || items[index].queueKey() != c.current) return false
+        val chosenBefore = if (c.recOffset >= 0) c.tail.subList(0, c.recOffset) else c.tail
+        val generatedBefore = if (c.recOffset >= 0) c.tail.subList(c.recOffset, c.tail.size) else emptyList()
+        val chosenSince = items.subList(index + 1, items.size).filterNot { it.queueKey() in generated }
+        val head = items.subList(0, index + 1).toList()
+        val newPlayNext = when {
+            playNext.isNotEmpty() && chosenSince.any { it.queueKey() == playNext } -> playNext
+            c.playNext.isNotEmpty() && chosenBefore.any { it.queueKey() == c.playNext } -> c.playNext
+            else -> ""
+        }
+        items = (head + chosenBefore + chosenSince + generatedBefore).toMutableList()
+        recStart = if (generatedBefore.isEmpty()) -1 else head.size + chosenBefore.size + chosenSince.size
+        generated = generatedBefore.map { it.queueKey() }.toMutableSet()
+        playNext = newPlayNext
         return true
     }
 
