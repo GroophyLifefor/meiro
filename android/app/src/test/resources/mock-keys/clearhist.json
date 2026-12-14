@@ -137,7 +137,7 @@
    "styleFrom": "clearhist.cancel.label"
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.acts:nth-child(4)>button.btn.filled:nth-child(3)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.acts:nth-child(4)>button.btn.filled.danger:nth-child(3)",
    "key": "clearhist.delete",
    "styleFrom": "clearhist.delete.label"
   },

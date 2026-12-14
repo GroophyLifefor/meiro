@@ -137,16 +137,20 @@ private fun AppRoot(c: AppContainer, bars: SystemBars) {
     // The engine has no change notifications; its account state is read twice a second.
     var session by remember { mutableStateOf(c.session()) }
     LaunchedEffect(c) { while (true) { session = c.session(); delay(500) } }
-    var guest by remember { mutableStateOf(false) }
+    // Guest mode is kept in the settings (rotation, restart and process death keep it); only "Giriş yap" or a sign-in clears it.
+    val prefs by c.prefs.collectAsState()
+    val guest = prefs.guest
+    val setGuest: (Boolean) -> Unit = { g -> c.updatePrefs { it.copy(guest = g) } }
+    LaunchedEffect(session.signedIn) { if (session.signedIn && prefs.guest) setGuest(false) }
 
     // "Çıkış yap" signs out and comes back here; without an account ("Giriş yap", the server's "Değiştir") it only leaves
     // guest mode, so the sign-in screen shows again.
     val scope = rememberCoroutineScope()
     val exit: () -> Unit = {
-        if (session.signedIn) scope.launch { c.signOut(); session = c.session(); guest = false } else guest = false
+        if (session.signedIn) scope.launch { c.signOut(); session = c.session(); setGuest(false) } else setGuest(false)
     }
     if (session.signedIn || guest) MainShell(c, bars, if (session.signedIn) session.email else "", session.signedIn, exit)
-    else SignInRoute(c, session, bars, onSkip = { guest = true })
+    else SignInRoute(c, session, bars, onSkip = { setGuest(true) })
 }
 
 @Composable
@@ -163,12 +167,12 @@ private fun SignInRoute(c: AppContainer, session: Session, bars: SystemBars, onS
 
     SignInScreen(
         server, email, password,
-        { server = it }, { email = it }, { password = it },
+        { server = it; message = null }, { email = it; message = null }, { password = it; message = null },
         focused, { f, on -> if (on) focused = f else if (focused == f) focused = null },
         bars,
         onSubmit = {
             if (!busy) {
-                busy = true
+                busy = true; message = null
                 scope.launch {
                     message = c.signIn(server, email, password)
                     busy = false
@@ -176,7 +180,7 @@ private fun SignInRoute(c: AppContainer, session: Session, bars: SystemBars, onS
             }
         },
         onSkip = onSkip,
-        message = message, onMessageDismiss = { message = null },
+        message = message, busy = busy,
     )
 }
 
@@ -350,6 +354,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 }
             }
         }
+        BackHandler(enabled = sheet) { sheet = false }
         SheetPresence(if (sheet) Unit else null) {
             val create = {
                 val n = newName.trim()
@@ -647,12 +652,13 @@ private fun MixRoute(c: AppContainer, onBack: () -> Unit, onSnack: (String) -> U
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
     val version by c.libraries.version.collectAsState()
+    val linkVersion by c.linker.version.collectAsState()
     val now by PlaybackHost.core.collectAsState()
     val lib = remember(version) { HomeMapping.dailyMix(c.libraries.list(), c.engine.settings.dailyMixId) }
     // The mix is gone (no mix stored any more): back to where it was opened from.
     if (lib == null) { LaunchedEffect(Unit) { onBack() }; return }
     val playingKey = now?.item?.key
-    val ui = remember(lib, playingKey) { val t = ZonedDateTime.now(); MixMapping.page(lib, c.links, playingKey, t.toLocalDate(), t.zone) }
+    val ui = remember(lib, playingKey, linkVersion) { val t = ZonedDateTime.now(); MixMapping.page(lib, c.links, playingKey, t.toLocalDate(), t.zone) }
     fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, "Daily mix") }
     MixScreen(
         ui, playing = now?.playing == true,
@@ -717,6 +723,7 @@ private fun PlaylistRoute(c: AppContainer, id: String, onBack: () -> Unit, onSna
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
     val version by c.libraries.version.collectAsState()
+    val linkVersion by c.linker.version.collectAsState()
     val now by PlaybackHost.core.collectAsState()
     val lib = remember(version, id) { c.libraries.get(id) }
     // The list is gone (deleted on another device, say): back to the lists.
@@ -726,7 +733,7 @@ private fun PlaylistRoute(c: AppContainer, id: String, onBack: () -> Unit, onSna
     BackHandler(enabled = tools.searching) { tools.searching = false; tools.query = "" }
     val order = remember(lib, tools.query, tools.sort) { PlaylistView.order(lib.items, tools.query, tools.sort) }
     val shown = remember(lib, order) { order.map { lib.items[it] } }
-    val ui = remember(lib, playingKey, order) { lib.toPlaylistUi(c.links, playingKey).let { u -> u.copy(rows = order.map { u.rows[it] }) } }
+    val ui = remember(lib, playingKey, order, linkVersion) { lib.toPlaylistUi(c.links, playingKey).let { u -> u.copy(rows = order.map { u.rows[it] }) } }
     fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>) = PlaybackHost.playQueue(ctx, items, from, lib.name)
     // The page plays what it shows, in the order it shows it.
     fun queue() = shown.map { it.toQItem() }
@@ -1098,6 +1105,7 @@ private fun HistoryRoute(c: AppContainer, signedIn: Boolean, onBack: () -> Unit,
     var filter by rememberSaveable { mutableStateOf(HistoryMapping.ALL) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    BackHandler(enabled = searching) { searching = false; query = "" }
     var clock by remember { mutableStateOf(ZonedDateTime.now()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); clock = ZonedDateTime.now() } }
     val playingKey = now?.item?.key

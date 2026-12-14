@@ -23,7 +23,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,7 +42,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.muratkirazkaya.meiro.ui.components.MText
-import com.muratkirazkaya.meiro.ui.components.Snack
 import com.muratkirazkaya.meiro.ui.components.clickableNoIndication
 import com.muratkirazkaya.meiro.ui.inv.InvText
 import com.muratkirazkaya.meiro.ui.inv.inv
@@ -48,7 +49,6 @@ import com.muratkirazkaya.meiro.ui.inv.invOverflow
 import com.muratkirazkaya.meiro.ui.inv.invText
 import com.muratkirazkaya.meiro.ui.theme.Meiro
 import com.muratkirazkaya.meiro.ui.theme.MeiroType
-import kotlinx.coroutines.delay
 
 enum class SignInField { Server, Email, Password }
 
@@ -56,8 +56,9 @@ enum class SignInField { Server, Email, Password }
  * Mock screen `signin` (`V.signin`, `.welcome`): logo, title, intro, three outlined fields (server, email,
  * password), "Giriş yap", "Hesapsız devam et" and the note at the bottom. No bottom bar, no mini player.
  *
- * [focused] draws the focused field the way the mock does (2dp primary border, label in primary). A message
- * shows in the mock's snack, 160dp above the bottom edge, and closes itself after 2.6 s like the mock's.
+ * [focused] draws the focused field the way the mock does (2dp primary border, label in primary). A [message] (why the
+ * sign-in failed) stays under the fields in the error colour until the next edit (the mock's `.ferr`); [busy] turns
+ * the button into "Giriş yapılıyor…".
  */
 @Composable
 fun SignInScreen(
@@ -66,7 +67,7 @@ fun SignInScreen(
     focused: SignInField?, onFocus: (SignInField, Boolean) -> Unit,
     bars: SystemBars,
     onSubmit: () -> Unit, onSkip: () -> Unit,
-    message: String? = null, onMessageDismiss: () -> Unit = {},
+    message: String? = null, busy: Boolean = false,
 ) {
     val c = Meiro.colors
     Box(Modifier.fillMaxSize().background(c.surface)) {
@@ -101,18 +102,26 @@ fun SignInScreen(
                             "signin.email", "E-posta", email, onEmail, focused == SignInField.Email,
                             { onFocus(SignInField.Email, it) },
                             KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                            contentType = ContentType.EmailAddress,
                         )
                         OutlinedField(
                             "signin.password", "Şifre", password, onPassword, focused == SignInField.Password,
                             { onFocus(SignInField.Password, it) },
                             KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                            PasswordVisualTransformation(), onDone = onSubmit,
+                            PasswordVisualTransformation(), onDone = onSubmit, contentType = ContentType.Password,
                         )
+                        if (message != null) {
+                            MText(
+                                message, MeiroType.Note, c.error, "signin.error",
+                                Modifier.fillMaxWidth().offset(y = (-6).dp).padding(start = 2.dp, end = 2.dp, bottom = 6.dp),
+                            )
+                        }
                         Box(
                             Modifier.fillMaxWidth().height(48.dp).inv("signin.submit", bg = c.primary, radiusDp = 24f)
+                                .alpha(if (busy) 0.7f else 1f)
                                 .background(c.primary, RoundedCornerShape(24.dp)).clickableNoIndication(onSubmit),
                             Alignment.Center,
-                        ) { MText("Giriş yap", MeiroType.ButtonLabel, c.onPrimary, "signin.submit.label") }
+                        ) { MText(if (busy) "Giriş yapılıyor…" else "Giriş yap", MeiroType.ButtonLabel, c.onPrimary, "signin.submit.label") }
                         Spacer(Modifier.height(8.dp))
                         Box(
                             Modifier.fillMaxWidth().height(48.dp).inv("signin.skip", radiusDp = 24f)
@@ -130,10 +139,6 @@ fun SignInScreen(
                 }
             }
         }
-        if (message != null) {
-            LaunchedEffect(message) { delay(2600); onMessageDismiss() }
-            Snack(message, onMessageDismiss, Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 160.dp))
-        }
     }
 }
 
@@ -148,6 +153,7 @@ private fun OutlinedField(
     onFocusChange: (Boolean) -> Unit, keyboard: KeyboardOptions,
     transform: VisualTransformation = VisualTransformation.None,
     onDone: () -> Unit = {},
+    contentType: ContentType? = null,
 ) {
     val c = Meiro.colors
     val bw = if (focused) 2 else 1
@@ -163,6 +169,7 @@ private fun OutlinedField(
                 Modifier.fillMaxWidth().height(22.dp).inv("$key.input").semantics {
                     invText = InvText(MeiroType.FieldInput, c.onSurface)
                     invOverflow = overflow
+                    if (contentType != null) this.contentType = contentType
                 }.onFocusChanged { onFocusChange(it.isFocused) },
                 textStyle = MeiroType.FieldInput.toStyle(c.onSurface),
                 singleLine = true,

@@ -542,7 +542,7 @@ class SyncEngineTest {
         runBlocking { d.engine.syncNow(); d.engine.settled() }
         assertTrue(d.engine.expired && d.engine.token == "")
         // (the card then shows SESSION_ENDED_MESSAGE with the email filled in)
-        assertEquals("Your session ended. Sign in again to keep syncing.", SESSION_ENDED_MESSAGE)
+        assertEquals("Oturumun bitti. Eşitlemeye devam etmek için yeniden giriş yap.", SESSION_ENDED_MESSAGE)
         s.ended = false
         runBlocking { d.engine.signIn("me@example.com", "secret"); d.engine.settled() }
         assertTrue("token '${d.engine.token}', expired ${d.engine.expired} after signing in again", d.engine.token == "NEW" && !d.engine.expired)
@@ -558,7 +558,7 @@ class SyncEngineTest {
         val d = Device(null, signedIn = false)
         d.engine.setSyncUrl(web.url("/").toString().trimEnd('/'))
         runBlocking { d.engine.signIn("me@example.com", "wrong"); d.engine.settled() }
-        assertTrue("expired ${d.engine.expired}, err '${d.engine.lastError}'", !d.engine.expired && d.engine.lastError == "The server did not accept the email and password.")
+        assertTrue("expired ${d.engine.expired}, err '${d.engine.lastError}'", !d.engine.expired && d.engine.lastError == "E-posta ya da şifre yanlış")
     }
 
     @Test fun signInNeedsAnEmailAndPasswordAndSavesTheToken() {
@@ -567,7 +567,7 @@ class SyncEngineTest {
         val d = Device(s, tokens = tokens, signedIn = false)
         d.engine.testUpdateSettings { it.copy(syncUrl = s.url) }
         runBlocking { d.engine.signIn("  ", "x") }
-        assertEquals("Enter your email and password.", d.engine.lastError)
+        assertEquals("E-posta ve şifreyi yaz", d.engine.lastError)
         runBlocking { d.engine.signIn(" me@example.com ", "pw"); d.engine.settled() }
         assertTrue(d.engine.token == "FRESH" && d.engine.expired.not() && tokens.load() == "FRESH")
         assertTrue(d.engine.settings.syncEnabled && d.engine.settings.syncEmail == "me@example.com") // trimmed
@@ -650,7 +650,7 @@ class SyncEngineTest {
         assertEquals("four tries (the library list is empty, so only the event goes)", 4, s.requests)
         assertEquals(listOf(Duration.ofSeconds(2), Duration.ofSeconds(4), Duration.ofSeconds(8)), sleeps)
         assertEquals("everything stays queued", 1, d.outbox.eventCount())
-        assertTrue(rec.lastError.startsWith("Could not reach the server"))
+        assertEquals("Sunucuya ulaşılamadı, adresi kontrol et", rec.lastError)
         // and sends it when the server is back
         s.offline = false
         runBlocking { rec.syncNow(); rec.settled() }

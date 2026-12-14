@@ -7117,11 +7117,12 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.acts:nth-child(4)>button.btn.filled:nth-child(3)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.acts:nth-child(4)>button.btn.filled.danger:nth-child(3)",
    "tag": "button",
    "classes": [
     "btn",
-    "filled"
+    "filled",
+    "danger"
    ],
    "kind": "control",
    "role": null,
@@ -7148,16 +7149,16 @@
     "textAlign": "center",
     "textTransform": "none",
     "color": {
-     "light": "rgb(255, 255, 255)",
-     "dark": "rgb(54, 28, 104)"
+     "light": "rgb(249, 248, 254)",
+     "dark": "rgb(19, 19, 23)"
     },
     "backgroundColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
+     "light": "rgb(186, 26, 26)",
+     "dark": "rgb(255, 180, 171)"
     },
     "borderColor": {
-     "light": "rgb(255, 255, 255)",
-     "dark": "rgb(54, 28, 104)"
+     "light": "rgb(249, 248, 254)",
+     "dark": "rgb(19, 19, 23)"
     },
     "fill": {
      "light": "rgb(0, 0, 0)",

@@ -158,6 +158,8 @@
   .btn{height:40px; padding:0 20px; border-radius:20px; border:0; font-weight:500; display:inline-flex; align-items:center; gap:8px; flex:none}
   .btn svg{width:18px; height:18px; fill:currentColor}
   .btn.filled{background:var(--primary); color:var(--on-primary)}
+  /* The button of a question that cannot be undone (Listeyi sil, Geçmişi temizle): the error colour */
+  .btn.filled.danger{background:var(--error); color:var(--surface)}
   .btn.tonal{background:var(--secondary-container); color:var(--on-secondary-container)}
   .btn.outlined{background:transparent; border:1px solid var(--outline); color:var(--primary)}
   .btn.text{background:transparent; color:var(--primary); padding:0 12px}
@@ -399,6 +401,9 @@
   .welcome p{margin:0 0 26px; color:var(--on-surface-variant)}
   .welcome .field{margin:10px 0 14px}
   .welcome .field label{background:var(--surface)}
+  /* Why a sign-in failed: under the fields, until the next edit; the button says "Giriş yapılıyor…" meanwhile */
+  .welcome .ferr{margin:-6px 2px 12px; font-size:12px; line-height:17px; color:var(--error)}
+  .welcome .btn.busy{opacity:.7}
   /* Google's page follows the theme (dark in a dark app, as on the phone): its colours are the --w-* tokens */
   .webview{margin:0 12px; border-radius:16px; border:1px solid var(--outline-variant); overflow:hidden; background:var(--w-bg); color:var(--w-text)}
   .webview .url{display:flex; align-items:center; gap:8px; padding:10px 12px; background:var(--w-strip); font-size:12px; color:var(--w-url)}
@@ -542,7 +547,9 @@ const st = {
   npOpen:false, npTab:null, src:{}, liked:{s10:true}, qTab:'upnext', libTab:'meiro', search:'', searchDone:false,
   filter:'Hepsi', histFilter:'Hepsi', mbSel:0, statsPeriod:'month', sheetKind:null, err:'',
   // The playlist page's search (plSearch, plQ) and order (plSort: a PLSORT index, plDesc: reversed); the colour (seed, wall).
-  plSearch:false, plQ:'', plSort:0, plDesc:false, seed:'#7c5cff', wall:false
+  plSearch:false, plQ:'', plSort:0, plDesc:false, seed:'#7c5cff', wall:false,
+  // The sign-in screen: what is typed, "Giriş yapılıyor…" while it waits, and why it failed (err, until the next edit).
+  signin:{srv:'meiro.muratkirazkaya.com', email:'murat@', pw:'••••••••', busy:false, err:''}
 };
 const activeSrc = id => st.src[id] && DB[id].srcs.includes(st.src[id]) ? st.src[id] : DB[id].srcs[0];
 
@@ -802,11 +809,13 @@ V.ytmlogin = () => {
     '<div class="note" style="margin-top:14px;margin-bottom:16px">Giriş isteğe bağlıdır: kütüphane, beğeniler ve YouTube Music listeleri için gerekir.</div></div>';
 };
 V.signin = () => {
+  const g = st.signin;
   return '<div class="welcome"><div class="logo">M</div><h1>Meiro\'ya hoş geldin</h1><p>Listelerin, indirilenlerin ve dinleme özetin Meiro hesabında. Masaüstüyle aynı hesap.</p>' +
-    '<div class="field"><label>Sunucu</label><input value="meiro.muratkirazkaya.com"></div>' +
-    '<div class="field focus"><label>E-posta</label><input value="murat@"></div>' +
-    '<div class="field"><label>Şifre</label><input type="password" value="••••••••"></div>' +
-    '<button class="btn filled block" data-act="signin-ok">Giriş yap</button>' +
+    '<div class="field"><label>Sunucu</label><input data-sf="srv" value="' + g.srv + '"></div>' +
+    '<div class="field focus"><label>E-posta</label><input data-sf="email" value="' + g.email + '"></div>' +
+    '<div class="field"><label>Şifre</label><input data-sf="pw" type="password" value="' + g.pw + '"></div>' +
+    (g.err ? '<div class="ferr">' + g.err + '</div>' : '') +
+    '<button class="btn filled block' + (g.busy ? ' busy' : '') + '" data-act="signin-ok">' + (g.busy ? 'Giriş yapılıyor…' : 'Giriş yap') + '</button>' +
     '<button class="btn text block" style="margin-top:8px" data-act="signin-ok">Hesapsız devam et</button>' +
     '<p class="sub" style="margin:auto 0 0;padding-top:24px;font-size:12px">Hesapsız: arama ve çalma çalışır, listeler yalnız bu telefonda kalır.</p></div>';
 };
@@ -985,11 +994,11 @@ SHEET.qsheet = () => {
 // Deleting a list cannot be undone and reaches every device, so it asks first (as the desktop does).
 SHEET.dellist = () => '<div class="shead"><h3>Listeyi sil</h3></div>' +
   '<div class="note">“Gece Sürüşü” Meiro\'dan silinir, bu geri alınamaz.</div>' +
-  '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled" data-act="snack" data-m="“Gece Sürüşü” silindi">Sil</button></div>';
+  '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled danger" data-act="snack" data-m="“Gece Sürüşü” silindi">Sil</button></div>';
 // Clearing the history cannot be undone and reaches every device, so it asks first (as the desktop does).
 SHEET.clearhist = () => '<div class="shead"><h3>Geçmişi temizle</h3></div>' +
   '<div class="note">Bütün cihazlardaki çalmalar Meiro hesabından silinir, bu geri alınamaz.</div>' +
-  '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled" data-act="snack" data-m="Dinleme geçmişi temizlendi">Temizle</button></div>';
+  '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled danger" data-act="snack" data-m="Dinleme geçmişi temizlendi">Temizle</button></div>';
 SHEET.newlist = () => '<div class="shead"><h3>Yeni liste</h3></div><div class="field focus" style="margin:10px 16px"><label style="background:var(--surface-container-low)">Ad</label><input value="Yaz akşamları"></div>' +
   '<div class="note">Meiro hesabında tutulur. İçine YouTube Music ve SoundCloud şarkıları birlikte eklenebilir.</div>' +
   '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled" data-act="snack" data-m="“Yaz akşamları” oluşturuldu">Oluştur</button></div>';
@@ -1171,6 +1180,7 @@ function goTo(key){
   current = key;
   reset();
   const tabs = ['home','search','library','downloads'];
+  st.signin.busy = false; st.signin.err = '';
   st.searchDone = false; st.stack = []; st.histFilter = 'Hepsi'; st.libTab = 'meiro'; st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false;
   if (key !== 'offline') st.online = $('tNet').classList.contains('on');
   if (tabs.includes(key)) { st.tab = key; }
@@ -1268,10 +1278,25 @@ document.addEventListener('click', e => {
     case 'hsearch': st.histSearch = !st.histSearch; st.histQ = ''; render(); if (st.histSearch) $('hq').focus(); break;
     case 'hpause': st.histPaused = !st.histPaused; closeSheet(); snack(st.histPaused ? 'Geçmiş kaydı duraklatıldı' : 'Geçmiş kaydı sürdürüldü'); break;
     case 'dup': snack('“Random Access Memories” Meiro listesi olarak kopyalandı'); break;
-    case 'signin-ok': goTo('home'); break;
+    // "Giriş yap" asks the server (here 0.7 s); empty fields are answered at once, and the answer stays under the fields until the next edit.
+    case 'signin-ok': {
+      const g = st.signin;
+      if (g.busy) break;
+      g.err = !g.srv.trim() ? 'Sunucu adresini yaz' : (!g.email.trim() || !g.pw) ? 'E-posta ve şifreyi yaz' : '';
+      if (g.err) { render(); break; }
+      g.busy = true; render();
+      setTimeout(() => { g.busy = false; goTo('home'); }, 700);
+      break;
+    }
     case 'unlock': $('lock').classList.remove('open'); break;
     case 'jump': goTo(el.dataset.s); break;
   }
+});
+document.addEventListener('input', e => {
+  const f = e.target.dataset && e.target.dataset.sf;
+  if (!f) return;
+  st.signin[f] = e.target.value;
+  if (st.signin.err) { st.signin.err = ''; const x = document.querySelector('.welcome .ferr'); if (x) x.remove(); }
 });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'q' && e.key === 'Enter') { st.search = e.target.value; st.searchDone = !!st.search; render(); }

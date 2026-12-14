@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -186,7 +187,7 @@ fun Modifier.tabSwipe(enabled: Boolean, guard: TabSwipeGuard, onSwipe: (dir: Int
             // This runs before the pages' own handlers (Initial pass, parent first), so a guard under the finger sets it again.
             guard.blocked = false
             val tracker = VelocityTracker()
-            tracker.addPosition(down.uptimeMillis, down.position)
+            tracker.addPointerInputChange(down)
             var dx = 0f
             var dy = 0f
             var mine = false
@@ -203,7 +204,7 @@ fun Modifier.tabSwipe(enabled: Boolean, guard: TabSwipeGuard, onSwipe: (dir: Int
                 val d = ch.positionChangeIgnoreConsumed()
                 dx += d.x
                 dy += d.y
-                tracker.addPosition(ch.uptimeMillis, ch.position)
+                tracker.addPointerInputChange(ch)
                 if (!mine) when (dragAxis(dx, dy, viewConfiguration.touchSlop)) {
                     null -> continue
                     Axis.Y -> return@awaitEachGesture
@@ -247,7 +248,7 @@ fun Modifier.rowSwipe(onCommit: (() -> Unit)?): Modifier {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val tracker = VelocityTracker()
-                tracker.addPosition(down.uptimeMillis, down.position)
+                tracker.addPointerInputChange(down)
                 var dx = 0f
                 var dy = 0f
                 var mine = false
@@ -260,7 +261,7 @@ fun Modifier.rowSwipe(onCommit: (() -> Unit)?): Modifier {
                     val d = ch.positionChangeIgnoreConsumed()
                     dx += d.x
                     dy += d.y
-                    tracker.addPosition(ch.uptimeMillis, ch.position)
+                    tracker.addPointerInputChange(ch)
                     if (!mine) when (dragAxis(dx, dy, viewConfiguration.touchSlop)) {
                         null -> continue
                         Axis.Y -> return@awaitEachGesture

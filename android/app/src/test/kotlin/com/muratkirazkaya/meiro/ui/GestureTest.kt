@@ -404,6 +404,31 @@ class GestureTest {
         assertEquals(2, closed)
     }
 
+    /**
+     * A quick short flick (4 steps of 10 px at 8 ms, 40 px in all, about 1200 px/s, far under 35%) closes the player and
+     * the same 40 px pulled slowly does not. The speed is read with `addPointerInputChange` (the finger's own move) and not
+     * from the finger's position inside the player's layer, which follows the finger and hardly changes on a phone. This
+     * test cannot show that difference (a Robolectric layer does not move between two injected samples; the emulator
+     * run in android/build/check/ux-w1/ does), it keeps the flick path itself closing.
+     */
+    @Test fun aShortFastFlickClosesThePlayerAndTheSameSlowPullDoesNot() {
+        var closed = 0
+        val set = player(true, onClose = { closed++ })
+        val h = slide.height
+        assertTrue("40 px is far under 35% of $h", 40f < 0.35f * h)
+        rule.onNodeWithTag("np", useUnmergedTree = true).performTouchInput {
+            down(Offset(centerX, 200f)); repeat(4) { moveBy(Offset(0f, 10f), delayMillis = 8) }; up()
+        }
+        rule.waitForIdle()
+        assertEquals("a quick short flick closes", 1, closed)
+        set(true); rule.waitForIdle()
+        rule.onNodeWithTag("np", useUnmergedTree = true).performTouchInput {
+            down(Offset(centerX, 200f)); repeat(4) { moveBy(Offset(0f, 10f), delayMillis = 100) }; up()
+        }
+        rule.waitForIdle()
+        assertEquals("a slow short pull slides back", 1, closed)
+    }
+
     @Test fun playerPullLeavesTheSeekBarSidewaysAndUpwardTouchesAlone() {
         var closed = 0
         player(true, onClose = { closed++ })

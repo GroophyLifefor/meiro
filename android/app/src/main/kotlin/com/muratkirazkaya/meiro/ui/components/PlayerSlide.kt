@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 
@@ -76,7 +77,7 @@ fun Modifier.playerDrag(slide: PlayerSlide, opening: Boolean, enabled: Boolean, 
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             guard?.blocked = false
             val tracker = VelocityTracker()
-            tracker.addPosition(down.uptimeMillis, down.position)
+            tracker.addPointerInputChange(down)
             var dx = 0f
             var dy = 0f
             var mine = false
@@ -87,7 +88,7 @@ fun Modifier.playerDrag(slide: PlayerSlide, opening: Boolean, enabled: Boolean, 
                     if (guard?.blocked == true) return@awaitEachGesture
                     if (!ch.pressed) {
                         if (mine) {
-                            tracker.addPosition(ch.uptimeMillis, ch.position) // a finger that rested before it lifted has no speed
+                            tracker.addPointerInputChange(ch) // a finger that rested before it lifted has no speed
                             val v = tracker.calculateVelocity().y
                             val h = slide.height
                             if (if (opening) playerOpens(-dy, h, v, flick) else playerCloses(dy, h, v, flick)) commit()
@@ -98,7 +99,7 @@ fun Modifier.playerDrag(slide: PlayerSlide, opening: Boolean, enabled: Boolean, 
                     val d = ch.positionChangeIgnoreConsumed()
                     dx += d.x
                     dy += d.y
-                    tracker.addPosition(ch.uptimeMillis, ch.position)
+                    tracker.addPointerInputChange(ch)
                     if (!mine) when (dragAxis(dx, dy, viewConfiguration.touchSlop)) {
                         null -> continue
                         Axis.X -> return@awaitEachGesture

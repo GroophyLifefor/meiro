@@ -33,5 +33,6 @@ class MeiroApplication : Application(), coil.ImageLoaderFactory {
     override fun newImageLoader(): coil.ImageLoader = coil.ImageLoader.Builder(this)
         .diskCache { coil.disk.DiskCache.Builder().directory(cacheDir.resolve("covers")).maxSizeBytes(250L shl 20).build() }
         .respectCacheHeaders(false)
+        .crossfade(150)
         .build()
 }

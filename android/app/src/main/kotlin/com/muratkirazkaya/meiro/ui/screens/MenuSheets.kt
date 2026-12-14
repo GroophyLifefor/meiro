@@ -286,7 +286,7 @@ fun DeleteListSheet(name: String, bars: SystemBars, onCancel: () -> Unit, onDele
 
 /**
  * A question before something that cannot be undone (the mock's `SHEET.dellist` and `SHEET.clearhist`): the title, the
- * note saying what goes, and "İptal" / [confirm]. [p] prefixes the inventory keys.
+ * note saying what goes, and "İptal" / [confirm] in the error colour (`.btn.filled.danger`). [p] prefixes the inventory keys.
  */
 @Composable
 fun ConfirmSheet(p: String, title: String, note: String, confirm: String, bars: SystemBars, onCancel: () -> Unit, onConfirm: () -> Unit) {
@@ -305,10 +305,10 @@ fun ConfirmSheet(p: String, title: String, note: String, confirm: String, bars: 
                 Alignment.Center,
             ) { MText("İptal", MeiroType.ButtonLabel, c.primary, "$p.cancel.label", maxLines = 1) }
             Box(
-                Modifier.height(40.dp).inv("$p.delete", bg = c.primary, radiusDp = 20f).clip(RoundedCornerShape(20.dp))
-                    .background(c.primary).clickableNoIndication(onConfirm).padding(horizontal = 20.dp),
+                Modifier.height(40.dp).inv("$p.delete", bg = c.error, radiusDp = 20f).clip(RoundedCornerShape(20.dp))
+                    .background(c.error).clickableNoIndication(onConfirm).padding(horizontal = 20.dp),
                 Alignment.Center,
-            ) { MText(confirm, MeiroType.ButtonLabel, c.onPrimary, "$p.delete.label", maxLines = 1) }
+            ) { MText(confirm, MeiroType.ButtonLabel, c.surface, "$p.delete.label", maxLines = 1) }
         }
     }
 }

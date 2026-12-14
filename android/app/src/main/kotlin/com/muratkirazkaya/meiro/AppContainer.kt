@@ -66,6 +66,8 @@ data class AppPrefs(
     /** M6h: the swatch every colour grows from ("#rrggbb", the mock's first is its own palette), and "Duvar kağıdından renk". */
     val seed: String = com.muratkirazkaya.meiro.ui.theme.SeedColors.DEFAULT,
     val wallpaper: Boolean = false,
+    /** "Hesapsız devam et" was chosen; kept until "Giriş yap" or a sign-in, so a restart does not ask again. */
+    val guest: Boolean = false,
 )
 
 /** What the UI needs to know about the account, read from the engine. */
@@ -332,7 +334,7 @@ class AppContainer(private val context: Context) {
             }
             null
         } else {
-            val err = engine.lastError.ifEmpty { "Could not sign in." }
+            val err = engine.lastError.ifEmpty { "Giriş yapılamadı" }
             Log.i(TAG, "sign-in: failed: $err")
             err
         }
@@ -673,6 +675,7 @@ class AppContainer(private val context: Context) {
         historyPaused = settingsPrefs.getBoolean("historyPaused", false),
         seed = settingsPrefs.getString("seed", null)?.takeIf { it in com.muratkirazkaya.meiro.ui.theme.SeedColors.SWATCHES } ?: com.muratkirazkaya.meiro.ui.theme.SeedColors.DEFAULT,
         wallpaper = settingsPrefs.getBoolean("wallpaper", false),
+        guest = settingsPrefs.getBoolean("guest", false),
     )
 
     /** Changes the settings and writes them at once. */
@@ -681,7 +684,7 @@ class AppContainer(private val context: Context) {
         _prefs.value = p
         settingsPrefs.edit().putInt("theme", p.theme.ordinal).putBoolean("coverColor", p.coverColor).putBoolean("suggestions", p.suggestions)
             .putInt("explore", p.explore).putBoolean("wifiOnly", p.wifiOnly).putBoolean("historyPaused", p.historyPaused)
-            .putString("seed", p.seed).putBoolean("wallpaper", p.wallpaper).apply()
+            .putString("seed", p.seed).putBoolean("wallpaper", p.wallpaper).putBoolean("guest", p.guest).apply()
         Log.i(TAG, "settings: $p")
     }
 

@@ -22,9 +22,20 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.muratkirazkaya.meiro.ui.theme.Meiro
 import com.muratkirazkaya.meiro.ui.theme.MeiroType
+
+/** A quoted title (“…”) in a snack longer than [max] characters is cut with an ellipsis, so the message fits two lines. */
+fun shortQuoted(message: String, max: Int = 24): String =
+    Regex("\u201C([^\u201D]*)\u201D").replace(message) { m ->
+        val t = m.groupValues[1]
+        if (t.length <= max) m.value else "\u201C" + t.take(max - 1).trimEnd() + "\u2026\u201D"
+    }
 
 /** How long a snack stays: 4 s with an undo, 2.6 s without (the mock's `snack`). */
 fun snackMillis(hasUndo: Boolean): Long = if (hasUndo) 4000L else 2600L
@@ -51,7 +62,7 @@ class SnackState {
     /** Shows [message]; the snack that was on screen goes (its undo is settled), however alike the two are. */
     fun show(message: String, undo: SnackUndo? = null) {
         settle()
-        this.message = message
+        this.message = shortQuoted(message)
         this.undo = undo
         seq++
     }
@@ -87,11 +98,12 @@ fun Snack(message: String, onAction: () -> Unit, modifier: Modifier = Modifier, 
     val c = Meiro.colors
     val shape = RoundedCornerShape(6.dp)
     Row(
-        modifier.fillMaxWidth().shadow(3.dp, shape).background(c.onSurface, shape).padding(start = 16.dp),
+        modifier.fillMaxWidth().shadow(3.dp, shape).background(c.onSurface, shape).padding(start = 16.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(message, Modifier.weight(1f).padding(vertical = 14.dp), style = MeiroType.Body.toStyle(c.surface))
+        BasicText(message, Modifier.weight(1f).padding(vertical = 14.dp), style = MeiroType.Body.toStyle(c.surface), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Box(Modifier.heightIn(min = 48.dp).clickableNoIndication(onAction).padding(horizontal = 16.dp), Alignment.Center) {
             BasicText(action, style = MeiroType.SnackAction.toStyle(c.primaryContainer))
         }

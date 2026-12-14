@@ -1,6 +1,7 @@
 package com.muratkirazkaya.meiro.ui
 
 import com.muratkirazkaya.meiro.data.Item
+import com.muratkirazkaya.meiro.data.Match
 import java.text.Collator
 import java.util.Locale
 
@@ -30,8 +31,8 @@ object PlaylistView {
      * the list's order. The list's own order reversed reads the list backwards.
      */
     fun order(items: List<Item>, query: String, sort: PlSort): List<Int> {
-        val q = query.trim().lowercase(TR)
-        val kept = items.indices.filter { i -> q.isEmpty() || "${items[i].title} ${items[i].artist}".lowercase(TR).contains(q) }
+        val q = Match.fold(query.trim())
+        val kept = items.indices.filter { i -> q.isEmpty() || Match.fold("${items[i].title} ${items[i].artist}").contains(q) }
         if (sort.field == PlSortField.Original) return if (sort.desc) kept.reversed() else kept
         val collator = Collator.getInstance(TR).apply { strength = Collator.PRIMARY }
         val byTitle = Comparator<Int> { a, b -> collator.compare(items[a].title, items[b].title) }

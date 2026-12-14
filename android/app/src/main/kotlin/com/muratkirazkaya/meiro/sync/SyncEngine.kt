@@ -45,12 +45,13 @@ fun libraryServerId(localId: String, serverId: String): String = serverId.ifEmpt
 fun sessionEnded(e: Throwable?): Boolean = e is ApiException && e.status == 401
 
 /** What the card says once the server no longer takes the session token. */
-const val SESSION_ENDED_MESSAGE = "Your session ended. Sign in again to keep syncing."
+const val SESSION_ENDED_MESSAGE = "Oturumun bitti. Eşitlemeye devam etmek için yeniden giriş yap."
 
 /** One line for a failure (`syncMessage`). */
 fun syncMessage(e: Throwable): String {
-    if (e is ApiException && e.status == 401) return "The server did not accept the email and password."
-    return "Could not reach the server: " + (e.message ?: e.toString()).lineSequence().first()
+    if (e is ApiException && e.status == 401) return "E-posta ya da şifre yanlış"
+    if (e is ApiException && e.status in 400..499) return "Giriş yapılamadı"
+    return "Sunucuya ulaşılamadı, adresi kontrol et"
 }
 
 /**
@@ -230,9 +231,9 @@ class SyncEngine(
         val e = email.trim()
         val url: String
         lock.withLock {
-            if (e.isEmpty() || password.isEmpty()) { lastError = "Enter your email and password."; return }
+            if (e.isEmpty() || password.isEmpty()) { lastError = "E-posta ve şifreyi yaz"; return }
             url = settings.syncUrl.trim()
-            if (url.isEmpty()) { lastError = "Enter the server address."; return }
+            if (url.isEmpty()) { lastError = "Sunucu adresini yaz"; return }
             if (login.busy) return
         }
         val c = MeiroClient(url, "", http)

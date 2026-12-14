@@ -88,8 +88,8 @@ object HistoryMapping {
         return parts.joinToString(" · ")
     }
 
-    /** Folds text for the search: Turkish lower case. */
-    fun fold(s: String) = s.lowercase(TR)
+    /** Folds text for the search: lower case, accents and the Turkish dotless i taken off ([com.muratkirazkaya.meiro.data.Match.fold]). */
+    fun fold(s: String) = com.muratkirazkaya.meiro.data.Match.fold(s)
 
     fun build(
         history: List<HistoryEntry>, filter: String, query: String, searching: Boolean, now: ZonedDateTime,

@@ -26,6 +26,18 @@ object Match {
         "sped up", "slowed down", "slowed", "remastered", "remaster", "explicit", "lyrics", "audio", "video",
     )
 
+    /**
+     * Text folded for a search box: lower case with Turkish and other accents taken off (Şarkı, sarki and SARKI are
+     * the same), nothing else dropped (unlike [normalize], brackets and words like "audio" stay searchable).
+     */
+    fun fold(s: String): String {
+        val sb = StringBuilder(s.length)
+        for (ch in s) sb.append(when (ch) { 'ı', 'I', 'İ' -> 'i'; else -> ch })
+        return java.text.Normalizer.normalize(sb, java.text.Normalizer.Form.NFD)
+            .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
+            .lowercase(java.util.Locale.ROOT)
+    }
+
     fun normalize(name: String): String {
         val folded = StringBuilder()
         name.codePoints().forEach { cp ->
