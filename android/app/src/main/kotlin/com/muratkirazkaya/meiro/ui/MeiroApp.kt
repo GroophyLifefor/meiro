@@ -103,6 +103,8 @@ import com.muratkirazkaya.meiro.ui.screens.SystemBars
 import com.muratkirazkaya.meiro.ui.theme.Meiro
 import com.muratkirazkaya.meiro.ui.theme.MeiroTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -328,6 +330,41 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 ContextKind.Related, ContextKind.Queue, ContextKind.None -> {}
             }
         }
+        // W7: a link from outside (VIEW, SEND) or a notification's tap, queued by the activity (see LinkInbox): a page opens, a track
+        // plays, the notification's player opens at once; anything Meiro cannot open says so in a snack.
+        LaunchedEffect(c) {
+            com.muratkirazkaya.meiro.links.LinkInbox.requests.collect { r ->
+                when (r) {
+                    is com.muratkirazkaya.meiro.links.LinkInbox.Request.Unknown -> snack("Bu bağlantı Meiro'da açılamıyor")
+                    is com.muratkirazkaya.meiro.links.LinkInbox.Request.Show -> when (r.where) {
+                        com.muratkirazkaya.meiro.links.LinkInbox.PLAYER -> {
+                            // A cold start restores the queue a moment after the activity is up.
+                            val p = kotlinx.coroutines.withTimeoutOrNull(5_000) { PlaybackHost.core.filterNotNull().first() }
+                            if (p != null) npOpen = true
+                        }
+                        com.muratkirazkaya.meiro.links.LinkInbox.DOWNLOADS -> { npOpen = false; sheetTab = null; openTab(Tab.Downloads) }
+                    }
+                    is com.muratkirazkaya.meiro.links.LinkInbox.Request.Open -> {
+                        val link = r.link
+                        android.util.Log.i(AppContainer.TAG, "link: opening $link")
+                        when (link) {
+                            is com.muratkirazkaya.meiro.links.Link.Album -> { npOpen = false; sheetTab = null; openAlbum(link.id) }
+                            is com.muratkirazkaya.meiro.links.Link.Artist -> { npOpen = false; sheetTab = null; openArtist(link.id) }
+                            is com.muratkirazkaya.meiro.links.Link.YtmList -> { npOpen = false; sheetTab = null; openYtmList(link.id) }
+                            is com.muratkirazkaya.meiro.links.Link.YtmTrack, is com.muratkirazkaya.meiro.links.Link.ScTrack, is com.muratkirazkaya.meiro.links.Link.ScSet -> {
+                                snack(if (link is com.muratkirazkaya.meiro.links.Link.ScSet) "Liste okunuyor…" else "Şarkı açılıyor…")
+                                val queue = c.linkResolver.tracks(link)
+                                if (queue.isEmpty()) snack("Bu bağlantıda çalınacak bir şey bulunamadı")
+                                else {
+                                    android.util.Log.i(AppContainer.TAG, "link: playing ${queue.size} tracks, first ${queue[0].title}")
+                                    PlaybackHost.playQueue(ctx, queue, 0, if (queue.size > 1) QueueContext.queue() else QueueContext.NONE)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         MeiroShell(
             selected = selected,
             onSelect = { tab ->
@@ -365,7 +402,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 composable(Tab.Home.route) {
                     HomeRoute(c, email, onOpen = openPlaylist, onMix = openMix, onSnack = { snack(it) }, onStats = openStats, onHistory = openHistory, onYtmList = openYtmList, onAlbum = openAlbum, state = tabStates.home)
                 }
-                composable(Tab.Search.route) { SearchRoute(c, openAlbum, openArtist, openYtmList, tabStates.search, tabStates.searchFocus) }
+                composable(Tab.Search.route) { SearchRoute(c, openAlbum, openArtist, openYtmList, openPlaylist, tabStates.search, tabStates.searchFocus) }
                 composable(Tab.Library.route) {
                     LibraryRoute(
                         c, onOpen = openPlaylist, onMix = openMix, onNew = openSheet, onYtmList = openYtmList, onAlbum = openAlbum,
@@ -830,7 +867,7 @@ private fun MixRoute(c: AppContainer, onBack: () -> Unit, onSnack: (String) -> U
 }
 
 @Composable
-private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (String) -> Unit, onYtmList: (String) -> Unit, state: LazyListState, focusSignal: Int) {
+private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (String) -> Unit, onYtmList: (String) -> Unit, onOpenList: (String) -> Unit, state: LazyListState, focusSignal: Int) {
     val seeds = LocalHeroSeeds.current
     val ctx = LocalContext.current
     val menus = LocalMenus.current
@@ -841,8 +878,14 @@ private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (S
     val listsVersion by c.libraries.version.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
     val playingKey = now?.item?.key
-    val ui = remember(s, playingKey, listsVersion, linkVersion) {
-        SearchMapping.toUi(s, { src, id -> c.links.song(src, id)?.state }, playingKey, { c.linker.artistState(it) })
+    // "Kütüphanende": the own lists and tracks that match the search, read again when a list changes.
+    val library = remember(s.submitted, listsVersion) { SearchMapping.libraryHits(s.submitted, c.libraries.list()) }
+    val ui = remember(s, playingKey, listsVersion, linkVersion, library) {
+        SearchMapping.toUi(s, { src, id -> c.links.song(src, id)?.state }, playingKey, { c.linker.artistState(it) }, library, c.links)
+    }
+    // The track rows in order each time they change: the proof that SoundCloud's rows only come after the rows shown.
+    LaunchedEffect(ui.songs.map { it.key }) {
+        if (ui.songs.isNotEmpty()) android.util.Log.i(AppContainer.SEARCH_TAG, "search: rows ${ui.songs.map { it.title.take(18) + (if (it.sc && !it.ytm) " [SC]" else "") }}")
     }
     SearchScreen(
         ui, playing = now?.playing == true, state = state, focusSignal = focusSignal,
@@ -866,6 +909,15 @@ private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (S
             onSongLink = { i -> with(SearchMapping) { SearchMapping.songs(ctl.state.value).getOrNull(i)?.let { menus.link(LinkTarget.song(it.toQItem())) } } },
             onArtistLink = { i -> ui.artists.getOrNull(i)?.let { menus.link(LinkTarget.artist(it.name)) } },
             onRetry = ctl::retryYtm,
+            onSuggestion = { q -> ctl.submit(q) },
+            onLibraryList = { i -> library.lists.getOrNull(i)?.let { onOpenList(it.id) } },
+            onLibraryListMore = { i -> library.lists.getOrNull(i)?.let { menus.list(ListMenuTarget.own(it)) } },
+            onLibrarySong = { i ->
+                val items = library.songs.map { it.toQItem() }
+                playRow(ctx, items, i, QueueContext.search(s.submitted), openPlayer)
+            },
+            onLibrarySongMore = { i -> library.songs.getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem())) } },
+            onLibrarySongLink = { i -> library.songs.getOrNull(i)?.let { menus.link(LinkTarget.song(it.toQItem())) } },
             onList = { i -> ui.lists.getOrNull(i)?.let { l -> seeds.put(l.id, HeroSeed.list(l)); onYtmList(l.id) } },
             onListMore = { i -> ui.lists.getOrNull(i)?.let { l -> menus.list(ytmListMenu(c, com.muratkirazkaya.meiro.youtube.YtmListEntry(l.id, l.name, l.cover.url.orEmpty()))) } },
         ),
@@ -971,7 +1023,7 @@ private fun YtmListRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnac
     val loaded by produceState<YtmListLoad?>(null, id, retry) {
         value = null
         try {
-            c.ytmPlaylistPages(id).collect { page -> value = YtmListLoad(YtmMapping.asList(id, page), null, more = true) }
+            c.ytmPlaylistPages(id).collect { page -> value = YtmListLoad(YtmMapping.asList(id, page, seed?.title.orEmpty()), null, more = true) }
             value = value?.copy(more = false)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e

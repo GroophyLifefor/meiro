@@ -14,6 +14,9 @@ import com.muratkirazkaya.meiro.ui.components.Motion
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,23 +56,28 @@ fun MeiroShell(
     miniModifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(Meiro.colors.surface)) {
+    // The keyboard takes its room from the page (imePadding), and the mini player and the bar make way for it: with the
+    // keyboard up the last result is not behind it. The tests and the system without an IME see no difference.
+    val ime = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    Column(Modifier.fillMaxSize().background(Meiro.colors.surface).imePadding()) {
         Spacer(Modifier.height(bars.top))
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-        // The mock draws the mini player over a song that plays; with nothing queued there is no mock for it, so it is hidden.
-        // It slides up and fades in when something starts playing, and goes the other way when playback stops; the last
-        // state stays drawn while it leaves.
-        val lastMini = remember { mutableStateOf<MiniState?>(null) }
-        if (mini != null) lastMini.value = mini
-        AnimatedVisibility(
-            visible = mini != null,
-            enter = fadeIn(Motion.sheetSpec()) + slideInVertically(Motion.sheetSpec()) { it / 2 } + expandVertically(Motion.sheetSpec()),
-            exit = fadeOut(Motion.scrimSpec()) + slideOutVertically(Motion.sheetSpec()) { it / 2 } + shrinkVertically(Motion.sheetSpec()),
-        ) {
-            lastMini.value?.let { m ->
-                MiniPlayer(m, Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp).then(miniModifier), onPlayPause, onNext, onOpenPlayer, miniProgress, onPrev)
+        if (!ime) {
+            // The mock draws the mini player over a song that plays; with nothing queued there is no mock for it, so it is hidden.
+            // It slides up and fades in when something starts playing, and goes the other way when playback stops; the last
+            // state stays drawn while it leaves.
+            val lastMini = remember { mutableStateOf<MiniState?>(null) }
+            if (mini != null) lastMini.value = mini
+            AnimatedVisibility(
+                visible = mini != null,
+                enter = fadeIn(Motion.sheetSpec()) + slideInVertically(Motion.sheetSpec()) { it / 2 } + expandVertically(Motion.sheetSpec()),
+                exit = fadeOut(Motion.scrimSpec()) + slideOutVertically(Motion.sheetSpec()) { it / 2 } + shrinkVertically(Motion.sheetSpec()),
+            ) {
+                lastMini.value?.let { m ->
+                    MiniPlayer(m, Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp).then(miniModifier), onPlayPause, onNext, onOpenPlayer, miniProgress, onPrev)
+                }
             }
+            NavBar(selected, onSelect, bars.bottom)
         }
-        NavBar(selected, onSelect, bars.bottom)
     }
 }

@@ -33,6 +33,27 @@ object SearchMerge {
         return interleave(merged, own, SOUNDCLOUD_EVERY)
     }
 
+    /**
+     * The phone's merge (W7): the same matching as [mergeProviders], but a SoundCloud track that matches nothing goes after
+     * the last YouTube Music row instead of in between, so the rows already on screen keep their places when SoundCloud's
+     * answer (the slower one) arrives. A match only adds a source to the row it belongs to. [maxOwn] limits the
+     * SoundCloud rows of their own; [shown] is how many YouTube Music rows come first (null: all of them).
+     */
+    fun mergeAppend(ytm: List<MusicItem>, sc: List<MusicItem>, shown: Int? = null, maxOwn: Int = Int.MAX_VALUE): List<MusicItem> {
+        val tracks = sc.filter { it.isTrack() }
+        if (tracks.isEmpty()) return if (shown == null) ytm else ytm.take(shown)
+        val merged = ytm.toMutableList()
+        val matched = BooleanArray(merged.size)
+        val own = ArrayList<MusicItem>()
+        for (track in tracks) {
+            val i = matchingTrack(merged, matched, track)
+            if (i < 0) { own += track; continue }
+            matched[i] = true
+            merged[i] = addSourceRef(merged[i], track)
+        }
+        return (if (shown == null) merged else merged.take(shown)) + own.take(maxOwn)
+    }
+
     /** One of [extra] after every [every] rows of [items], in order, and the ones left over after the last row. */
     fun <T> interleave(items: List<T>, extra: List<T>, every: Int): List<T> {
         if (extra.isEmpty()) return items
@@ -89,6 +110,9 @@ object SoundCloudSearch {
         val t = pageUrl.trimEnd('/')
         return if (t.endsWith("/recommended")) t else "$t/recommended"
     }
+
+    /** A SoundCloud page that lists tracks (a set): yt-dlp's flat listing of it. */
+    fun pageArgs(pageUrl: String): List<String> = listOf("--flat-playlist", "--dump-single-json", "--no-warnings", pageUrl)
 
     fun relatedArgs(pageUrl: String): List<String> = listOf("--flat-playlist", "--dump-single-json", "--no-warnings", relatedUrl(pageUrl))
 

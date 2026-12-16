@@ -443,9 +443,20 @@
   {
    "path": "#box>div.gesture:nth-child(7)",
    "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.h-sec:nth-child(5)>button.more:nth-child(2)",
+   "key": "artists.allBtn",
+   "styleFrom": "artists.allBtn.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.h-sec:nth-child(8)>button.more:nth-child(2)",
+   "key": "songs.allBtn",
+   "styleFrom": "songs.allBtn.label"
   }
  ],
  "aux": [
+  "artists.allBtn.label",
   "chip.albums.label",
   "chip.all.label",
   "chip.artists.label",
@@ -459,6 +470,7 @@
   "prov.sc.label",
   "prov.ytm.label",
   "song4.preview.label",
+  "songs.allBtn.label",
   "topbar.avatar.label"
  ],
  "centered": [],
@@ -559,6 +571,14 @@
   },
   "songs.title": {
    "w": 2.0
+  },
+  "artists.allBtn": {
+   "x": 1.5,
+   "w": 1.5
+  },
+  "songs.allBtn": {
+   "x": 1.5,
+   "w": 1.5
   }
  },
  "hscroll": [

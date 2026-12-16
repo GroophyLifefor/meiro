@@ -28,7 +28,8 @@ import com.muratkirazkaya.meiro.ui.theme.MeiroType
 fun EmptyState(
     title: String,
     body: String,
-    buttonLabel: String,
+    /** Null: a block without a button (the search that found nothing). */
+    buttonLabel: String?,
     modifier: Modifier = Modifier,
     onButton: () -> Unit = {},
     /** The mock's `error` screen: the info glyph and a tonal button without a glyph. */
@@ -48,7 +49,7 @@ fun EmptyState(
         Spacer(Modifier.height(6.dp))
         MText(body, MeiroType.EmptyBody, c.onSurfaceVariant, "empty.text", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         Spacer(Modifier.height(18.dp))
-        Row(
+        if (buttonLabel != null) Row(
             Modifier.height(40.dp).inv("empty.button", bg = if (error) c.secondaryContainer else c.primary, radiusDp = 20f)
                 .background(if (error) c.secondaryContainer else c.primary, RoundedCornerShape(20.dp))
                 .clickableNoIndication(onButton).padding(horizontal = 20.dp),

@@ -20,6 +20,8 @@ interface SearchProviders {
     suspend fun ytm(query: String, params: String): SearchResult
     suspend fun ytmMore(token: String): SearchResult
     suspend fun soundCloud(query: String): List<MusicItem>
+    /** YouTube Music's suggestions for what is being typed (W7); none by default. */
+    suspend fun suggest(query: String): List<String> = emptyList()
 }
 
 /** The recent searches, kept on the device. */
@@ -48,7 +50,14 @@ data class MbArtistsAnswer(
 )
 
 /** One provider's answer to the search out, and whether it has arrived (`providerSearch`). */
-data class ProviderAnswer(val items: List<MusicItem> = emptyList(), val done: Boolean = false, val failed: Boolean = false, val error: String = "")
+data class ProviderAnswer(
+    val items: List<MusicItem> = emptyList(), val done: Boolean = false, val failed: Boolean = false, val error: String = "",
+    /** Asked again after a failure ("Tekrar dene" or the automatic retry): rows already shown from the other provider stay. */
+    val retrying: Boolean = false,
+)
+
+/** The suggestions asked for [query] (the text that was typed when they were asked). */
+data class SuggestAnswer(val query: String = "", val items: List<String> = emptyList())
 
 /**
  * The search page's state (`searchState`). Typing only edits [field]; a search runs when it is submitted, and
@@ -74,6 +83,8 @@ data class SearchState(
     val recent: List<String> = emptyList(),
     /** M6d: the search's MusicBrainz artists (`loadArtists`). */
     val mb: MbArtistsAnswer = MbArtistsAnswer(),
+    /** W7: what YouTube Music suggests for the typed text, asked 250 ms after the typing stopped. */
+    val suggest: SuggestAnswer = SuggestAnswer(),
 )
 
 /**
@@ -98,6 +109,8 @@ class SearchController(
     /** M6d, `loadArtists`: the MusicBrainz artists a query names, most listened first (null: not asked). */
     private val mbArtists: (suspend (String) -> List<com.muratkirazkaya.meiro.musicbrainz.MbArtist>)? = null,
     private val mbTimeoutMs: Long = com.muratkirazkaya.meiro.musicbrainz.Artists.ARTIST_TIMEOUT_MS,
+    /** How long the typing must pause before YouTube Music is asked for suggestions. */
+    private val suggestDelayMs: Long = SUGGEST_DELAY_MS,
 ) {
     private val _state = MutableStateFlow(SearchState(recent = recentStore.load()))
     val state: StateFlow<SearchState> = _state
@@ -107,29 +120,61 @@ class SearchController(
     private var scJob: Job? = null
     private var moreJob: Job? = null
     private var mbJob: Job? = null
+    private var suggestJob: Job? = null
     private var generation = 0
     /** SoundCloud's answer for a query, kept so switching between "Hepsi" and "Şarkılar" does not search it again. */
     private var scCache: Pair<String, List<MusicItem>>? = null
 
-    fun setField(text: String) = _state.update { it.copy(field = text) }
+    /** Typing only edits the field; YouTube Music's suggestions follow once the typing has paused for [suggestDelayMs]. */
+    fun setField(text: String) {
+        _state.update { it.copy(field = text) }
+        suggest(text)
+    }
 
-    /** Runs a search for [query] (the field's text by default); an empty query clears the page. */
-    fun submit(query: String = _state.value.field) {
+    private fun suggest(text: String) {
+        suggestJob?.cancel()
+        val q = text.trim()
+        if (q.isEmpty()) { _state.update { if (it.suggest.items.isEmpty()) it else it.copy(suggest = SuggestAnswer()) }; return }
+        if (q == _state.value.submitted) return
+        suggestJob = scope.launch {
+            kotlinx.coroutines.delay(suggestDelayMs)
+            if (!online()) return@launch
+            val r = runCatching { withTimeout(timeoutMs) { providers.suggest(q) } }
+            r.onSuccess { list ->
+                log("search: suggestions \"$q\" ${list.size}")
+                // Only for what is still in the field (the typing went on while they were read).
+                if (_state.value.field.trim() == q && _state.value.submitted != q) _state.update { it.copy(suggest = SuggestAnswer(q, list)) }
+            }.onFailure { e -> if (e is kotlinx.coroutines.CancellationException && e !is kotlinx.coroutines.TimeoutCancellationException) throw e }
+        }
+    }
+
+    /**
+     * Runs a search for [query] (the field's text by default); an empty query clears the page. [chip] is the filter the
+     * results open with (a chip tapped while the field held other text than the last search).
+     */
+    fun submit(query: String = _state.value.field, chip: SearchChip = SearchChip.All) {
         val q = query.trim()
         if (q.isEmpty()) { clear(); return }
+        suggestJob?.cancel()
         val recent = remember(_state.value.recent, q)
         recentStore.save(recent)
         _state.update {
-            it.copy(field = q, submitted = q, chip = SearchChip.All, ytm = ProviderAnswer(), sc = ProviderAnswer(), top = null, more = "", local = null, recent = recent)
+            it.copy(
+                field = q, submitted = q, chip = chip, ytm = ProviderAnswer(), sc = ProviderAnswer(), top = null, more = "", local = null,
+                recent = recent, suggest = SuggestAnswer(),
+            )
         }
-        start(q, "", soundCloud = true)
+        val params = if (chip == SearchChip.All) "" else paramsFor(chip, _state.value.filters)
+        // A filter whose params are not known yet only narrows what is shown (as [selectChip] does).
+        start(q, params, soundCloud = params.isEmpty() || chip == SearchChip.Songs)
         loadArtists(q)
     }
 
     fun clear() {
         stop()
         mbJob?.cancel()
-        _state.update { SearchState(recent = it.recent, ytmOn = it.ytmOn, scOn = it.scOn) }
+        suggestJob?.cancel()
+        _state.update { SearchState(recent = it.recent, ytmOn = it.ytmOn, scOn = it.scOn, filters = it.filters) }
     }
 
     /**
@@ -161,6 +206,8 @@ class SearchController(
     /** A filter chip: YouTube Music is asked again with the filter's own params when the last answer offered them. */
     fun selectChip(chip: SearchChip) {
         val s = _state.value
+        // The field holds other text than the last search: the chip searches that text, with this filter.
+        if (s.field.trim().isNotEmpty() && s.field.trim() != s.submitted) { submit(s.field, chip); return }
         if (s.submitted.isEmpty() || chip == s.chip) return
         val params = if (chip == SearchChip.All) "" else paramsFor(chip, s.filters)
         _state.update { it.copy(chip = chip) }
@@ -219,7 +266,7 @@ class SearchController(
         if (s.submitted.isEmpty() || !s.ytm.failed || s.local != null) return
         retryJob?.cancel()
         log("search: ytm \"${s.submitted}\" asked again")
-        _state.update { it.copy(ytm = ProviderAnswer()) }
+        _state.update { it.copy(ytm = ProviderAnswer(retrying = true)) }
         askYtm(generation, s.submitted, s.params, auto = 0)
     }
 
@@ -249,7 +296,7 @@ class SearchController(
                         kotlinx.coroutines.delay(retryMs)
                         if (gen == generation && _state.value.ytm.failed && _state.value.local == null) {
                             log("search: ytm \"$q\" asked again by itself (${auto + 1}/$YTM_AUTO_RETRIES)")
-                            _state.update { it.copy(ytm = ProviderAnswer()) }
+                            _state.update { it.copy(ytm = ProviderAnswer(retrying = true)) }
                             askYtm(gen, q, params, auto + 1)
                         }
                     }
@@ -319,6 +366,9 @@ class SearchController(
          */
         const val SOUNDCLOUD_TIMEOUT_MS = 45_000L
         const val MAX_RECENT = 8
+
+        /** The pause in the typing after which YouTube Music is asked for suggestions. */
+        const val SUGGEST_DELAY_MS = 250L
 
         /**
          * The wait before YouTube Music is asked again by itself after it failed (the mock's "Biraz sonra tekrar

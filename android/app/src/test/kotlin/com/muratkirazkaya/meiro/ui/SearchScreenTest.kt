@@ -60,7 +60,50 @@ val MockSearchDone = SearchUi(
         ListRowData("essentials", "Daft Punk Essentials", "YouTube Music listesi", CoverSpec(null, 60, 80), Provider.Ytm),
         ListRowData("french-touch", "french touch mix", "SoundCloud seti", CoverSpec(null, 120, 80), Provider.Sc),
     ),
+    moreArtists = true,
+    moreSongs = true,
 )
+
+/** The mock's `search-suggest`: "daft" typed, YouTube Music's suggestions under the field. */
+val MockSearchSuggest = SearchUi(
+    query = "daft",
+    suggestions = listOf("daft punk", "daft punk get lucky", "daft punk random access memories", "daft punk discovery", "daft punk alive 2007"),
+)
+
+/** The mock's `search-loading`: "hidra" searched, YouTube Music has not answered. */
+val MockSearchLoading = SearchUi(query = "hidra", results = true, loading = "YouTube Music aranıyor…")
+
+/** The mock's `search-empty`: nothing found for "zxqv". */
+val MockSearchEmpty = SearchUi(query = "zxqv", results = true, noResultsFor = "zxqv")
+
+/** The mock's `search-library`: "gece", an own list and an own track on top of the providers' tracks. */
+val MockSearchLibrary = SearchUi(
+    query = "gece", results = true,
+    libraryLists = listOf(ListRowData("gece", "Gece Sürüşü", "Meiro · 28 parça · YT 18, SC 10", CoverSpec(null, 280, 80))),
+    librarySongs = listOf(SongRowData("s7", "Gece Yarısı (canlı)", "Anıl Kaya · 3:41", false, true, false, CoverSpec(null, 220), link = LinkBadge.Unknown)),
+    songs = listOf(SongRowData("s7", "Gece Yarısı (canlı)", "Anıl Kaya · 3:41", false, true, false, CoverSpec(null, 220), link = LinkBadge.Unknown)),
+)
+
+/** W7: the search page's other states against the mock: suggestions, loading row, no results, Kütüphanende. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w370dp-h824dp-mdpi")
+class SearchStatesScreenTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun suggestLight() = check("search-suggest", MockSearchSuggest, "light")
+    @Test fun suggestDark() = check("search-suggest", MockSearchSuggest, "dark")
+    @Test fun loadingLight() = check("search-loading", MockSearchLoading, "light")
+    @Test fun loadingDark() = check("search-loading", MockSearchLoading, "dark")
+    @Test fun emptyLight() = check("search-empty", MockSearchEmpty, "light")
+    @Test fun emptyDark() = check("search-empty", MockSearchEmpty, "dark")
+    @Test fun libraryLight() = check("search-library", MockSearchLibrary, "light")
+    @Test fun libraryDark() = check("search-library", MockSearchLibrary, "dark")
+
+    private fun check(screen: String, ui: SearchUi, theme: String) = checkScreen(rule, screen, theme) {
+        MeiroShell(Tab.Search, {}, SystemBars(36.dp, 16.dp), SampleMini) { SearchScreen(ui, true, SearchActions()) }
+    }
+}
 
 /** Mock screen `search` in both themes. */
 @RunWith(RobolectricTestRunner::class)

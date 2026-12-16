@@ -63,6 +63,7 @@ fun SearchField(
     val c = Meiro.colors
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     // The field's own text state, kept in step with [value]: a selection needs a TextFieldValue.
     var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
     if (field.text != value) field = field.copy(text = value, selection = androidx.compose.ui.text.TextRange(value.length))
@@ -79,7 +80,7 @@ fun SearchField(
     Row(
         modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(56.dp)
             .inv(keyPrefix, bg = c.surfaceContainerHigh, radiusDp = 28f).clip(shape).background(c.surfaceContainerHigh)
-            .clickableNoIndication { focus.requestFocus() }.padding(start = 16.dp, end = 4.dp),
+            .clickableNoIndication { focus.requestFocus(); keyboard?.show() }.padding(start = 16.dp, end = 4.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
         MIcon(MeiroIcons.Search, c.onSurfaceVariant, "$keyPrefix.icon")
@@ -95,7 +96,8 @@ fun SearchField(
                 textStyle = MeiroType.FieldInput.toStyle(c.onSurface), singleLine = true,
                 cursorBrush = SolidColor(c.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onSubmit() }),
+                // The search key closes the keyboard and lets go of the focus, so a tap on the bar opens the keyboard again.
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus(); keyboard?.hide(); onSubmit() }),
             )
         }
         if (value.isNotEmpty() || alwaysClose) IconButton("$keyPrefix.clearBtn", "$keyPrefix.clear.icon", MeiroIcons.Close, c.onSurfaceVariant, onClear)
@@ -119,17 +121,30 @@ fun SectionHead(title: String, key: String, action: String? = null, actionKey: S
     }
 }
 
-/** The mock's `.recent`: 52dp, the history glyph, the query, and a button that takes the query out of the list. */
+/**
+ * The mock's `.recent`: 52dp, the history glyph, the query, and a button that takes the query out of the list. A suggestion
+ * (`search-suggest`) is the same row with the search glyph and no button ([onRemove] null).
+ */
 @Composable
-fun RecentRow(p: String, query: String, onClick: () -> Unit, onRemove: () -> Unit) {
+fun RecentRow(p: String, query: String, onClick: () -> Unit, onRemove: (() -> Unit)? = null, icon: androidx.compose.ui.graphics.vector.ImageVector = MeiroIcons.History) {
     val c = Meiro.colors
     Row(
         Modifier.fillMaxWidth().height(52.dp).clickableNoIndication(onClick).padding(start = 20.dp, end = 8.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
-        MIcon(MeiroIcons.History, c.onSurfaceVariant, "$p.icon", size = 22)
+        MIcon(icon, c.onSurfaceVariant, "$p.icon", size = 22)
         MText(query, MeiroType.Body, c.onSurface, "$p.label", Modifier.weight(1f), maxLines = 1)
-        IconButton("$p.removeBtn", "$p.remove.icon", MeiroIcons.Close, c.onSurfaceVariant, onRemove, iconSize = 22)
+        if (onRemove != null) IconButton("$p.removeBtn", "$p.remove.icon", MeiroIcons.Close, c.onSurfaceVariant, onRemove, iconSize = 22)
+    }
+}
+
+/** The mock's `.sload`: 52dp, a turning ring and the line that says whom the search waits for ("YouTube Music aranıyor…"). */
+@Composable
+fun SearchLoadingRow(text: String) {
+    val c = Meiro.colors
+    Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Spinner("sload.spinner", 22, 3f, c.outlineVariant, c.primary)
+        MText(text, MeiroType.Body, c.onSurfaceVariant, "sload.label", Modifier.weight(1f, fill = false), maxLines = 1)
     }
 }
 

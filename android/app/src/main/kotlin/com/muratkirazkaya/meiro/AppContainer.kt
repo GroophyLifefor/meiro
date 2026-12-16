@@ -196,10 +196,20 @@ class AppContainer(private val context: Context) {
     }
 
     /** The search page's state and its two providers; it lives as long as the process, so a tab switch keeps it. */
+    private val searchProviders: AppSearchProviders by lazy { AppSearchProviders(context) }
+
+    /** W7: the tracks a shared or opened link plays (a YouTube Music or SoundCloud track, a SoundCloud set). */
+    val linkResolver: com.muratkirazkaya.meiro.links.LinkResolver by lazy {
+        com.muratkirazkaya.meiro.links.LinkResolver(
+            ytm, soundCloudSet = { searchProviders.soundCloudPage(it) }, toQItem = { with(com.muratkirazkaya.meiro.ui.SearchMapping) { it.toQItem() } },
+            log = { Log.i(TAG, it) },
+        )
+    }
+
     val search: SearchController by lazy {
         SearchController(
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-            AppSearchProviders(context),
+            searchProviders,
             PrefsRecentStore(context),
             localItems = { localTracks() },
             online = { com.muratkirazkaya.meiro.downloads.Online.state.value },
@@ -933,21 +943,26 @@ class AppSearchProviders(private val context: Context) : SearchProviders {
 
     override suspend fun ytm(query: String, params: String): SearchResult = ytm.search(query, params)
     override suspend fun ytmMore(token: String): SearchResult = ytm.continueSearch(token)
+    override suspend fun suggest(query: String): List<String> = ytm.suggestions(query).queries.take(8)
 
-    override suspend fun soundCloud(query: String): List<MusicItem> {
+    override suspend fun soundCloud(query: String): List<MusicItem> = SoundCloudSearch.parse(runYtdlp(SoundCloudSearch.args(query)))
+
+    /** A SoundCloud page of tracks (a set), read through the same yt-dlp. */
+    suspend fun soundCloudPage(url: String): List<MusicItem> = SoundCloudSearch.parse(runYtdlp(SoundCloudSearch.pageArgs(url)))
+
+    private suspend fun runYtdlp(args: List<String>): String {
         YtdlpSetup.ensure(context) { Log.i(AppContainer.SEARCH_TAG, it) }
         val pid = "scsearch-${pids.incrementAndGet()}"
         // youtubedl-android passes --no-cache-dir; a cache lets yt-dlp keep SoundCloud's client id instead of reading
         // soundcloud.com and its scripts again on every search (two requests fewer each time).
         val cache = java.io.File(context.cacheDir, "yt-dlp").apply { mkdirs() }
-        val req = YoutubeDLRequest(emptyList()).apply { addCommands(listOf("--cache-dir", cache.path) + SoundCloudSearch.args(query)) }
-        val out = try {
+        val req = YoutubeDLRequest(emptyList()).apply { addCommands(listOf("--cache-dir", cache.path) + args) }
+        return try {
             // Interruptible, so the 7 s search timeout really ends it; the yt-dlp process is ended with it.
             runInterruptible(Dispatchers.IO) { YoutubeDL.getInstance().execute(req, pid, null).out }
         } catch (e: kotlinx.coroutines.CancellationException) {
             YoutubeDL.getInstance().destroyProcessById(pid)
             throw e
         }
-        return SoundCloudSearch.parse(out)
     }
 }

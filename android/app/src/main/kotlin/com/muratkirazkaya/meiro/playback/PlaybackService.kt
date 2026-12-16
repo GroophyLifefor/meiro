@@ -52,7 +52,8 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         exo = player
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        // The notification and the lock screen open the full player (the shell reads the request; see LinkInbox).
+        val open = com.muratkirazkaya.meiro.links.LinkInbox.showIntent(this, com.muratkirazkaya.meiro.links.LinkInbox.PLAYER)
         // The notification's small icon, which the lock screen's media controls show for the app (the mock's Meiro mark).
         setMediaNotificationProvider(androidx.media3.session.DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(com.muratkirazkaya.meiro.R.drawable.ic_notification_meiro) })
         val qp = QueuePlayer(player)

@@ -148,14 +148,15 @@ class SearchControllerTest {
         p.scAnswer.complete(listOf(sc("Around the World (remix)", "DJ KB", "4:06")))
         runCurrent()
         assertTrue(ctl.state.value.sc.done); assertFalse(ctl.state.value.ytm.done)
-        assertEquals(listOf("Around the World (remix)"), SearchMapping.songs(ctl.state.value).map { it.title })
+        // SoundCloud's answer is held until YouTube Music has answered, so the rows it adds are not the ones that move (W7).
+        assertEquals(emptyList<String>(), SearchMapping.songs(ctl.state.value).map { it.title })
 
         p.ytmAnswer.complete(YtmSearch.parseSearch(fixture("ytm_search_daft_punk.json")))
         runCurrent()
         val ui = SearchMapping.toUi(ctl.state.value)
         assertEquals(listOf("Daft Punk", "The Weeknd", "Kavinsky"), ui.artists.map { it.name })
-        assertEquals(SearchMapping.ALL_SONGS, ui.songs.size)
-        assertEquals("Around the World (remix)", ui.songs[3].title) // interleaved after three YouTube Music rows
+        assertEquals(SearchMapping.ALL_SONGS + 1, ui.songs.size) // eight YouTube Music tracks, then SoundCloud's own
+        assertEquals("Around the World (remix)", ui.songs.last().title) // SoundCloud's own track comes after YouTube Music's rows (W7)
         assertEquals(listOf("Random Access Memories", "Discovery", "Homework (25th Anniversary Edition)"), ui.albums.map { it.title })
         assertEquals("Daft Punk · 2013", ui.albums[0].meta)
         assertTrue(ui.lists.map { it.name }.containsAll(listOf("Presenting Daft Punk", "Daft Punk")))

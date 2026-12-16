@@ -50,6 +50,15 @@ class MainActivity : ComponentActivity() {
             com.muratkirazkaya.meiro.ui.components.Recompositions.enabled = true
             lifecycleScope.launch { while (true) { kotlinx.coroutines.delay(10_000); android.util.Log.i("meiro-recomp", com.muratkirazkaya.meiro.ui.components.Recompositions.snapshot().toString()) } }
         }
+        // A link this activity was started with (a VIEW or a SEND) or a notification's tap waits for the shell; not again after a rotation.
+        if (savedInstanceState == null) com.muratkirazkaya.meiro.links.LinkInbox.offer(intent)
         setContent { MeiroApp(app, boot) }
+    }
+
+    /** The activity is already open (singleTop): a link opened from outside, or a notification tapped. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        com.muratkirazkaya.meiro.links.LinkInbox.offer(intent)
     }
 }

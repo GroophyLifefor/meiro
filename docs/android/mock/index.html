@@ -221,6 +221,7 @@
   .recent{display:flex; align-items:center; gap:14px; height:52px; padding:0 8px 0 20px; color:var(--on-surface)}
   .recent svg{width:22px; height:22px; fill:var(--on-surface-variant); flex:none}
   .recent span{flex:1}
+  .sload{display:flex; align-items:center; gap:14px; height:52px; padding:0 20px; color:var(--on-surface-variant)}
 
   .tabs{display:flex; position:sticky; top:64px; z-index:2; background:var(--surface); border-bottom:1px solid var(--outline-variant)}
   .tabs button{flex:1; height:48px; border:0; background:transparent; font-weight:500; color:var(--on-surface-variant); position:relative}
@@ -578,7 +579,7 @@ const LYR = ['Gece çöktü, şehir sustu', 'Farlar yanıyor yol boyunca', 'Bir 
 
 const st = {
   tab:'home', stack:[], now:'s10', playing:true, preparing:false, online:true, ytm:true, signedIn:true,
-  npOpen:false, npTab:null, src:{}, liked:{s10:true}, qTab:'upnext', q:['s10','s9','s5'], menuQ:'', undoFn:null, libTab:'meiro', search:'', searchDone:false,
+  npOpen:false, npTab:null, src:{}, liked:{s10:true}, qTab:'upnext', q:['s10','s9','s5'], menuQ:'', undoFn:null, libTab:'meiro', search:'', searchDone:false, sview:'',
   filter:'Hepsi', histFilter:'Hepsi', mbSel:0, statsPeriod:'month', sheetKind:null, err:'',
   // The list the queue plays from (null: none chosen yet): 'gece', 'daily', 'album', 'artist', 'history', or a tab's own page. The hero play button of that
   // page shows pause, the Library row and the Home tile of the list are marked, and the player's "Çalınıyor" line opens it.
@@ -653,24 +654,36 @@ V.home = () => {
     tile('Random Access Memories', 'Daft Punk · Albüm', 'ytm', 36, 'open-album') + tile('OutRun', 'Kavinsky · Albüm', 'ytm', 300, 'open-album') + tile('Time', 'Mr.Kitty · Albüm', 'ytm', 330, 'open-album') + '</div>';
   return h + '<div style="height:24px"></div>';
 };
+// The search page. st.sview picks one of its states: 'suggest' (typing, before a search: YouTube Music's suggestions under the field),
+// 'loading' (YouTube Music has not answered: a loading row under the chips), 'empty' (nothing found for the query) and 'library'
+// (the lists and tracks of the user's own that match, "Kütüphanende", on top of the results). Without it: the recent searches, or the results.
 V.search = () => {
+  const sv = st.sview;
   let h = '<div class="topbar"><h1>Ara</h1><button class="ibtn" data-act="account"><span class="avatar">M</span></button></div>' + offlineBanner() +
     '<label class="searchbar" data-act="focus-search">' + I('search') + '<input id="q" placeholder="Şarkı, sanatçı, albüm, liste" value="' + st.search + '">' +
     (st.search ? '<button class="ibtn" data-act="clear-search">' + I('close') + '</button>' : '') + '</label>';
+  if (sv === 'suggest'){
+    return h + ['daft punk','daft punk get lucky','daft punk random access memories','daft punk discovery','daft punk alive 2007'].map(q => '<div class="recent" data-act="do-search" data-q="' + q + '">' + I('search') + '<span>' + q + '</span></div>').join('');
+  }
   if (!st.searchDone){
     return h + '<div class="h-sec"><h2>Son aramalar</h2><button class="more">Temizle</button></div>' +
       ['daft punk','hidra simülasyon','fikret kızılok'].map(q => '<div class="recent" data-act="do-search" data-q="' + q + '">' + I('history') + '<span>' + q + '</span>' + '<button class="ibtn">' + I('close') + '</button></div>').join('');
   }
   h += '<div class="chips">' + ['Hepsi','Şarkılar','Sanatçılar','Albümler','Listeler'].map(f => '<button class="chip' + (st.filter === f ? ' sel' : '') + '" data-act="filter" data-f="' + f + '">' + (st.filter === f ? I('check') : '') + f + '</button>').join('') + '</div>' +
     '<div class="chips" style="padding-top:0">' + '<button class="chip sel">' + '<span class="src">' + LOGO.ytm + '</span>YouTube Music</button><button class="chip sel"><span class="src">' + LOGO.sc + '</span>SoundCloud</button></div>';
+  if (sv === 'loading') return h + '<div class="sload"><span class="spinner"></span><span>YouTube Music aranıyor…</span></div>';
+  if (sv === 'empty') return h + '<div class="empty">' + I('search') + '<b>“' + st.search + '” için sonuç yok</b><p>Yazımı değiştir ya da başka bir şey ara.</p></div>';
   if (!st.online){
     return h + '<div class="note" style="margin-bottom:8px">Ağ yok: sonuçlar bu cihazdan, indirilenlerden ve önbellekten.</div>' + songRow('s5') + songRow('s9');
   }
   const f = st.filter;
-  if (f === 'Hepsi' || f === 'Sanatçılar') h += '<div class="h-sec"><h2>Sanatçılar</h2></div>' +
+  // Kütüphanende: the user's own lists and tracks that match, then what the providers found.
+  if (sv === 'library') return h + '<div class="h-sec"><h2>Kütüphanende</h2></div>' + listRow('Gece Sürüşü', 'Meiro · 28 parça · YT 18, SC 10', 'meiro', 280) + songRow('s7') +
+    '<div class="h-sec"><h2>Şarkılar</h2></div>' + songRow('s7') + '<div style="height:24px"></div>';
+  if (f === 'Hepsi' || f === 'Sanatçılar') h += '<div class="h-sec"><h2>Sanatçılar</h2>' + (f === 'Hepsi' ? '<button class="more" data-act="filter" data-f="Sanatçılar">Tümü</button>' : '') + '</div>' +
     '<div class="row" data-act="open-artist"><div class="cv round" style="' + cov(36) + '"></div><div class="t"><b>Daft Punk</b><span class="meta"><span class="txt">MusicBrainz · Fransa · elektronik</span></span></div></div>' +
     '<div class="row" data-act="open-artist"><div class="cv round" style="' + cov(220) + '"></div><div class="t"><b>Anıl Kaya</b><span class="meta"><span class="src">' + LOGO.sc + '</span><span class="txt">yalnızca SoundCloud</span></span></div>' + stateChip('s7') + '</div>';
-  if (f === 'Hepsi' || f === 'Şarkılar') h += '<div class="h-sec"><h2>Şarkılar</h2></div>' + songRow('s1') + songRow('s2') + songRow('s3') + songRow('s13');
+  if (f === 'Hepsi' || f === 'Şarkılar') h += '<div class="h-sec"><h2>Şarkılar</h2>' + (f === 'Hepsi' ? '<button class="more" data-act="filter" data-f="Şarkılar">Tümü</button>' : '') + '</div>' + songRow('s1') + songRow('s2') + songRow('s3') + songRow('s13');
   if (f === 'Hepsi' || f === 'Albümler') h += '<div class="h-sec"><h2>Albümler</h2></div><div class="shelf">' + tile('Random Access Memories', 'Daft Punk · 2013', 'ytm', 36, 'open-album') + tile('Discovery', 'Daft Punk · 2001', 'ytm', 210, 'open-album') + '</div>';
   if (f === 'Hepsi' || f === 'Listeler') h += '<div class="h-sec"><h2>Listeler</h2></div>' + listRow('Daft Punk Essentials', 'YouTube Music listesi', 'ytm', 60) + listRow('french touch mix', 'SoundCloud seti', 'sc', 120);
   return h + '<div style="height:24px"></div>';
@@ -894,7 +907,11 @@ const SCREENS = [
   ['Ana sekmeler (alt çubuk)', [
     ['home','Ana sayfa','Daily mix en üstte, hızlı seçimler, kaldığın yerden, YT rafları.'],
     ['search','Arama','Son aramalar; arayınca filtreler ve sağlayıcı seçimi.'],
-    ['search-done','Arama sonuçları','Sanatçılar kayar (yapışkan değil). Her satırda kaynak logosu.'],
+    ['search-done','Arama sonuçları','Sanatçılar kayar (yapışkan değil). Her satırda kaynak logosu. Şarkılar ve Sanatçılar için Tümü o filtreyi açar.'],
+    ['search-suggest','Arama: öneriler','Yazarken (250 ms bekleyip) YouTube Music önerileri; dokununca arar.'],
+    ['search-loading','Arama: yükleniyor','YouTube Music cevap verene kadar yükleniyor satırı.'],
+    ['search-empty','Arama: sonuç yok','Hiçbir sağlayıcıda eşleşme yok.'],
+    ['search-library','Arama: Kütüphanende','Kendi listelerin ve parçaların en üstte.'],
     ['library','Kütüphane','Meiro listeleri; YouTube Music sekmesi yalnız girişliyken.'],
     ['library-ytm','Kütüphane: YouTube Music','Girişliyken: beğenilenler, YouTube Music listeleri ve albümleri; ⋮ Meiro listesine kopyalar.'],
     ['library-ytm-loading','Kütüphane: YouTube Music yükleniyor','Liste okunurken iskelet satırlar.'],
@@ -1129,7 +1146,7 @@ function navSlide(dir, change){
 }
 
 /* A tab opens at its own first page, whatever was open: the bottom bar's tap and the tab swipe. */
-function openTab(t){ st.tab = t; st.stack = []; st.searchDone = false; current = t; render(); $('content').scrollTop = 0; }
+function openTab(t){ st.tab = t; st.stack = []; st.searchDone = false; st.sview = ''; current = t; render(); $('content').scrollTop = 0; }
 
 // Takes a track out of the queue (the row's menu, or a swipe left); "Geri al" puts it back at its place.
 function qRemove(id){
@@ -1402,7 +1419,7 @@ function goTo(key){
   reset();
   const tabs = ['home','search','library','downloads'];
   st.signin.busy = false; st.signin.err = ''; st.pl = null;
-  st.searchDone = false; st.stack = []; st.histFilter = 'Hepsi'; st.libTab = 'meiro'; st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false;
+  st.searchDone = false; st.sview = ''; st.stack = []; st.histFilter = 'Hepsi'; st.libTab = 'meiro'; st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false;
   if (key !== 'offline') st.online = $('tNet').classList.contains('on');
   if (key === 'album-offline') st.online = false;
   if (tabs.includes(key)) { st.tab = key; }
@@ -1413,6 +1430,11 @@ function goTo(key){
   // The Library's YouTube Music tab (shown only with a YouTube Music sign-in).
   else if (key === 'library-ytm') { st.tab = 'library'; st.libTab = 'ytm'; }
   else if (key === 'search-done') { st.tab = 'search'; st.search = 'daft punk'; st.searchDone = true; }
+  // The search page's other states: the suggestions while typing, the loading row, no results, and the user's own lists and tracks on top.
+  else if (key === 'search-suggest') { st.tab = 'search'; st.search = 'daft'; st.sview = 'suggest'; }
+  else if (key === 'search-loading') { st.tab = 'search'; st.search = 'hidra'; st.searchDone = true; st.sview = 'loading'; }
+  else if (key === 'search-empty') { st.tab = 'search'; st.search = 'zxqv'; st.searchDone = true; st.sview = 'empty'; }
+  else if (key === 'search-library') { st.tab = 'search'; st.search = 'gece'; st.searchDone = true; st.sview = 'library'; }
   else if (key === 'offline') { st.online = false; st.tab = 'search'; st.search = 'gece'; st.searchDone = true; }
   else if (['np','np-prep','upnext','lyrics','lyrics-loading','lyrics-away','related'].includes(key)) {
     st.npOpen = true; st.preparing = key === 'np-prep';
@@ -1520,8 +1542,8 @@ document.addEventListener('click', e => {
     case 'libtab': st.libTab = el.dataset.t; render(); break;
     case 'filter': st.filter = el.dataset.f; render(); break;
     case 'hfilter': st.histFilter = el.dataset.f; render(); break;
-    case 'do-search': st.search = el.dataset.q; st.searchDone = true; render(); break;
-    case 'clear-search': st.search = ''; st.searchDone = false; render(); break;
+    case 'do-search': st.search = el.dataset.q; st.searchDone = true; st.sview = ''; render(); break;
+    case 'clear-search': st.search = ''; st.searchDone = false; st.sview = ''; render(); break;
     case 'period': st.statsPeriod = el.dataset.p; render(); break;
     case 'hsearch': st.histSearch = !st.histSearch; st.histQ = ''; render(); if (st.histSearch) $('hq').focus(); break;
     case 'hpause': st.histPaused = !st.histPaused; closeSheet(); snack(st.histPaused ? 'Geçmiş kaydı duraklatıldı' : 'Geçmiş kaydı sürdürüldü'); break;
@@ -1547,7 +1569,7 @@ document.addEventListener('input', e => {
   if (st.signin.err) { st.signin.err = ''; const x = document.querySelector('.welcome .ferr'); if (x) x.remove(); }
 });
 document.addEventListener('keydown', e => {
-  if (e.target.id === 'q' && e.key === 'Enter') { st.search = e.target.value; st.searchDone = !!st.search; render(); }
+  if (e.target.id === 'q' && e.key === 'Enter') { st.search = e.target.value; st.searchDone = !!st.search; st.sview = ''; render(); }
   if (e.target.id === 'hq' && e.key === 'Enter') { st.histQ = e.target.value; render(); }
   if (e.target.id === 'pq' && e.key === 'Enter') { st.plQ = e.target.value; render(); $('pq').focus(); }
 });

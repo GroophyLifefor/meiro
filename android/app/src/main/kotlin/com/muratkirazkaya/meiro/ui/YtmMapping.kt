@@ -82,13 +82,27 @@ object YtmMapping {
     }
 
     /** The name a list of the account goes by in the app ("Beğenilenler" for the liked songs). */
+    /**
+     * The name a list page shows: the page's own title; when the page carries none (an album's playlist, "OLAK5uy...", comes
+     * without a header) the name the tile or row that opened it showed ([fallbackName]), else the album every track names, else
+     * a plain "YouTube Music listesi", so the hero and the top bar are never blank.
+     */
+    fun pageTitle(page: BrowsePage, fallbackName: String = ""): String {
+        if (page.title.isNotBlank()) return page.title
+        if (fallbackName.isNotBlank()) return fallbackName
+        val albums = page.tracks().map { it.album }.filter { it.isNotBlank() }.distinct()
+        return albums.singleOrNull() ?: DEFAULT_LIST_TITLE
+    }
+
+    const val DEFAULT_LIST_TITLE = "YouTube Music listesi"
+
     fun listName(id: String, title: String) = if (id == YtmLibraryParse.LIKED_ID) LIKED_TITLE else title
 
     /**
      * A playlist of the account as a list the playlist screen, the menus and the downloads take (not stored): its
      * tracks as `unknown` YouTube Music items (`duplicateAsMeiro`), the page's picture as the cover.
      */
-    fun asList(id: String, page: BrowsePage): Library {
+    fun asList(id: String, page: BrowsePage, fallbackName: String = ""): Library {
         val cover = url(page.thumbnail).orEmpty()
         val items = page.tracks().filter { it.videoId.isNotEmpty() }.distinctBy { it.videoId }.map { t ->
             Item(
@@ -96,7 +110,7 @@ object YtmMapping {
                 durationMs = parseDurationMs(t.duration), state = LinkState.UNKNOWN, thumbnail = t.thumbnail,
             )
         }
-        return Library(id = PLAYLIST_PREFIX + id, name = listName(id, page.title), cover = cover, items = items)
+        return Library(id = PLAYLIST_PREFIX + id, name = listName(id, pageTitle(page, fallbackName)), cover = cover, items = items)
     }
 
     /**
