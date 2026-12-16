@@ -1,5 +1,8 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
+import com.muratkirazkaya.meiro.ui.components.selectableNoIndication
+import androidx.compose.ui.semantics.Role
 import com.muratkirazkaya.meiro.ui.components.RowType
 import com.muratkirazkaya.meiro.ui.components.stableKeys
 import androidx.compose.foundation.background
@@ -197,8 +200,8 @@ private fun BoxScope.BackToSongChip(onClick: () -> Unit) {
     val c = Meiro.colors
     val shape = RoundedCornerShape(16.dp)
     Row(
-        Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).height(32.dp).inv("q.lyr.back", bg = c.secondaryContainer, radiusDp = 16f)
-            .shadow(3.dp, shape).clip(shape).background(c.secondaryContainer).clickableNoIndication(onClick).padding(horizontal = 14.dp),
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).heightIn(min = 32.dp).inv("q.lyr.back", bg = c.secondaryContainer, radiusDp = 16f)
+            .shadow(3.dp, shape).clip(shape).background(c.secondaryContainer).clickableNoIndication(Role.Button, onClick).padding(horizontal = 14.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
         MIcon(MeiroIcons.Sync, c.onSecondaryContainer, "q.lyr.back.icon", size = 16)
@@ -212,10 +215,10 @@ private fun SmallChip(key: String, label: String, selected: Boolean, onClick: ()
     val c = Meiro.colors
     val shape = RoundedCornerShape(8.dp)
     Row(
-        Modifier.height(24.dp).inv(key, bg = if (selected) c.secondaryContainer else null, radiusDp = 8f).clip(shape)
+        Modifier.heightIn(min = 24.dp).inv(key, bg = if (selected) c.secondaryContainer else null, radiusDp = 8f).clip(shape)
             .then(if (selected) Modifier.background(c.secondaryContainer) else Modifier.border(1.dp, c.outlineVariant, shape))
             // 10dp padding plus the 1dp border, which CSS adds outside the padding (also on the selected chip, transparent).
-            .clickableNoIndication(onClick).padding(horizontal = 11.dp),
+            .selectableNoIndication(selected, Role.RadioButton, onClick).padding(horizontal = 11.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
         val fg = if (selected) c.onSecondaryContainer else c.onSurfaceVariant

@@ -1,5 +1,10 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import com.muratkirazkaya.meiro.ui.components.a11y
+import com.muratkirazkaya.meiro.ui.components.selectableNoIndication
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -128,15 +133,15 @@ private fun LinkField(value: String, onValue: (String) -> Unit, onSearch: () -> 
     val keyboard = LocalSoftwareKeyboardController.current
     val shape = RoundedCornerShape(28.dp)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(56.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 56.dp)
             .inv("link.field", bg = c.surfaceContainerHigh, radiusDp = 28f).clip(shape).background(c.surfaceContainerHigh)
-            .clickableNoIndication { focus.requestFocus() }.padding(start = 16.dp, end = 4.dp),
+            .pointerInput(Unit) { detectTapGestures { focus.requestFocus() } }.padding(start = 16.dp, end = 4.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
         MIcon(MeiroIcons.Search, c.onSurfaceVariant, "link.field.icon")
-        Box(Modifier.padding(start = 8.dp).weight(1f).height(22.dp).inv("link.field.input"), Alignment.CenterStart) {
+        Box(Modifier.padding(start = 8.dp).weight(1f).heightIn(min = 22.dp).inv("link.field.input"), Alignment.CenterStart) {
             BasicTextField(
-                value, onValue, Modifier.fillMaxWidth().focusRequester(focus),
+                value, onValue, Modifier.fillMaxWidth().focusRequester(focus).a11y("MusicBrainz'te ara"),
                 textStyle = MeiroType.FieldInput.toStyle(c.onSurface), singleLine = true,
                 cursorBrush = SolidColor(c.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -144,7 +149,7 @@ private fun LinkField(value: String, onValue: (String) -> Unit, onSearch: () -> 
             )
         }
         // W8 item 7: the clear button empties the field and keeps the keyboard.
-        if (value.isNotEmpty()) IconButton("link.field.clearBtn", "link.field.clear.icon", MeiroIcons.Close, c.onSurfaceVariant, { onValue(""); focus.requestFocus() })
+        if (value.isNotEmpty()) IconButton("link.field.clearBtn", "link.field.clear.icon", MeiroIcons.Close, c.onSurfaceVariant, { onValue(""); focus.requestFocus() }, label = "Temizle")
     }
 }
 
@@ -156,7 +161,7 @@ private fun ResultRow(p: String, r: LinkRowUi, selected: Boolean, onClick: () ->
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).inv(p, bg = if (selected) tint else null)
             .then(if (selected) Modifier.background(tint) else Modifier)
-            .clickableNoIndication(onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+            .selectableNoIndication(selected, Role.RadioButton, onClick).padding(horizontal = 16.dp, vertical = 10.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         Box(
@@ -181,9 +186,9 @@ private fun SheetButton(key: String, label: String, filled: Boolean, enabled: Bo
     val shape = RoundedCornerShape(20.dp)
     val fg = if (filled) c.onPrimary else c.primary
     Box(
-        Modifier.height(40.dp).inv(key, bg = if (filled) c.primary else null, radiusDp = 20f).alpha(if (enabled) 1f else 0.38f).clip(shape)
+        Modifier.heightIn(min = 40.dp).inv(key, bg = if (filled) c.primary else null, radiusDp = 20f).alpha(if (enabled) 1f else 0.38f).clip(shape)
             .then(if (filled) Modifier.background(c.primary) else Modifier.border(1.dp, c.outline, shape))
-            .clickableNoIndication { if (enabled) onClick() }.padding(horizontal = if (filled) 20.dp else 21.dp),
+            .clickableNoIndication(Role.Button) { if (enabled) onClick() }.padding(horizontal = if (filled) 20.dp else 21.dp),
         Alignment.Center,
     ) { MText(label, MeiroType.ButtonLabel, fg, "$key.label", maxLines = 1) }
 }

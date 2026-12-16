@@ -1,5 +1,9 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +32,7 @@ fun LibraryTabs(modifier: Modifier = Modifier, ytmTab: Boolean = false, ytmSelec
     val c = Meiro.colors
     val ytmOn = ytmTab && ytmSelected
     Column(modifier.fillMaxWidth().inv("tabs", bg = c.surface, radiusDp = 0f).background(c.surface)) {
-        Row(Modifier.fillMaxWidth().height(48.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 48.dp)) {
             LibraryTab("tabs.meiro", "Meiro listeleri", !ytmOn) { onTab(false) }
             if (ytmTab) LibraryTab("tabs.ytm", "YouTube Music", ytmOn) { onTab(true) }
         }
@@ -39,7 +43,7 @@ fun LibraryTabs(modifier: Modifier = Modifier, ytmTab: Boolean = false, ytmSelec
 @Composable
 private fun RowScope.LibraryTab(tag: String, label: String, on: Boolean, onClick: () -> Unit) {
     val c = Meiro.colors
-    Box(Modifier.weight(1f).height(48.dp).inv(tag).clickableNoIndication(onClick), Alignment.Center) {
+    Box(Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).inv(tag).selectableNoIndication(on, Role.Tab, onClick), Alignment.Center) {
         MText(label, MeiroType.TabLabel, if (on) c.primary else c.onSurfaceVariant, "$tag.label", maxLines = 1)
         if (on) {
             val shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)

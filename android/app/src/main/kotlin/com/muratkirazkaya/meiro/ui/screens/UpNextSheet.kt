@@ -1,5 +1,11 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.rowMoveActions
+import com.muratkirazkaya.meiro.ui.components.selectableNoIndication
+import com.muratkirazkaya.meiro.ui.components.toggleableNoIndication
+import com.muratkirazkaya.meiro.ui.components.a11y
+import com.muratkirazkaya.meiro.ui.components.blockTouches
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.runtime.State
 import androidx.compose.foundation.background
@@ -139,12 +145,12 @@ fun UpNextSheet(
     com.muratkirazkaya.meiro.ui.components.RecompositionProbe("upnext.sheet")
     val prog = LocalSheetProgress.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().sheetScrim(prog).background(c.scrim).clickableNoIndication(actions.onClose))
+        Box(Modifier.fillMaxSize().sheetScrim(prog).background(c.scrim).a11y("Kapat", Role.Button).clickableNoIndication(actions.onClose))
         val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(maxHeight * 0.88f).sheetSlide(prog).sheetDrag(prog, actions.onClose)
                 .inv("q.sheet", bg = c.surfaceContainerLow, radiusDp = 28f).clip(shape).background(c.surfaceContainerLow)
-                .clickableNoIndication {}.padding(bottom = maxOf(20.dp, bars.bottom)),
+                .blockTouches().padding(bottom = maxOf(20.dp, bars.bottom)),
         ) {
             Box(
                 Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp, bottom = 8.dp).size(width = 32.dp, height = 4.dp)
@@ -173,7 +179,7 @@ private fun QTab(key: String, label: String, on: Boolean, modifier: Modifier, on
     val shape = RoundedCornerShape(18.dp)
     Box(
         modifier.heightIn(min = 36.dp).inv(key, bg = if (on) c.secondaryContainer else null, radiusDp = 18f).clip(shape)
-            .then(if (on) Modifier.background(c.secondaryContainer) else Modifier).clickableNoIndication(onClick),
+            .then(if (on) Modifier.background(c.secondaryContainer) else Modifier).selectableNoIndication(on, Role.Tab, onClick),
         Alignment.Center,
     ) { MText(label, MeiroType.QTab, if (on) c.onSecondaryContainer else c.onSurfaceVariant, "$key.label", maxLines = 1) }
 }
@@ -199,12 +205,15 @@ private fun QueueList(ui: UpNextUi, playing: Boolean, actions: UpNextActions, st
     Box(modifier.fillMaxWidth()) {
         LazyColumn(Modifier.fillMaxSize().then(drag.dragModifier()), state = state) {
             item("auto") {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().toggleableNoIndication(ui.autoPlay) { actions.onAutoPlay(!ui.autoPlay) }.padding(horizontal = 16.dp, vertical = 6.dp),
+                    Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+                ) {
                     Column(Modifier.weight(1f)) {
                         MText("Otomatik devam", MeiroType.QHeadTitle, c.onSurface, "q.auto.title", Modifier.fillMaxWidth())
                         MText("Kuyruk bitince benzer müzik ekle", MeiroType.QHeadSub, c.onSurfaceVariant, "q.auto.sub", Modifier.fillMaxWidth())
                     }
-                    Switch(ui.autoPlay) { actions.onAutoPlay(!ui.autoPlay) }
+                    Switch(ui.autoPlay)
                 }
             }
             item("source") {
@@ -212,7 +221,7 @@ private fun QueueList(ui: UpNextUi, playing: Boolean, actions: UpNextActions, st
                     MText(ui.sourceLine, MeiroType.QHeadSub, c.onSurfaceVariant, "q.source", Modifier.weight(1f))
                     Box(
                         Modifier.heightIn(min = 40.dp).inv("q.clearBtn", radiusDp = 20f).clip(RoundedCornerShape(20.dp))
-                            .clickableNoIndication(actions.onClear).padding(horizontal = 12.dp),
+                            .clickableNoIndication(Role.Button, actions.onClear).padding(horizontal = 12.dp),
                         Alignment.Center,
                     ) { MText("Temizle", MeiroType.ButtonLabel, c.primary, "q.clear.label", maxLines = 1) }
                 }
@@ -225,6 +234,15 @@ private fun QueueList(ui: UpNextUi, playing: Boolean, actions: UpNextActions, st
                         names[i], r.row, playing, { actions.onRow(r.index) }, onMore = { actions.onRowMore(r.index) }, onLink = { actions.onRowLink(r.index) },
                         modifier = rowModifier,
                         onSwipeRemove = if (!r.row.now) ({ actions.onRemove(r.index) }) else null,
+                        // The same moves for a screen reader: the nearest song row above or below (a heading is no place).
+                        moveActions = run {
+                            val above = ui.rows.subList(0, i).lastOrNull { it is QueueRow.Song } as? QueueRow.Song
+                            val below = ui.rows.subList(i + 1, ui.rows.size).firstOrNull { it is QueueRow.Song } as? QueueRow.Song
+                            rowMoveActions(
+                                above?.let { { actions.onMove(r.index, it.index) } }, below?.let { { actions.onMove(r.index, it.index) } },
+                                if (!r.row.now) ({ actions.onRemove(r.index) }) else null,
+                            )
+                        },
                         // The handle is drawn by the row; the drag itself is the list's ([dragModifier]).
                         dragHandle = Modifier,
                     )
@@ -241,7 +259,7 @@ private fun QueueList(ui: UpNextUi, playing: Boolean, actions: UpNextActions, st
 
 /** `.sw` of "Otomatik devam": the shared switch, with this sheet's own inventory keys. */
 @Composable
-private fun Switch(on: Boolean, onClick: () -> Unit) = com.muratkirazkaya.meiro.ui.components.MeiroSwitch("q.auto.switch", on, onClick, knobKey = "q.auto.knob")
+private fun Switch(on: Boolean) = com.muratkirazkaya.meiro.ui.components.MeiroSwitch("q.auto.switch", on, {}, knobKey = "q.auto.knob")
 
 /** `.qlabel`: "Önerilenler" and the tag of where the tracks under it came from. */
 @Composable

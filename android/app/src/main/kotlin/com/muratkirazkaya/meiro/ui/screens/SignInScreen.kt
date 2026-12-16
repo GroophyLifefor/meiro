@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -117,15 +119,15 @@ fun SignInScreen(
                             )
                         }
                         Box(
-                            Modifier.fillMaxWidth().height(48.dp).inv("signin.submit", bg = c.primary, radiusDp = 24f)
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).inv("signin.submit", bg = c.primary, radiusDp = 24f)
                                 .alpha(if (busy) 0.7f else 1f)
-                                .background(c.primary, RoundedCornerShape(24.dp)).clickableNoIndication(onSubmit),
+                                .background(c.primary, RoundedCornerShape(24.dp)).clickableNoIndication(Role.Button, onSubmit),
                             Alignment.Center,
                         ) { MText(if (busy) "Giriş yapılıyor…" else "Giriş yap", MeiroType.ButtonLabel, c.onPrimary, "signin.submit.label") }
                         Spacer(Modifier.height(8.dp))
                         Box(
-                            Modifier.fillMaxWidth().height(48.dp).inv("signin.skip", radiusDp = 24f)
-                                .clip(RoundedCornerShape(24.dp)).clickableNoIndication(onSkip),
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).inv("signin.skip", radiusDp = 24f)
+                                .clip(RoundedCornerShape(24.dp)).clickableNoIndication(Role.Button, onSkip),
                             Alignment.Center,
                         ) { MText("Hesapsız devam et", MeiroType.ButtonLabel, c.primary, "signin.skip.label") }
                     }
@@ -166,9 +168,11 @@ private fun OutlinedField(
         ) {
             BasicTextField(
                 value, onChange,
-                Modifier.fillMaxWidth().height(22.dp).inv("$key.input").semantics {
+                Modifier.fillMaxWidth().heightIn(min = 22.dp).inv("$key.input").semantics {
                     invText = InvText(MeiroType.FieldInput, c.onSurface)
                     invOverflow = overflow
+                    // The field's name for a screen reader (its label is drawn over the border, a node of its own).
+                    contentDescription = label
                     if (contentType != null) this.contentType = contentType
                 }.onFocusChanged { onFocusChange(it.isFocused) },
                 textStyle = MeiroType.FieldInput.toStyle(c.onSurface),

@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,9 +52,9 @@ fun EmptyState(
         MText(body, MeiroType.EmptyBody, c.onSurfaceVariant, "empty.text", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         Spacer(Modifier.height(18.dp))
         if (buttonLabel != null) Row(
-            Modifier.height(40.dp).inv("empty.button", bg = if (error) c.secondaryContainer else c.primary, radiusDp = 20f)
+            Modifier.heightIn(min = 40.dp).inv("empty.button", bg = if (error) c.secondaryContainer else c.primary, radiusDp = 20f)
                 .background(if (error) c.secondaryContainer else c.primary, RoundedCornerShape(20.dp))
-                .clickableNoIndication(onButton).padding(horizontal = 20.dp),
+                .clickableNoIndication(Role.Button, onButton).padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

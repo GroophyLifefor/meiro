@@ -1,5 +1,17 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.hiddenFromReader
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import com.muratkirazkaya.meiro.ui.components.selectableNoIndication
+import com.muratkirazkaya.meiro.ui.components.a11y
+import androidx.compose.ui.semantics.Role
+import com.muratkirazkaya.meiro.ui.components.blockTouches
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -144,12 +156,16 @@ fun NowPlayingScreen(
     backdrop: State<Brush>? = null,
     /** The player's clock (every 250 ms), read by the seek bar and its time labels alone; the screen itself does not follow it. Null: [NowPlayingUi.positionMs]. */
     clock: State<Long>? = null,
+    /** A sheet or a menu is over the player: a screen reader does not read the player under it. */
+    covered: Boolean = false,
 ) {
     com.muratkirazkaya.meiro.ui.components.RecompositionProbe("np.screen")
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    BoxWithConstraints(Modifier.fillMaxSize().clickableNoIndication {}) {
+    BoxWithConstraints(Modifier.fillMaxSize().hiddenFromReader(covered).blockTouches()) {
         // The mock's 326px cover is 48px narrower than the screen; on a phone shorter than the mock's 824 it gives way too.
-        val art = minOf(326.dp, maxWidth - 48.dp, maxHeight - 502.dp).coerceAtLeast(120.dp)
+        // The 502dp the rest of the player takes is 190dp of text, which grows with the font: the cover gives way to it.
+        val textGrowth = (LocalDensity.current.fontScale - 1f).coerceIn(0f, 1f) * 190f
+        val art = minOf(326.dp, maxWidth - 48.dp, maxHeight - (502f + textGrowth).dp).coerceAtLeast(96.dp)
         if (backdrop != null) Box(Modifier.fillMaxSize().drawBehind { drawRect(backdrop.value) })
         else Box(Modifier.fillMaxSize().background(ui.background ?: coverBrush(ui.cover.hue, 70)))
         Box(
@@ -188,6 +204,7 @@ fun NowPlayingScreen(
                 IconButton(
                     "np.likeBtn", "np.like.icon", if (ui.liked) MeiroIcons.Heartf else MeiroIcons.Heart, White,
                     { haptic.performHapticFeedback(if (ui.liked) Haptics.Off else Haptics.On); actions.onLike() },
+                    state = if (ui.liked) "Beğenildi" else "Beğenilmedi",
                 )
             }
             Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp), Arrangement.spacedBy(8.dp)) {
@@ -199,10 +216,11 @@ fun NowPlayingScreen(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
                 Arrangement.SpaceBetween, Alignment.CenterVertically,
             ) {
-                IconButton("np.shuffleBtn", "np.shuffle.icon", MeiroIcons.Shuffle, White, actions.onShuffle, modifier = Modifier.alpha(if (ui.shuffle) 1f else 0.6f))
+                IconButton("np.shuffleBtn", "np.shuffle.icon", MeiroIcons.Shuffle, White, actions.onShuffle, modifier = Modifier.alpha(if (ui.shuffle) 1f else 0.6f), state = if (ui.shuffle) "Açık" else "Kapalı")
                 IconButton("np.prevBtn", "np.prev.icon", MeiroIcons.Prev, White, actions.onPrev, iconSize = 30)
                 Box(
                     Modifier.size(76.dp).inv("np.playBtn", bg = White, radiusDp = 26f)
+                        .a11y(if (ui.playing) "Duraklat" else "Çal", Role.Button)
                         .pressClickable(scale = PLAY_PRESS, onClick = actions.onToggle).clip(RoundedCornerShape(26.dp)).background(White),
                     Alignment.Center,
                 ) {
@@ -214,6 +232,7 @@ fun NowPlayingScreen(
                 IconButton(
                     "np.repeatBtn", "np.repeat.icon", if (ui.repeat == RepeatMode.Track) RepeatOne else MeiroIcons.Repeat, White, actions.onRepeat,
                     modifier = Modifier.alpha(if (ui.repeat == RepeatMode.Off) 0.6f else 1f),
+                    state = when (ui.repeat) { RepeatMode.Off -> "Kapalı"; RepeatMode.Track -> "Tek şarkı"; else -> "Tüm liste" },
                 )
             }
             Spacer(Modifier.weight(1f))
@@ -249,7 +268,7 @@ private fun LinkChip(link: NpLink, onClick: () -> Unit) {
     Row(
         // 10px padding plus the 1px border CSS adds outside it; at least 24 tall (it grows with a larger font).
         Modifier.heightIn(min = 24.dp).inv("np.link", radiusDp = 8f).border(1.dp, White.copy(alpha = 0.4f), shape).clip(shape)
-            .clickableNoIndication(onClick).padding(horizontal = 11.dp),
+            .clickableNoIndication(Role.Button, onClick).padding(horizontal = 11.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
         MIcon(if (link == NpLink.Matched) MeiroIcons.Check else MeiroIcons.Link, White, "np.link.icon", size = 14)
@@ -266,7 +285,7 @@ private fun SourceButton(key: String, p: Provider, name: String, on: Boolean, av
     Row(
         Modifier.heightIn(min = 32.dp).alpha(if (available) 1f else 0.4f).inv(key, bg = bg, radiusDp = 16f)
             .then(if (on) Modifier.background(bg!!, shape) else Modifier.border(1.dp, White.copy(alpha = 0.35f), shape))
-            .clip(shape).clickableNoIndication(onClick).padding(start = 9.dp, end = 13.dp),
+            .clip(shape).selectableNoIndication(on, Role.RadioButton, onClick).padding(start = 9.dp, end = 13.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
         androidx.compose.foundation.Image(
@@ -306,6 +325,14 @@ private fun SeekBar(clock: State<Long>?, still: Long, durationMs: Long, onSeek: 
     Column(
         Modifier.fillMaxWidth()
             .blocksPlayerDrag()
+            // For a screen reader: the position as a slider (a gesture of its own moves it a tenth of the track at a time).
+            .semantics {
+                contentDescription = "Konum"
+                val total = durationMs.coerceAtLeast(1L).toFloat()
+                stateDescription = "${clockText(if (dragFraction != null) (played * durationMs).toLong() else heldMs ?: positionMs)} / ${if (durationMs > 0) clockText(durationMs) else "?"}"
+                progressBarRangeInfo = ProgressBarRangeInfo((played * total).coerceIn(0f, total), 0f..total, 9)
+                setProgress { to -> if (durationMs > 0) { seek(to.toLong().coerceIn(0L, durationMs)); true } else false }
+            }
             .pointerInput(durationMs) {
                 val left = pad.toPx()
                 fun frac(x: Float) = ((x - left) / widthPx).coerceIn(0f, 1f)
@@ -355,7 +382,10 @@ object SeekHold {
 /** `.lowtabs button`: 13/500 upper case, 12px padding, 85%. */
 @Composable
 private fun LowTab(key: String, label: String, onClick: () -> Unit) {
-    Box(Modifier.alpha(0.85f).inv(key).clickableNoIndication(onClick).padding(12.dp), Alignment.Center) {
-        MText(label.uppercase(TR), MeiroType.NpTab, White, "$key.label", maxLines = 1)
+    Box(Modifier.alpha(0.85f).inv(key).clickableNoIndication(Role.Button, onClick).padding(12.dp), Alignment.Center) {
+        // Three tabs share the width, so their words stop growing at 1.3 (a longer one would end in an ellipsis).
+        com.muratkirazkaya.meiro.ui.components.CapFontScale(1.3f) {
+            MText(label.uppercase(TR), MeiroType.NpTab, White, "$key.label", maxLines = 1)
+        }
     }
 }

@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -30,7 +33,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.muratkirazkaya.meiro.ui.inv.inv
 import com.muratkirazkaya.meiro.ui.theme.Meiro
 import com.muratkirazkaya.meiro.ui.theme.MeiroType
@@ -45,7 +58,7 @@ fun Segmented(key: String, labels: List<String>, keys: List<String>, selected: I
     val shape = RoundedCornerShape(20.dp)
     val line = c.outline
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp).height(40.dp).inv(key, radiusDp = 20f)
+        modifier.fillMaxWidth().padding(horizontal = 16.dp).height(IntrinsicSize.Min).heightIn(min = 40.dp).inv(key, radiusDp = 20f)
             .clip(shape).border(1.dp, c.outline, shape).padding(1.dp),
     ) {
         labels.forEachIndexed { i, label ->
@@ -54,7 +67,7 @@ fun Segmented(key: String, labels: List<String>, keys: List<String>, selected: I
                 Modifier.weight(1f).fillMaxHeight().inv(keys[i], bg = if (on) c.secondaryContainer else null)
                     .then(if (on) Modifier.background(c.secondaryContainer) else Modifier)
                     .then(if (i > 0) Modifier.drawBehind { drawLine(line, Offset(0.5f, 0f), Offset(0.5f, size.height), 1.dp.toPx()) } else Modifier)
-                    .clickableNoIndication { onSelect(i) },
+                    .selectableNoIndication(on, Role.RadioButton) { onSelect(i) },
                 Alignment.Center,
             ) { MText(label, MeiroType.Segment, if (on) c.onSecondaryContainer else c.onSurface, "${keys[i]}.label", maxLines = 1) }
         }
@@ -63,13 +76,18 @@ fun Segmented(key: String, labels: List<String>, keys: List<String>, selected: I
 
 /** The mock's `.sw`: 52x32 with a 2px border; on, primary with a 24px knob at the end; off, the outline colours with a 16px knob. */
 @Composable
-fun MeiroSwitch(key: String, on: Boolean, onClick: () -> Unit, knobKey: String = "$key.knob") {
+fun MeiroSwitch(
+    key: String, on: Boolean, onClick: () -> Unit, knobKey: String = "$key.knob",
+    /** What a screen reader says; the switch alone has no text. Null when the row around it is the one switch (it is then only drawn). */
+    label: String? = null,
+) {
     val c = Meiro.colors
     val shape = RoundedCornerShape(16.dp)
     val bg = if (on) c.primary else c.surfaceContainerHighest
     Box(
         Modifier.size(52.dp, 32.dp).inv(key, bg = bg, radiusDp = 16f).clip(shape).background(bg)
-            .border(2.dp, if (on) c.primary else c.outline, shape).clickableNoIndication(onClick),
+            .border(2.dp, if (on) c.primary else c.outline, shape)
+            .then(if (label != null) Modifier.a11y(label).toggleableNoIndication(on, onToggle = onClick) else Modifier),
     ) {
         // `.sw::after` moves, grows and changes colour in .15s; the first composition is already settled.
         val knob by animateColorAsState(if (on) c.onPrimary else c.outline, Motion.switchSpec())
@@ -88,8 +106,8 @@ fun MeiroSwitch(key: String, on: Boolean, onClick: () -> Unit, knobKey: String =
 fun TextButton(key: String, label: String, onClick: () -> Unit, enabled: Boolean = true) {
     val c = Meiro.colors
     Box(
-        Modifier.height(40.dp).inv(key, radiusDp = 20f).clip(RoundedCornerShape(20.dp))
-            .clickableNoIndication { if (enabled) onClick() }.padding(horizontal = 12.dp),
+        Modifier.heightIn(min = 40.dp).inv(key, radiusDp = 20f).clip(RoundedCornerShape(20.dp))
+            .clickableNoIndication { if (enabled) onClick() }.semantics { role = Role.Button; if (!enabled) disabled() }.padding(horizontal = 12.dp),
         Alignment.Center,
     ) { MText(label, MeiroType.ButtonLabel, if (enabled) c.primary else c.primary.copy(alpha = 0.38f), "$key.label", maxLines = 1) }
 }
@@ -99,7 +117,7 @@ fun TextButton(key: String, label: String, onClick: () -> Unit, enabled: Boolean
  * thumb at its end. A tap or a drag sets the value; [onChange] gets it as the finger moves, [onDone] when it lifts.
  */
 @Composable
-fun MeiroSlider(key: String, value: Float, onChange: (Float) -> Unit, onDone: () -> Unit = {}) {
+fun MeiroSlider(key: String, value: Float, onChange: (Float) -> Unit, onDone: () -> Unit = {}, label: String = "") {
     val c = Meiro.colors
     var width by remember { mutableIntStateOf(1) }
     val change by rememberUpdatedState(onChange)
@@ -107,7 +125,15 @@ fun MeiroSlider(key: String, value: Float, onChange: (Float) -> Unit, onDone: ()
     val v = value.coerceIn(0f, 1f)
     // The touch area is 32dp high around the 4dp track; the thumb hangs 8dp above and below the track.
     Box(
-        Modifier.width(120.dp).height(32.dp).onSizeChanged { width = maxOf(1, it.width) }
+        // 32dp in the layout (the mock's), 48dp to touch: the box is laid out taller than it reports, its middle where it was.
+        Modifier.width(120.dp).height(32.dp).requiredHeight(48.dp).onSizeChanged { width = maxOf(1, it.width) }
+            // A screen reader moves it with its own gesture: the value as a share, set in steps of a tenth.
+            .semantics {
+                contentDescription = label
+                stateDescription = "%${(v * 100).roundToInt()}"
+                progressBarRangeInfo = ProgressBarRangeInfo(v, 0f..1f, 9)
+                setProgress { to -> change(to.coerceIn(0f, 1f)); done(); true }
+            }
             .pointerInput(Unit) { detectTapGestures { change((it.x / width).coerceIn(0f, 1f)); done() } }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(onDragEnd = { done() }) { ch, _ -> change((ch.position.x / width).coerceIn(0f, 1f)) }

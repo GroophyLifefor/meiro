@@ -393,6 +393,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
             onPrev = { PlaybackHost.previous(ctx) },
             onOpenPlayer = openPlayer,
             miniProgress = PlaybackHost.progress.collectAsState(),
+            covered = npOpen || menus.open || sheet || accountOpen || histMenu || clearAsk,
             // The mock's `mini` swipe: the full player rises under the finger; the same two numbers open it.
             miniModifier = Modifier.playerDrag(
                 playerSlide, opening = true, enabled = playing != null && !npOpen && !menus.open && !sheet && !accountOpen && !histMenu && !clearAsk, guard = null,
@@ -498,7 +499,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                         PlayerRoute(
                             c, p, bars, sheetTab, { sheetTab = it }, onClose = { sheetTab = null; npOpen = false }, onSnack = { snack(it) }, onSnackUndo = snackUndo,
                             pull = lyricsPull, nav = MenuNav(openArtist, openAlbum, closePlayer = { sheetTab = null; npOpen = false }, openList = openPlaylist, openYtmLogin = openYtmLoginFromPlayer), onContext = openContext,
-                            backdrop = backdrop, live = live,
+                            backdrop = backdrop, live = live, menuOpen = menus.open,
                         )
                     }
                 }
@@ -1393,6 +1394,8 @@ private fun PlayerRoute(
     backdrop: androidx.compose.runtime.State<androidx.compose.ui.graphics.Brush>,
     /** On the screen (or on its way): false while the player waits composed off the screen, when it follows neither the clock nor the account. */
     live: Boolean = true,
+    /** A menu is over the player (its sheets are the player's own): a screen reader does not read the player under it. */
+    menuOpen: Boolean = false,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1417,7 +1420,7 @@ private fun PlayerRoute(
     val ui = remember(p, linkIndex, liked) { NowPlayingMapping.player(p, linkOf(p.item.provider(), p.item.key), null, liked = liked) }
     com.muratkirazkaya.meiro.ui.screens.NowPlayingScreen(
         ui, bars,
-        backdrop = backdrop, clock = clock,
+        backdrop = backdrop, clock = clock, covered = sheetTab != null || menuOpen,
         actions = com.muratkirazkaya.meiro.ui.screens.NowPlayingActions(
             onClose = onClose,
             onSeek = { PlaybackHost.seekTo(ctx, it) },

@@ -1,5 +1,9 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
+import com.muratkirazkaya.meiro.ui.components.a11y
+import com.muratkirazkaya.meiro.ui.components.blockTouches
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,11 +78,11 @@ fun NewListSheet(
     if (field.text != name) field = TextFieldValue(name, TextRange(name.length))
     LaunchedEffect(Unit) { focus.requestFocus() }
     val prog = LocalSheetProgress.current
-    Box(Modifier.fillMaxSize().sheetScrim(prog).background(c.scrim).clickableNoIndication(onCancel)) {
+    Box(Modifier.fillMaxSize().sheetScrim(prog).background(c.scrim).a11y("Kapat", Role.Button).clickableNoIndication(onCancel)) {
         Column(
             Modifier.align(Alignment.BottomCenter).imePadding().fillMaxWidth().sheetSlide(prog).sheetDrag(prog, onCancel)
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.surfaceContainerLow)
-                .clickableNoIndication {}
+                .blockTouches()
                 .padding(bottom = maxOf(20.dp, bars.bottom)),
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp, bottom = 8.dp).size(width = 32.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(c.outline))
@@ -91,7 +95,7 @@ fun NewListSheet(
                         .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
                 ) {
                     BasicTextField(
-                        field, { field = it; onName(it.text) }, Modifier.fillMaxWidth().focusRequester(focus),
+                        field, { field = it; onName(it.text) }, Modifier.fillMaxWidth().focusRequester(focus).a11y(title),
                         textStyle = MeiroType.FieldInput.toStyle(c.onSurface),
                         singleLine = true,
                         cursorBrush = SolidColor(c.primary),
@@ -113,12 +117,12 @@ fun NewListSheet(
             )
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                Box(Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).clickableNoIndication(onCancel).padding(horizontal = 12.dp), Alignment.Center) {
+                Box(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).clickableNoIndication(Role.Button, onCancel).padding(horizontal = 12.dp), Alignment.Center) {
                     MText("İptal", MeiroType.ButtonLabel, c.primary, "sheet.cancel")
                 }
                 Box(
-                    Modifier.height(40.dp).alpha(if (enabled) 1f else 0.38f).clip(RoundedCornerShape(20.dp)).background(c.primary)
-                        .clickableNoIndication { if (enabled) onCreate() }.padding(horizontal = 20.dp),
+                    Modifier.heightIn(min = 40.dp).alpha(if (enabled) 1f else 0.38f).clip(RoundedCornerShape(20.dp)).background(c.primary)
+                        .clickableNoIndication(Role.Button) { if (enabled) onCreate() }.padding(horizontal = 20.dp),
                     Alignment.Center,
                 ) { MText(action, MeiroType.ButtonLabel, c.onPrimary, "sheet.create") }
             }

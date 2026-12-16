@@ -220,7 +220,7 @@ private fun PendingRow(p: String, r: PendingRowUi, onNow: () -> Unit, onStop: ()
             // Waiting for Wi-Fi: "Şimdi indir" downloads on mobile data this once (under the bar, in line with the title).
             if (r.waiting) Box(Modifier.padding(top = 2.dp).offset(x = (-12).dp)) { TextButton("$p.nowBtn", "Şimdi indir", onNow) }
         }
-        IconButton("$p.closeBtn", "$p.close.icon", MeiroIcons.Close, c.onSurfaceVariant, onStop)
+        IconButton("$p.closeBtn", "$p.close.icon", MeiroIcons.Close, c.onSurfaceVariant, onStop, label = "Durdur")
     }
 }
 
@@ -238,7 +238,7 @@ private fun FailedRow(p: String, r: FailedRowUi, onRetry: () -> Unit, onDismiss:
             MText(r.meta, MeiroType.ListMeta, c.onSurfaceVariant, "$p.meta", maxLines = 1)
         }
         // An icon button, so the reason has room to be read ("Tekrar dene" is its description).
-        IconButton("$p.retryBtn", "$p.retry.icon", MeiroIcons.Sync, c.onSurfaceVariant, onRetry, modifier = Modifier.semantics { contentDescription = "Tekrar dene" })
-        IconButton("$p.closeBtn", "$p.close.icon", MeiroIcons.Close, c.onSurfaceVariant, onDismiss)
+        IconButton("$p.retryBtn", "$p.retry.icon", MeiroIcons.Sync, c.onSurfaceVariant, onRetry, label = "Tekrar dene")
+        IconButton("$p.closeBtn", "$p.close.icon", MeiroIcons.Close, c.onSurfaceVariant, onDismiss, label = "Listeden kaldır")
     }
 }

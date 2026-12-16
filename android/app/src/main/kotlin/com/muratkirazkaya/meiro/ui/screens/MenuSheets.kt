@@ -1,5 +1,8 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.a11y
+import com.muratkirazkaya.meiro.ui.components.blockTouches
+import androidx.compose.ui.semantics.Role
 import com.muratkirazkaya.meiro.ui.TrackMenuMapping
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -100,14 +103,14 @@ fun MenuSheetFrame(p: String, bars: SystemBars, onDismiss: () -> Unit, tall: Boo
     val prog = LocalSheetProgress.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // A short sheet leaves the scrim's middle in view, so the mock lists it ([scrimKey]); a tall one covers it.
-        Box(Modifier.fillMaxSize().sheetScrim(prog).then(if (scrimKey) Modifier.inv("$p.scrim", bg = c.scrim) else Modifier).background(c.scrim).clickableNoIndication(onDismiss))
+        Box(Modifier.fillMaxSize().sheetScrim(prog).then(if (scrimKey) Modifier.inv("$p.scrim", bg = c.scrim) else Modifier).background(c.scrim).a11y("Kapat", Role.Button).clickableNoIndication(onDismiss))
         val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .then(if (tall) Modifier.height(maxHeight * 0.88f) else Modifier.heightIn(max = maxHeight * 0.88f))
                 .sheetSlide(prog).sheetDrag(prog, onDismiss)
                 .inv("$p.sheet", bg = c.surfaceContainerLow, radiusDp = 28f).clip(shape).background(c.surfaceContainerLow)
-                .clickableNoIndication {}.padding(bottom = maxOf(20.dp, bars.bottom)),
+                .blockTouches().padding(bottom = maxOf(20.dp, bars.bottom)),
         ) {
             Box(
                 Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp, bottom = 8.dp).size(width = 32.dp, height = 4.dp)
@@ -150,7 +153,7 @@ fun MenuItem(
     val c = Meiro.colors
     val fg = if (warn) c.error else c.onSurface
     Row(
-        Modifier.fillMaxWidth().height(52.dp).inv(key).pressClickable(Meiro.colors.surfaceContainerHigh, onClick = onClick).padding(horizontal = 20.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).inv(key).pressClickable(Meiro.colors.surfaceContainerHigh, onClick = onClick).padding(horizontal = 20.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         MIcon(icon, if (warn) c.error else c.onSurfaceVariant, "$key.icon")
@@ -178,7 +181,7 @@ fun TrackMenuSheet(ui: TrackMenuUi, bars: SystemBars, actions: TrackMenuActions 
                 MText(ui.title, MeiroType.SheetHeadTitle, c.onSurface, "menu.head.title", Modifier.fillMaxWidth(), maxLines = 1)
                 MText(ui.artist, MeiroType.SheetHeadSub, c.onSurfaceVariant, "menu.head.artist")
             }
-            IconButton("menu.likeBtn", "menu.like.icon", if (ui.liked) MeiroIcons.Heartf else MeiroIcons.Heart, c.onSurfaceVariant, actions.onLike)
+            IconButton("menu.likeBtn", "menu.like.icon", if (ui.liked) MeiroIcons.Heartf else MeiroIcons.Heart, c.onSurfaceVariant, actions.onLike, state = if (ui.liked) "Beğenildi" else "Beğenilmedi")
         }
         SheetDivider("menu.div1")
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
@@ -349,13 +352,13 @@ fun ConfirmSheet(p: String, title: String, note: String, confirm: String, bars: 
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
             Box(
-                Modifier.height(40.dp).inv("$p.cancel", radiusDp = 20f).clip(RoundedCornerShape(20.dp))
-                    .clickableNoIndication(onCancel).padding(horizontal = 12.dp),
+                Modifier.heightIn(min = 40.dp).inv("$p.cancel", radiusDp = 20f).clip(RoundedCornerShape(20.dp))
+                    .clickableNoIndication(Role.Button, onCancel).padding(horizontal = 12.dp),
                 Alignment.Center,
             ) { MText("İptal", MeiroType.ButtonLabel, c.primary, "$p.cancel.label", maxLines = 1) }
             Box(
-                Modifier.height(40.dp).inv("$p.delete", bg = c.error, radiusDp = 20f).clip(RoundedCornerShape(20.dp))
-                    .background(c.error).clickableNoIndication(onConfirm).padding(horizontal = 20.dp),
+                Modifier.heightIn(min = 40.dp).inv("$p.delete", bg = c.error, radiusDp = 20f).clip(RoundedCornerShape(20.dp))
+                    .background(c.error).clickableNoIndication(Role.Button, onConfirm).padding(horizontal = 20.dp),
                 Alignment.Center,
             ) { MText(confirm, MeiroType.ButtonLabel, c.surface, "$p.delete.label", maxLines = 1) }
         }

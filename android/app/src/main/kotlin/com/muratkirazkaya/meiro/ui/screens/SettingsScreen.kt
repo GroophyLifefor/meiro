@@ -1,5 +1,9 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import androidx.compose.ui.semantics.Role
+import com.muratkirazkaya.meiro.ui.components.toggleableNoIndication
+import com.muratkirazkaya.meiro.ui.components.selectableNoIndication
+import com.muratkirazkaya.meiro.ui.components.a11y
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -135,6 +139,9 @@ class SettingsActions(
 /** The mock's five colour swatches (`.swatches i`). */
 val Swatches = listOf(Color(0xFF7C5CFF), Color(0xFF3B82F6), Color(0xFF10B981), Color(0xFFF59E0B), Color(0xFFEF4444))
 
+/** What a screen reader calls each of [Swatches]. */
+private val SwatchNames = listOf("Mor", "Mavi", "Yeşil", "Turuncu", "Kırmızı")
+
 
 /**
  * Mock screen `settings` ("Ayarlar"): Hesaplar (Meiro account, server, YouTube Music, Last.fm), Görünüm (theme, the
@@ -165,9 +172,10 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions = SettingsActions(),
                 )
             }
             item(key = "wallpaper") {
-                SettingRow("wallpaper", null, "Duvar kağıdından renk", "Android 12+ için. Kapalıyken aşağıdaki renk.") {
-                    Box(Modifier.alpha(if (ui.wallpaperAvailable) 1f else 0.38f)) { MeiroSwitch("wallpaper.switch", ui.wallpaper && ui.wallpaperAvailable, { if (ui.wallpaperAvailable) actions.onWallpaper() }) }
-                }
+                SettingRow(
+                    "wallpaper", null, "Duvar kağıdından renk", "Android 12+ için. Kapalıyken aşağıdaki renk.",
+                    toggle = RowToggle("wallpaper.switch", ui.wallpaper && ui.wallpaperAvailable, actions.onWallpaper, enabled = ui.wallpaperAvailable),
+                )
             }
             item(key = "swatches") {
                 Row(Modifier.padding(start = 54.dp, end = 16.dp, top = 4.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
@@ -175,27 +183,28 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions = SettingsActions(),
                         Box(
                             Modifier.size(36.dp).inv("swatch${i + 1}", bg = col, radiusDp = 18f).clip(CircleShape).background(col)
                                 .border(3.dp, if (i == ui.swatch) c.onSurface else Color.Transparent, CircleShape)
-                                .clickableNoIndication { actions.onSwatch(i) },
+                                .a11y(SwatchNames[i]).selectableNoIndication(i == ui.swatch, Role.RadioButton) { actions.onSwatch(i) },
                         )
                     }
                 }
             }
             item(key = "coverColor") {
-                SettingRow("coverColor", null, "Rengi kapaktan al", "Oynatıcı çalan şarkının kapağına göre renklenir.") { MeiroSwitch("coverColor.switch", ui.coverColor, actions.onCoverColor) }
+                SettingRow("coverColor", null, "Rengi kapaktan al", "Oynatıcı çalan şarkının kapağına göre renklenir.", toggle = RowToggle("coverColor.switch", ui.coverColor, actions.onCoverColor))
             }
             item(key = "g3") { Group("group3", "Çalma") }
-            item(key = "loudness") { SettingRow("loudness", MeiroIcons.Volume, "Ses seviyesini dengele", null) { MeiroSwitch("loudness.switch", ui.loudness, actions.onLoudness) } }
+            item(key = "loudness") { SettingRow("loudness", MeiroIcons.Volume, "Ses seviyesini dengele", null, toggle = RowToggle("loudness.switch", ui.loudness, actions.onLoudness)) }
             item(key = "quality") { SettingRow("quality", null, "Mobil veride ses kalitesi", ui.quality) { TextButton("quality.btn", "Değiştir", actions.onQuality) } }
             item(key = "g4") { Group("group4", "Öneriler") }
             item(key = "recommend") {
-                SettingRow("recommend", MeiroIcons.Spark, "Şarkı öner", "Daily mix ve kuyruğa öneri. Meiro hesabındaki tüm dinlemelerden öğrenir.") {
-                    MeiroSwitch("recommend.switch", ui.recommend, actions.onRecommend)
-                }
+                SettingRow(
+                    "recommend", MeiroIcons.Spark, "Şarkı öner", "Daily mix ve kuyruğa öneri. Meiro hesabındaki tüm dinlemelerden öğrenir.",
+                    toggle = RowToggle("recommend.switch", ui.recommend, actions.onRecommend),
+                )
             }
-            item(key = "explore") { SettingRow("explore", null, "Yeni sanatçılar", ui.exploreSub) { MeiroSlider("explore.slider", ui.explore, actions.onExplore, actions.onExploreDone) } }
+            item(key = "explore") { SettingRow("explore", null, "Yeni sanatçılar", ui.exploreSub) { MeiroSlider("explore.slider", ui.explore, actions.onExplore, actions.onExploreDone, label = "Yeni sanatçılar") } }
             item(key = "dailyMix") { SettingRow("dailyMix", null, "Daily mix", ui.dailyMix) { TextButton("dailyMix.btn", "Şimdi yap", actions.onDailyMix, enabled = ui.recommend && !ui.dailyMixBusy) } }
             item(key = "g5") { Group("group5", "İndirme ve depolama") }
-            item(key = "wifi") { SettingRow("wifi", MeiroIcons.Wifi, "Yalnız Wi-Fi'de indir", null) { MeiroSwitch("wifi.switch", ui.wifiOnly, actions.onWifiOnly) } }
+            item(key = "wifi") { SettingRow("wifi", MeiroIcons.Wifi, "Yalnız Wi-Fi'de indir", null, toggle = RowToggle("wifi.switch", ui.wifiOnly, actions.onWifiOnly)) }
             item(key = "ytCache") { SettingRow("ytCache", MeiroIcons.Storage, "YouTube Music önbelleği", ui.ytCache) { TextButton("ytCache.btn", "Temizle", actions.onClearYt) } }
             item(key = "scCache") { SettingRow("scCache", null, "SoundCloud önbelleği", ui.scCache) { TextButton("scCache.btn", "Temizle", actions.onClearSc) } }
             item(key = "coverCache") { SettingRow("coverCache", null, "Kapak önbelleği", ui.coverCache) { TextButton("coverCache.btn", "Temizle", actions.onClearCovers) } }
@@ -234,11 +243,14 @@ private fun LogoBox(content: @Composable () -> Unit) {
 private fun SettingRow(
     p: String, icon: ImageVector?, title: String, sub: String?, lead: (@Composable () -> Unit)? = null, tag: String? = null,
     onClick: (() -> Unit)? = null,
-    trailing: @Composable RowScope.() -> Unit,
+    /** A switch: the whole row is the switch (one node for a screen reader, its title the label), the switch only drawn. */
+    toggle: RowToggle? = null,
+    trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val c = Meiro.colors
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickableNoIndication(onClick) else Modifier)
+        Modifier.fillMaxWidth()
+            .then(if (toggle != null) Modifier.toggleableNoIndication(toggle.on, toggle.enabled, onToggle = toggle.onToggle) else if (onClick != null) Modifier.clickableNoIndication(onClick) else Modifier)
             .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
@@ -258,6 +270,10 @@ private fun SettingRow(
             }
             if (sub != null) MText(sub, MeiroType.SettingSub, c.onSurfaceVariant, "$p.sub", Modifier.fillMaxWidth())
         }
+        if (toggle != null) Box(Modifier.alpha(if (toggle.enabled) 1f else 0.38f)) { MeiroSwitch(toggle.key, toggle.on, {}) }
         trailing()
     }
 }
+
+/** What makes a settings row a switch: the switch's inventory [key], its state and the flip ([enabled] false: dimmed, a screen reader hears it disabled). */
+private class RowToggle(val key: String, val on: Boolean, val onToggle: () -> Unit, val enabled: Boolean = true)

@@ -1,5 +1,8 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -48,7 +51,7 @@ fun NavBar(selected: Tab, onSelect: (Tab) -> Unit, bottomInset: Dp, modifier: Mo
     val c = Meiro.colors
     val bottom = maxOf(16.dp, bottomInset)
     Row(
-        modifier.fillMaxWidth().height(64.dp + bottom).inv("nav", bg = c.surfaceContainer, radiusDp = 0f)
+        modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 64.dp + bottom).inv("nav", bg = c.surfaceContainer, radiusDp = 0f)
             .background(c.surfaceContainer).padding(top = 12.dp, bottom = bottom),
     ) {
         Tab.entries.forEach { tab ->
@@ -63,7 +66,7 @@ private fun NavItem(tab: Tab, on: Boolean, onClick: () -> Unit, modifier: Modifi
     val labelColor = if (on) c.onSurface else c.onSurfaceVariant
     val iconColor = if (on) c.onSecondaryContainer else c.onSurfaceVariant
     Column(
-        modifier.fillMaxHeight().inv("nav.${tab.route}").clickableNoIndication(onClick).padding(horizontal = 6.dp, vertical = 1.dp),
+        modifier.fillMaxHeight().inv("nav.${tab.route}").selectableNoIndication(on, Role.Tab, onClick).padding(horizontal = 6.dp, vertical = 1.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -77,6 +80,7 @@ private fun NavItem(tab: Tab, on: Boolean, onClick: () -> Unit, modifier: Modifi
             Box(pill)
             MIcon(tab.icon(), iconColor, "nav.${tab.route}.icon")
         }
-        MText(tab.label, MeiroType.NavLabel, labelColor, "nav.${tab.route}.label", maxLines = 1)
+        // Four tabs share the width, so their words stop growing at 1.3 (a longer one would end in an ellipsis).
+        CapFontScale(1.3f) { MText(tab.label, MeiroType.NavLabel, labelColor, "nav.${tab.route}.label", maxLines = 1) }
     }
 }

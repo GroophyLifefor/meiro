@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import com.muratkirazkaya.meiro.ui.inv.InvText
 import com.muratkirazkaya.meiro.ui.inv.inv
 import com.muratkirazkaya.meiro.ui.inv.invOverflow
+import com.muratkirazkaya.meiro.ui.inv.invOverflowHeight
 import com.muratkirazkaya.meiro.ui.inv.invSingleLine
 import com.muratkirazkaya.meiro.ui.inv.invText
 import com.muratkirazkaya.meiro.ui.theme.MeiroText
@@ -40,18 +43,30 @@ fun MText(
     ellipsis: Boolean = maxLines == 1,
 ) {
     var overflow by remember { mutableStateOf(false) }
+    var overflowHeight by remember { mutableStateOf(false) }
     BasicText(
         text = text,
         modifier = modifier.testTag(key).semantics {
             invText = InvText(style, color)
             invOverflow = overflow
+            invOverflowHeight = overflowHeight
             invSingleLine = ellipsis
         }.then(if (style.tightLine) Modifier.cssLineBox(style.lineHeightSp) else Modifier),
         style = style.toStyle(color).copy(textAlign = textAlign),
         maxLines = maxLines,
         overflow = if (ellipsis) TextOverflow.Ellipsis else TextOverflow.Clip,
-        onTextLayout = { overflow = it.hasVisualOverflow },
+        onTextLayout = { overflow = it.hasVisualOverflow; overflowHeight = it.size.height + 1 < it.multiParagraph.height },
     )
+}
+
+/**
+ * Content whose box does not grow with the font (a letter in a 32dp circle): inside it the font scale is at most [max], so the
+ * letter stays in its circle at the largest font size. Text that can wrap or grow its box does not use this.
+ */
+@Composable
+fun CapFontScale(max: Float = 1f, content: @Composable () -> Unit) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides Density(d.density, minOf(d.fontScale, max)), content = content)
 }
 
 /** A mock glyph tinted with [tint]. */
@@ -72,6 +87,7 @@ fun MIcon(icon: ImageVector, tint: Color, key: String, modifier: Modifier = Modi
  */
 private fun Modifier.cssLineBox(lineHeightSp: Float): Modifier = layout { measurable, constraints ->
     val p = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-    val h = lineHeightSp.dp.roundToPx()
+    // The CSS line box is in px, which the text's sp follows: at a larger font the box grows with it.
+    val h = lineHeightSp.sp.roundToPx()
     layout(p.width, h) { p.place(0, (h - p.height) / 2) }
 }

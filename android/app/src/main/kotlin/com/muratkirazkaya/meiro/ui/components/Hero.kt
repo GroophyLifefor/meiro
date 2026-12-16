@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -96,6 +98,7 @@ fun HeroPlayButton(onPlay: () -> Unit, margin: Dp = 8.dp, playing: Boolean = fal
     Box(
         // The press shrinks the whole button, so the pressed state sits outside the clip and the background.
         Modifier.padding(horizontal = margin).size(56.dp).inv("hero.playBtn", bg = c.primary, radiusDp = 18f)
+            .a11y(if (playing) "Duraklat" else "Çal", Role.Button)
             .pressClickable(scale = PLAY_PRESS, onClick = onPlay).clip(RoundedCornerShape(18.dp)).background(c.primary),
         Alignment.Center,
     ) { MIcon(if (playing) MeiroIcons.Pause else MeiroIcons.Play, c.onPrimary, "hero.play.icon", size = 28) }
@@ -112,10 +115,10 @@ fun HeroLabelButton(key: String, icon: ImageVector, label: String, tonal: Boolea
     val shape = RoundedCornerShape(20.dp)
     val fg = if (tonal) c.onSecondaryContainer else c.primary
     Row(
-        modifier.height(40.dp).inv(key, bg = if (tonal) c.secondaryContainer else null, radiusDp = 20f).clip(shape)
+        modifier.heightIn(min = 40.dp).inv(key, bg = if (tonal) c.secondaryContainer else null, radiusDp = 20f).clip(shape)
             .then(if (tonal) Modifier.background(c.secondaryContainer) else Modifier.border(1.dp, c.outline, shape))
             // CSS puts the 1px border outside the 20px padding.
-            .clickableNoIndication(onClick).padding(horizontal = if (tonal) 20.dp else 21.dp),
+            .clickableNoIndication(Role.Button, onClick).padding(horizontal = if (tonal) 20.dp else 21.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         MIcon(icon, fg, "$key.icon", size = 18)

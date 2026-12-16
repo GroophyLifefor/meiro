@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.rowMoveActions
+import androidx.compose.ui.semantics.Role
 import com.muratkirazkaya.meiro.ui.components.RowType
 import com.muratkirazkaya.meiro.ui.components.stableKeys
 import com.muratkirazkaya.meiro.ui.components.HeldRow
@@ -152,7 +154,8 @@ fun PlaylistScreen(
                 }
             }
             itemsIndexed(ui.rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
-                if (tools.editing) SongRow("song${i + 1}", r, playing, { onRow(i) }, modifier = reorderModifier(drag, i), onMore = { onMore(i) }, onLink = { onLink(i) }, dragHandle = Modifier)
+                if (tools.editing) SongRow("song${i + 1}", r, playing, { onRow(i) }, modifier = reorderModifier(drag, i), onMore = { onMore(i) }, onLink = { onLink(i) }, dragHandle = Modifier,
+                    moveActions = rowMoveActions(if (i > 0) ({ toolActions.onMove(i, i - 1) }) else null, if (i < ui.rows.size - 1) ({ toolActions.onMove(i, i + 1) }) else null))
                 else SongRow("song${i + 1}", r, playing, { onRow(i) }, modifier = Modifier.animateItem(), onMore = { onMore(i) }, onLink = { onLink(i) })
             }
             if (loadingMore) item(key = "more.load") {
@@ -193,7 +196,7 @@ private fun Hero(ui: PlaylistUi, onPlay: () -> Unit, onShuffle: () -> Unit, onDo
 private fun DoneButton(onClick: () -> Unit) {
     val c = Meiro.colors
     Box(
-        Modifier.heightIn(min = 40.dp).inv("tools.done", radiusDp = 20f).clip(RoundedCornerShape(20.dp)).clickableNoIndication(onClick).padding(horizontal = 12.dp),
+        Modifier.heightIn(min = 40.dp).inv("tools.done", radiusDp = 20f).clip(RoundedCornerShape(20.dp)).clickableNoIndication(Role.Button, onClick).padding(horizontal = 12.dp),
         Alignment.Center,
     ) { MText("Bitti", MeiroType.ButtonLabel, c.primary, "tools.done.label", maxLines = 1) }
 }
@@ -203,7 +206,7 @@ private fun DoneButton(onClick: () -> Unit) {
 private fun SortButton(label: String, onClick: () -> Unit) {
     val c = Meiro.colors
     Row(
-        Modifier.heightIn(min = 40.dp).inv("tools.sort", radiusDp = 20f).clip(RoundedCornerShape(20.dp)).clickableNoIndication(onClick)
+        Modifier.heightIn(min = 40.dp).inv("tools.sort", radiusDp = 20f).clip(RoundedCornerShape(20.dp)).clickableNoIndication(Role.Button, onClick)
             .padding(horizontal = 12.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {

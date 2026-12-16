@@ -1,5 +1,9 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.ui.semantics.customActions
+import com.muratkirazkaya.meiro.ui.components.clickableNoIndication
+import com.muratkirazkaya.meiro.ui.components.a11y
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -198,6 +202,8 @@ fun SongRow(
     onLink: () -> Unit = {},
     /** The queue's rows (the ones with a drag handle): swiped left a row takes its track out of the queue ("Kuyruktan çıkar"). */
     onSwipeRemove: (() -> Unit)? = null,
+    /** What a screen reader can do with the row besides open it (move it up or down, take it out): [rowMoveActions]. */
+    moveActions: List<androidx.compose.ui.semantics.CustomAccessibilityAction> = emptyList(),
 ) {
     val c = Meiro.colors
     RecompositionProbe("row")
@@ -214,6 +220,7 @@ fun SongRow(
             .then(if (row.now) Modifier.background(c.primary.copy(alpha = 0.12f)) else Modifier)
             // `.row:active`, and a long press opens the row's ⋮ menu (a row without one has no long press).
             .pressClickable(c.surfaceContainer, onLongClick = if (row.menu) onMore else null, onClick = onClick)
+            .then(if (moveActions.isEmpty()) Modifier else Modifier.semantics { customActions = moveActions })
             // A queue row's 48dp drag handle takes 12dp of the 16dp start padding; the glyph stays where the mock draws it.
             .padding(start = if (dragHandle != null) 4.dp else 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -270,7 +277,7 @@ internal fun LinkButton(p: String, other: Boolean, onClick: () -> Unit = {}) {
     Box(
         Modifier.size(32.dp).inv("$p.link", radiusDp = 16f).alpha(if (other) 0.7f else 1f)
             .then(if (other) dashed else Modifier.border(1.dp, outline, CircleShape))
-            .clip(CircleShape).clickableNoIndication(onClick),
+            .clip(CircleShape).a11y(if (other) "Bağı değiştir" else "MusicBrainz'e bağla", Role.Button).clickableNoIndication(onClick),
         Alignment.Center,
     ) { MIcon(MeiroIcons.Link, c.onSurfaceVariant, "$p.link.icon", size = 18) }
 }
@@ -282,7 +289,7 @@ private fun PreviewChip(key: String) {
     val shape = RoundedCornerShape(8.dp)
     Box(
         // 10dp padding plus the 1dp border CSS adds outside it.
-        Modifier.height(24.dp).inv(key, radiusDp = 8f).border(1.dp, c.outlineVariant, shape).padding(horizontal = 11.dp),
+        Modifier.heightIn(min = 24.dp).inv(key, radiusDp = 8f).border(1.dp, c.outlineVariant, shape).padding(horizontal = 11.dp),
         Alignment.Center,
     ) { MText("önizleme", MeiroType.ChipSmall, c.onSurfaceVariant, "$key.label", maxLines = 1) }
 }
@@ -330,9 +337,9 @@ fun NewListFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Meiro.colors
     val shape = RoundedCornerShape(16.dp)
     Row(
-        modifier.height(56.dp).inv("fab", bg = c.primaryContainer, radiusDp = 16f)
+        modifier.heightIn(min = 56.dp).inv("fab", bg = c.primaryContainer, radiusDp = 16f)
             .shadow(4.dp, shape).background(c.primaryContainer, shape).clip(shape)
-            .clickableNoIndication(onClick).padding(start = 16.dp, end = 20.dp),
+            .clickableNoIndication(Role.Button, onClick).padding(start = 16.dp, end = 20.dp),
         Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
     ) {
         MIcon(MeiroIcons.Add, c.onPrimaryContainer, "fab.icon")

@@ -1,5 +1,8 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import com.muratkirazkaya.meiro.ui.components.a11y
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,7 +52,7 @@ fun TopBar(
 ) {
     val c = Meiro.colors
     Row(
-        modifier = modifier.fillMaxWidth().height(64.dp).inv("topbar", bg = c.surface, radiusDp = 0f)
+        modifier = modifier.fillMaxWidth().heightIn(min = 64.dp).inv("topbar", bg = c.surface, radiusDp = 0f)
             .background(c.surface).padding(start = if (onBack != null) 4.dp else 16.dp, end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -64,13 +67,13 @@ fun TopBar(
         actions()
         if (avatar) {
             val openAccount = LocalOpenAccount.current
-            Box(Modifier.size(48.dp).clip(CircleShape).inv("topbar.avatarBtn", radiusDp = 24f).clickableNoIndication(openAccount), Alignment.Center) {
+            Box(Modifier.size(48.dp).clip(CircleShape).inv("topbar.avatarBtn", radiusDp = 24f).a11y("Hesap", Role.Button).clickableNoIndication(openAccount), Alignment.Center) {
                 Box(
                     Modifier.size(32.dp).inv("topbar.avatar", bg = c.primaryContainer, radiusDp = 16f)
                         .clip(CircleShape).background(c.primaryContainer),
                     Alignment.Center,
                 ) {
-                    MText(LocalAvatarInitial.current, MeiroType.AvatarInitial, c.onPrimaryContainer, "topbar.avatar.label")
+                    CapFontScale { MText(LocalAvatarInitial.current, MeiroType.AvatarInitial, c.onPrimaryContainer, "topbar.avatar.label") }
                 }
             }
         }

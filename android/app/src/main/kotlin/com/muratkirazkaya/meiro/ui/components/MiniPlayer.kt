@@ -1,5 +1,6 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import com.muratkirazkaya.meiro.ui.components.RecompositionProbe
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
@@ -23,6 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -86,14 +92,16 @@ fun MiniPlayer(
     RecompositionProbe("mini")
     Box(
         // A sideways swipe follows the finger and skips to the next or the previous track.
-        modifier.fillMaxWidth().height(64.dp).skipSwipe(true) { dir -> if (dir > 0) onNext() else onPrev() }
+        modifier.fillMaxWidth().heightIn(min = 64.dp).skipSwipe(true) { dir -> if (dir > 0) onNext() else onPrev() }
             .inv("mini", bg = c.surfaceContainerHigh, radiusDp = 16f)
             .clip(MeiroShapes.Mini).background(c.surfaceContainerHigh)
             // A tap opens the full player; a plain tap detector, so the semantics of the parts stay their own (not merged).
-            .pointerInput(onOpen) { detectTapGestures { onOpen() } },
+            .pointerInput(onOpen) { detectTapGestures { onOpen() } }
+            // The tap detector has no semantics of its own: the screen reader gets the same action, without merging the parts.
+            .semantics { role = Role.Button; contentDescription = "Oynatıcıyı aç"; onClick(label = "Oynatıcıyı aç") { onOpen(); true } },
     ) {
         Row(
-            Modifier.fillMaxWidth().fillMaxHeight().padding(start = 8.dp, end = 4.dp),
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 8.dp, end = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -104,7 +112,7 @@ fun MiniPlayer(
                     // The mock's `span.err`: the reason, one line with an ellipsis; the full player shows all of it.
                     MText(state.error, MeiroType.MiniArtist, c.error, "mini.err", maxLines = 1)
                 } else Row(
-                    Modifier.fillMaxWidth().height(20.dp).inv("mini.artist"),
+                    Modifier.fillMaxWidth().heightIn(min = 20.dp).inv("mini.artist"),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -154,10 +162,15 @@ fun IconButton(
     modifier: Modifier = Modifier,
     /** The share the button shrinks to while pressed (the mock's play buttons, .96); 1: it keeps its size. */
     pressScale: Float = 1f,
+    /** What a screen reader says; the glyph's own name ([IconLabels]) when the button says nothing more specific. */
+    label: String = IconLabels.of(icon),
+    /** The state in words for a button that has one (shuffle, repeat, the heart); null: none. */
+    state: String? = null,
 ) {
     Box(
         // `.ibtn:active`: the circle takes the surface container's colour while a finger is on it.
-        modifier.size(48.dp).inv(key, radiusDp = 24f).clip(CircleShape).pressClickable(Meiro.colors.surfaceContainerHigh, pressScale, onClick = onClick),
+        modifier.size(48.dp).inv(key, radiusDp = 24f).a11y(label, Role.Button, state)
+            .clip(CircleShape).pressClickable(Meiro.colors.surfaceContainerHigh, pressScale, onClick = onClick),
         Alignment.Center,
     ) { MIcon(icon, tint, iconKey, size = iconSize) }
 }

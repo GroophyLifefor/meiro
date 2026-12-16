@@ -1,5 +1,10 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import com.muratkirazkaya.meiro.ui.components.a11y
+import com.muratkirazkaya.meiro.ui.components.selectableNoIndication
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -78,13 +83,14 @@ fun SearchField(
     val shape = RoundedCornerShape(28.dp)
     if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) { try { focus.requestFocus() } catch (_: IllegalStateException) {} }
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(56.dp)
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 56.dp)
             .inv(keyPrefix, bg = c.surfaceContainerHigh, radiusDp = 28f).clip(shape).background(c.surfaceContainerHigh)
-            .clickableNoIndication { focus.requestFocus(); keyboard?.show() }.padding(start = 16.dp, end = 4.dp),
+            // The row only hands the touch to the field; the field is the node a screen reader finds.
+            .pointerInput(Unit) { detectTapGestures { focus.requestFocus(); keyboard?.show() } }.padding(start = 16.dp, end = 4.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
         MIcon(MeiroIcons.Search, c.onSurfaceVariant, "$keyPrefix.icon")
-        Box(Modifier.padding(start = 8.dp).weight(1f).height(22.dp).inv("$keyPrefix.input"), Alignment.CenterStart) {
+        Box(Modifier.padding(start = 8.dp).weight(1f).heightIn(min = 22.dp).inv("$keyPrefix.input"), Alignment.CenterStart) {
             if (value.isEmpty()) {
                 BasicText(
                     placeholder, style = MeiroType.FieldInput.toStyle(c.onSurfaceVariant),
@@ -92,7 +98,7 @@ fun SearchField(
                 )
             }
             BasicTextField(
-                field, { v -> field = v; if (v.text != value) onValue(v.text) }, Modifier.fillMaxWidth().focusRequester(focus).blocksTabSwipe(),
+                field, { v -> field = v; if (v.text != value) onValue(v.text) }, Modifier.fillMaxWidth().focusRequester(focus).blocksTabSwipe().a11y(placeholder),
                 textStyle = MeiroType.FieldInput.toStyle(c.onSurface), singleLine = true,
                 cursorBrush = SolidColor(c.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -100,7 +106,7 @@ fun SearchField(
                 keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus(); keyboard?.hide(); onSubmit() }),
             )
         }
-        if (value.isNotEmpty() || alwaysClose) IconButton("$keyPrefix.clearBtn", "$keyPrefix.clear.icon", MeiroIcons.Close, c.onSurfaceVariant, onClear)
+        if (value.isNotEmpty() || alwaysClose) IconButton("$keyPrefix.clearBtn", "$keyPrefix.clear.icon", MeiroIcons.Close, c.onSurfaceVariant, onClear, label = "Temizle")
     }
 }
 
@@ -114,7 +120,7 @@ fun SectionHead(title: String, key: String, action: String? = null, actionKey: S
     ) {
         MText(title, MeiroType.SectionTitle, c.onSurface, key, Modifier.weight(1f, fill = false), maxLines = 1)
         if (action != null) {
-            Box(Modifier.inv(actionKey).clickableNoIndication(onAction).padding(horizontal = 6.dp, vertical = 1.dp)) {
+            Box(Modifier.inv(actionKey).clickableNoIndication(Role.Button, onAction).padding(horizontal = 6.dp, vertical = 1.dp)) {
                 MText(action, MeiroType.SectionAction, c.primary, "$actionKey.label", maxLines = 1)
             }
         }
@@ -129,12 +135,12 @@ fun SectionHead(title: String, key: String, action: String? = null, actionKey: S
 fun RecentRow(p: String, query: String, onClick: () -> Unit, onRemove: (() -> Unit)? = null, icon: androidx.compose.ui.graphics.vector.ImageVector = MeiroIcons.History) {
     val c = Meiro.colors
     Row(
-        Modifier.fillMaxWidth().height(52.dp).clickableNoIndication(onClick).padding(start = 20.dp, end = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickableNoIndication(onClick).padding(start = 20.dp, end = 8.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
         MIcon(icon, c.onSurfaceVariant, "$p.icon", size = 22)
         MText(query, MeiroType.Body, c.onSurface, "$p.label", Modifier.weight(1f), maxLines = 1)
-        if (onRemove != null) IconButton("$p.removeBtn", "$p.remove.icon", MeiroIcons.Close, c.onSurfaceVariant, onRemove, iconSize = 22)
+        if (onRemove != null) IconButton("$p.removeBtn", "$p.remove.icon", MeiroIcons.Close, c.onSurfaceVariant, onRemove, iconSize = 22, label = "Aramayı sil")
     }
 }
 
@@ -142,7 +148,7 @@ fun RecentRow(p: String, query: String, onClick: () -> Unit, onRemove: (() -> Un
 @Composable
 fun SearchLoadingRow(text: String) {
     val c = Meiro.colors
-    Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Spinner("sload.spinner", 22, 3f, c.outlineVariant, c.primary)
         MText(text, MeiroType.Body, c.onSurfaceVariant, "sload.label", Modifier.weight(1f, fill = false), maxLines = 1)
     }
@@ -157,10 +163,10 @@ fun SearchChipBox(key: String, label: String, selected: Boolean, onClick: () -> 
     val c = Meiro.colors
     val shape = RoundedCornerShape(8.dp)
     Row(
-        Modifier.height(32.dp).inv(key, bg = if (selected) c.secondaryContainer else null, radiusDp = 8f).clip(shape)
+        Modifier.heightIn(min = 32.dp).inv(key, bg = if (selected) c.secondaryContainer else null, radiusDp = 8f).clip(shape)
             .then(if (selected) Modifier.background(c.secondaryContainer) else Modifier.border(1.dp, c.outlineVariant, shape))
             // 14dp padding plus the 1dp border, which CSS adds outside the padding (also on a selected chip, transparent).
-            .clickableNoIndication(onClick).padding(horizontal = 15.dp),
+            .selectableNoIndication(selected, Role.RadioButton, onClick).padding(horizontal = 15.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
         leading()

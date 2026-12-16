@@ -1,5 +1,6 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,7 +95,7 @@ private fun Tile(p: String, value: String, label: String, modifier: Modifier) {
     ) {
         MText(value, MeiroType.StatValue, c.onSurface, "$p.value", Modifier.fillMaxWidth(), maxLines = 1)
         // The label is an inline span in a 21px line box (the 12px span on the body's 14px strut).
-        Box(Modifier.height(21.dp), Alignment.CenterStart) { MText(label, MeiroType.StatLabel, c.onSurfaceVariant, "$p.label", maxLines = 1) }
+        Box(Modifier.heightIn(min = 21.dp), Alignment.CenterStart) { MText(label, MeiroType.StatLabel, c.onSurfaceVariant, "$p.label", maxLines = 1) }
     }
 }
 

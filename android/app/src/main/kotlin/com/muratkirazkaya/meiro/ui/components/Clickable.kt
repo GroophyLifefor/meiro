@@ -6,6 +6,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -28,6 +31,21 @@ const val PLAY_PRESS = 0.96f
 /** Click target without a ripple and without a pressed state (the parts the mock gives no `:active` rule). */
 fun Modifier.clickableNoIndication(onClick: () -> Unit): Modifier = composed {
     clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+}
+
+/** A button: [clickableNoIndication] that a screen reader announces as one. */
+fun Modifier.clickableNoIndication(role: Role, onClick: () -> Unit): Modifier = composed {
+    clickable(remember { MutableInteractionSource() }, indication = null, role = role, onClick = onClick)
+}
+
+/** A switch or a check: [on] and the click that flips it ([Role.Switch]; one node for a screen reader, with the state in it). */
+fun Modifier.toggleableNoIndication(on: Boolean, enabled: Boolean = true, role: Role = Role.Switch, onToggle: () -> Unit): Modifier = composed {
+    toggleable(on, remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = role, onValueChange = { onToggle() })
+}
+
+/** One of a group, [selected] or not (a tab, a chip, a segment, a colour): its own state for a screen reader. */
+fun Modifier.selectableNoIndication(selected: Boolean, role: Role = Role.Tab, onClick: () -> Unit): Modifier = composed {
+    selectable(selected, remember { MutableInteractionSource() }, indication = null, role = role, onClick = onClick)
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -125,10 +126,10 @@ fun Snack(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(message, Modifier.weight(1f).padding(vertical = 14.dp), style = MeiroType.Body.toStyle(c.surface), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (extra != null) Box(Modifier.heightIn(min = 48.dp).clickableNoIndication(onExtra).padding(horizontal = 8.dp), Alignment.Center) {
+        if (extra != null) Box(Modifier.heightIn(min = 48.dp).clickableNoIndication(Role.Button, onExtra).padding(horizontal = 8.dp), Alignment.Center) {
             BasicText(extra, style = MeiroType.SnackAction.toStyle(c.primaryContainer))
         }
-        Box(Modifier.heightIn(min = 48.dp).clickableNoIndication(onAction).padding(horizontal = 16.dp), Alignment.Center) {
+        Box(Modifier.heightIn(min = 48.dp).clickableNoIndication(Role.Button, onAction).padding(horizontal = 16.dp), Alignment.Center) {
             BasicText(action, style = MeiroType.SnackAction.toStyle(c.primaryContainer))
         }
     }

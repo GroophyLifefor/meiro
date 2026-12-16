@@ -24,6 +24,9 @@ val InvOverflowKey = SemanticsPropertyKey<Boolean>("InvTextOverflow")
 /** Text that is meant to end in an ellipsis when it is too long (one line, `text-overflow: ellipsis` in the mock). */
 val InvSingleLineKey = SemanticsPropertyKey<Boolean>("InvTextSingleLine")
 
+/** The text is taller than the box it was given (the box is shorter than the lines it holds: they are cut off), whatever its ellipsis does to the width. */
+val InvOverflowHeightKey = SemanticsPropertyKey<Boolean>("InvTextOverflowHeight")
+
 /** A source logo drawn at 35% (the track does not play from it). */
 val InvDimKey = SemanticsPropertyKey<Boolean>("InvDim")
 var SemanticsPropertyReceiver.invDim by InvDimKey
@@ -33,6 +36,7 @@ var SemanticsPropertyReceiver.invRadius by InvRadiusKey
 var SemanticsPropertyReceiver.invTint by InvTintKey
 var SemanticsPropertyReceiver.invOverflow by InvOverflowKey
 var SemanticsPropertyReceiver.invSingleLine by InvSingleLineKey
+var SemanticsPropertyReceiver.invOverflowHeight by InvOverflowHeightKey
 
 /** Tag a node with its inventory key; place it after the size/padding modifiers so bounds match the box. */
 fun Modifier.inv(

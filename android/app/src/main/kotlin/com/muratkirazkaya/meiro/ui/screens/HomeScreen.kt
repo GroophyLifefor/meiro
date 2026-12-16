@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.a11y
+import androidx.compose.ui.semantics.Role
 import com.muratkirazkaya.meiro.ui.components.RowType
 import com.muratkirazkaya.meiro.ui.components.stableKeys
 import com.muratkirazkaya.meiro.ui.components.blocksTabSwipe
@@ -185,7 +187,7 @@ private fun MixCard(mix: MixUi, playing: Boolean, onOpen: () -> Unit, onPlay: ()
         }
         Box(
             Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp).size(48.dp)
-                .inv("mix.playBtn", bg = white, radiusDp = 24f).clip(CircleShape).background(white).clickableNoIndication(onPlay),
+                .inv("mix.playBtn", bg = white, radiusDp = 24f).clip(CircleShape).background(white).a11y(if (playing) "Duraklat" else "Çal", Role.Button).clickableNoIndication(onPlay),
             Alignment.Center,
         ) { MIcon(if (playing) MeiroIcons.Pause else MeiroIcons.Play, MixPlayIcon, "mix.play.icon", size = 26) }
     }

@@ -1,5 +1,6 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.hiddenFromReader
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -54,12 +55,14 @@ fun MeiroShell(
     miniProgress: androidx.compose.runtime.State<Float>? = null,
     /** The mini player's own touch handling beyond its tap (the swipe up that opens the full player). */
     miniModifier: Modifier = Modifier,
+    /** A sheet, a menu or the full player is over the shell: a screen reader does not read the page, the mini player and the bar under it. */
+    covered: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // The keyboard takes its room from the page (imePadding), and the mini player and the bar make way for it: with the
     // keyboard up the last result is not behind it. The tests and the system without an IME see no difference.
     val ime = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
-    Column(Modifier.fillMaxSize().background(Meiro.colors.surface).imePadding()) {
+    Column(Modifier.fillMaxSize().hiddenFromReader(covered).background(Meiro.colors.surface).imePadding()) {
         Spacer(Modifier.height(bars.top))
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         if (!ime) {

@@ -265,3 +265,14 @@ fun HeldRow(drag: Reorder, content: @Composable (index: Int, modifier: Modifier)
             .background(Meiro.colors.surfaceContainerHigh),
     )
 }
+
+/**
+ * What a screen reader offers on a row that can be moved or taken out (the drag and the swipe have no gesture for it): "Yukarı
+ * taşı", "Aşağı taşı" and "Kuyruktan çıkar" ([remove]'s words are [removeLabel]); an action is left out when its callback is null.
+ */
+fun rowMoveActions(up: (() -> Unit)?, down: (() -> Unit)?, remove: (() -> Unit)? = null, removeLabel: String = "Kuyruktan çıkar"): List<androidx.compose.ui.semantics.CustomAccessibilityAction> =
+    listOfNotNull(
+        up?.let { a -> androidx.compose.ui.semantics.CustomAccessibilityAction("Yukarı taşı") { a(); true } },
+        down?.let { a -> androidx.compose.ui.semantics.CustomAccessibilityAction("Aşağı taşı") { a(); true } },
+        remove?.let { a -> androidx.compose.ui.semantics.CustomAccessibilityAction(removeLabel) { a(); true } },
+    )
