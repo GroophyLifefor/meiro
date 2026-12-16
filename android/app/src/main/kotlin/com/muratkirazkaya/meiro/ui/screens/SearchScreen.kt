@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.muratkirazkaya.meiro.ui.components.AlbumTile
@@ -106,8 +107,14 @@ class SearchActions(
  * A list row opens its playlist page and its ⋮ the list menu (M6h); a track's ⋮ opens the track menu, the link buttons the link sheet.
  */
 @Composable
-fun SearchScreen(ui: SearchUi, playing: Boolean, actions: SearchActions, state: LazyListState = rememberLazyListState()) {
+fun SearchScreen(
+    ui: SearchUi, playing: Boolean, actions: SearchActions, state: LazyListState = rememberLazyListState(),
+    /** Counts up when the Ara tab is tapped while it is open: the field takes the focus and selects its text. */
+    focusSignal: Int = 0,
+) {
     val c = Meiro.colors
+    // A tap on Ara counted up before this screen was composed is not for it (coming back to the tab does not focus the field).
+    var handled by remember { androidx.compose.runtime.mutableIntStateOf(focusSignal) }
     val atEnd by remember(state) {
         derivedStateOf { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= state.layoutInfo.totalItemsCount - 2 } == true }
     }
@@ -118,7 +125,7 @@ fun SearchScreen(ui: SearchUi, playing: Boolean, actions: SearchActions, state: 
         LazyColumn(Modifier.fillMaxSize(), state) {
             // The search bar's own 8dp top margin collapses into the banner's 8dp bottom margin (the mock's CSS).
             if (offline) item(key = "banner") { com.muratkirazkaya.meiro.ui.components.OfflineBanner(bottom = 0.dp) }
-            item(key = "field") { SearchField(ui.query, actions.onQuery, actions.onSubmit, actions.onClear) }
+            item(key = "field") { SearchField(ui.query, actions.onQuery, actions.onSubmit, actions.onClear, focusSignal = if (focusSignal > handled) focusSignal else 0, onFocusHandled = { handled = focusSignal }) }
             if (!ui.results) {
                 if (ui.recent.isNotEmpty()) {
                     item(key = "recent.head") { SectionHead("Son aramalar", "recent.title", "Temizle", "recent.clearBtn", actions.onClearRecent) }

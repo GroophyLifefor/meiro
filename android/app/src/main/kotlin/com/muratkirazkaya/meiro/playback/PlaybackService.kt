@@ -72,6 +72,7 @@ class PlaybackService : MediaSessionService() {
                 notice = PlaybackHost::notice,
                 queueStore = store,
                 onSession = { queuePlayer?.refresh() },
+                resumePoints = ResumePoints.of(ResumePoints.file(this@PlaybackService)),
             )
             engine = e
             // The last run's queue shows in the mini player, paused (nothing is resolved until play).

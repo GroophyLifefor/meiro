@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.muratkirazkaya.meiro.ui.components.PullIndicator
+import com.muratkirazkaya.meiro.ui.components.PullRefreshState
+import com.muratkirazkaya.meiro.ui.components.SkeletonList
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -51,6 +57,13 @@ fun LibraryScreen(
     onYtmMore: (String) -> Unit = {},
     /** The audio runs: the list that is playing shows its equaliser. */
     playing: Boolean = false,
+    /** Each tab keeps its own scroll while the other is shown (and across a visit to another page). */
+    meiroState: LazyListState = rememberLazyListState(),
+    ytmState: LazyListState = rememberLazyListState(),
+    /** The YouTube Music tab's lists are being read: skeleton rows under the tabs. */
+    ytmLoading: Boolean = false,
+    /** Pull to refresh (the mock's `.ptr`). */
+    pull: PullRefreshState? = null,
 ) {
     val c = Meiro.colors
     val ytm = ytmTab && ytmSelected
@@ -59,7 +72,8 @@ fun LibraryScreen(
             TopBar("Kütüphane") { IconButton("topbar.sortBtn", "topbar.sort.icon", MeiroIcons.Sort, c.onSurfaceVariant) }
             LibraryTabs(ytmTab = ytmTab, ytmSelected = ytm, onTab = onTab)
             val offline = com.muratkirazkaya.meiro.ui.components.LocalOffline.current
-            LazyColumn(Modifier.fillMaxSize()) {
+            if (ytm && ytmLoading) { SkeletonList(6); return@Column }
+            LazyColumn(Modifier.fillMaxSize().then(if (pull != null) Modifier.nestedScroll(pull.connection) else Modifier), if (ytm) ytmState else meiroState) {
                 if (offline) item(key = "banner") { com.muratkirazkaya.meiro.ui.components.OfflineBanner() }
                 item(key = "top") { Spacer(Modifier.height(8.dp)) }
                 if (ytm) {
@@ -87,5 +101,6 @@ fun LibraryScreen(
             }
         }
         if (!ytm) NewListFab(onNew, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp))
+        if (pull != null) PullIndicator(pull, 64.dp)
     }
 }

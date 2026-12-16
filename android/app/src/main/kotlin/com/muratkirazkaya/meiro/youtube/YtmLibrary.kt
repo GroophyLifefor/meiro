@@ -99,7 +99,12 @@ object YtmLibraryParse {
      * `readPlaylistRest`: the tracks after a playlist's first page, following the playlist's own continuation and
      * stopping at the suggestions shelf (which never ends) or at a token seen before.
      */
-    suspend fun playlistRest(start: String, continueBrowse: suspend (String) -> BrowsePage): List<MusicItem> {
+    suspend fun playlistRest(
+        start: String,
+        /** Called with the tracks of each page as it is read (the list shows them before the rest is read). */
+        onPage: suspend (List<MusicItem>) -> Unit = {},
+        continueBrowse: suspend (String) -> BrowsePage,
+    ): List<MusicItem> {
         val tracks = ArrayList<MusicItem>()
         val seen = HashSet<String>()
         var token = start
@@ -112,12 +117,14 @@ object YtmLibraryParse {
                 if (isPlaylistContinuation(s.kind)) {
                     playlistPage = true
                     tracks += s.items
+                    if (s.items.isNotEmpty()) onPage(s.items)
                     if (s.continuationToken.isNotEmpty()) next = s.continuationToken
                 } else suggestions = true
             }
             if (suggestions) break
             if (playlistPage) { token = next.ifEmpty { page.continuation }; continue }
             tracks += page.items
+            if (page.items.isNotEmpty()) onPage(page.items)
             token = page.continuation
         }
         return tracks

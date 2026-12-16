@@ -43,52 +43,56 @@
    "key": "hero.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.kind:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.by:nth-child(3)",
+   "key": "hero.by"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.kind:nth-child(4)",
    "key": "hero.kind",
    "styleFrom": "hero.kind.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.kind:nth-child(3)>span.src:nth-child(1)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.kind:nth-child(4)>span.src:nth-child(1)>svg:nth-child(1)",
    "key": "hero.kind.logo"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(1)",
    "key": "hero.downloadBtn"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(1)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(1)>svg:nth-child(1)",
    "key": "hero.download.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(2)",
    "key": "hero.shuffleBtn"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(2)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(2)>svg:nth-child(1)",
    "key": "hero.shuffle.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.play:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.play:nth-child(3)",
    "key": "hero.playBtn"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.play:nth-child(3)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.play:nth-child(3)>svg:nth-child(1)",
    "key": "hero.play.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(4)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(4)",
    "key": "hero.copyBtn"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(4)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(4)>svg:nth-child(1)",
    "key": "hero.copy.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(5)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(5)",
    "key": "hero.shareBtn"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(5)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(5)>svg:nth-child(1)",
    "key": "hero.share.icon"
   },
   {
@@ -380,6 +384,11 @@
    "child": "nav.downloads.label",
    "parent": "nav.downloads",
    "axes": "x"
+  },
+  {
+   "child": "hero.by",
+   "parent": "root",
+   "axes": "x"
   }
  ],
  "rows": [
@@ -520,6 +529,10 @@
   ]
  ],
  "ellipsis": [],
- "toleranceNote": "Chrome (mock reference) lays text out with integer-rounded glyph advances, Skia with fractional ones: 12-14px text is 2-4% wider in the reference. Only boxes whose width is the text (wrap-content: the meta lines, the FAB, the sort button) depend on that, and what is aligned to their right edge moves with them; every other box is fill/fixed and held to 1px.",
- "tolerance": {}
+ "toleranceNote": "Chrome (mock reference) lays text out with integer-rounded glyph advances, Skia with fractional ones: 12-14px text is 2-4% wider in the reference. Only boxes whose width is the text (wrap-content: the meta lines, the FAB, the sort button) depend on that, and what is aligned to their right edge moves with them; every other box is fill/fixed and held to 1px. The album kind line is centred and wrap-content: its text is a few px wider in the reference, so its logo starts up to 1.5px further left.",
+ "tolerance": {
+  "hero.kind.logo": {
+   "x": 2.0
+  }
+ }
 }

@@ -14,6 +14,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.muratkirazkaya.meiro.ui.components.HeroSeed
+import com.muratkirazkaya.meiro.ui.components.heroTitleAlpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.muratkirazkaya.meiro.ui.components.AlbumTile
@@ -37,6 +40,10 @@ data class ArtistUi(
     val popular: List<SongRowData>,
     val albums: List<TileData>,
     val similar: List<TileData>,
+    /** The "Single ve EP'ler" shelf. */
+    val singles: List<TileData> = emptyList(),
+    /** "Popüler" has a "Tümü": the page names the list of all the artist's popular songs. */
+    val hasAllSongs: Boolean = false,
 )
 
 /**
@@ -59,11 +66,15 @@ fun ArtistScreen(
     errorTitle: String = "YouTube Music cevap vermedi",
     /** This page is the list the queue plays from, and it plays: the hero button shows pause. */
     heroPlaying: Boolean = false,
+    /** What the tile that opened the page showed: the hero is drawn from it, over skeleton rows, while the page is read. */
+    seed: HeroSeed? = null,
+    errorOffline: Boolean = false,
 ) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
     Column(Modifier.fillMaxSize()) {
-        TopBar("", onBack = actions.onBack, avatar = false)
+        TopBar(ui?.name.orEmpty(), onBack = actions.onBack, avatar = false, titleAlpha = remember(state, density) { state.heroTitleAlpha(density) })
         if (ui == null) {
-            if (error != null) EmptyState(errorTitle, error, "Tekrar dene", onButton = actions.onRetry, error = true)
+            DetailPending(seed, error, errorTitle, errorOffline, actions.onRetry)
             return@Column
         }
         LazyColumn(Modifier.fillMaxSize(), state) {
@@ -76,7 +87,7 @@ fun ArtistScreen(
                 }
             }
             if (ui.popular.isNotEmpty()) {
-                item { SectionHead("Popüler", "popular.title") }
+                item { SectionHead("Popüler", "popular.title", if (ui.hasAllSongs) "Tümü" else null, "popular.allBtn", actions.onAll) }
                 val popularKeys = stableKeys(ui.popular, "p/") { it.key }
                 itemsIndexed(ui.popular, key = { i, _ -> popularKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
                     SongRow("song${i + 1}", r, playing, { actions.onRow(i) }, modifier = Modifier.animateItem(), onMore = { actions.onMore(i) }, onLink = { actions.onLink(i) })
@@ -85,6 +96,10 @@ fun ArtistScreen(
             if (ui.albums.isNotEmpty()) {
                 item { SectionHead("Albümler", "albums.title") }
                 item { Shelf("album", ui.albums, actions.onAlbum) }
+            }
+            if (ui.singles.isNotEmpty()) {
+                item { SectionHead("Single ve EP'ler", "singles.title") }
+                item { Shelf("single", ui.singles, actions.onSingle) }
             }
             if (ui.similar.isNotEmpty()) {
                 item { SectionHead("Benzer sanatçılar", "similar.title") }

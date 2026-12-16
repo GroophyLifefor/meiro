@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import com.muratkirazkaya.meiro.ui.components.PullIndicator
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -92,12 +94,17 @@ private val Turkish = Locale.forLanguageTag("tr")
  * with "Geçmiş", and the YouTube Music "Yeni çıkanlar" shelf.
  */
 @Composable
-fun HomeScreen(ui: HomeUi, playing: Boolean, actions: HomeActions, state: LazyListState = rememberLazyListState()) {
+fun HomeScreen(
+    ui: HomeUi, playing: Boolean, actions: HomeActions, state: LazyListState = rememberLazyListState(),
+    /** Pull to refresh (the mock's `.ptr`): null in a render with no sync behind it. */
+    pull: com.muratkirazkaya.meiro.ui.components.PullRefreshState? = null,
+) {
     val c = Meiro.colors
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         TopBar("Meiro") { IconButton("topbar.statsBtn", "topbar.stats.icon", MeiroIcons.Stats, c.onSurfaceVariant, actions.onStats) }
         val offline = com.muratkirazkaya.meiro.ui.components.LocalOffline.current
-        LazyColumn(Modifier.fillMaxSize(), state) {
+        LazyColumn(Modifier.fillMaxSize().then(if (pull != null) Modifier.nestedScroll(pull.connection) else Modifier), state) {
             if (offline) item(key = "banner") { com.muratkirazkaya.meiro.ui.components.OfflineBanner() }
             item(key = "hello") {
                 Box(Modifier.fillMaxWidth().inv("hello")) {
@@ -140,6 +147,8 @@ fun HomeScreen(ui: HomeUi, playing: Boolean, actions: HomeActions, state: LazyLi
             }
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
         }
+    }
+    if (pull != null) PullIndicator(pull, 64.dp)
     }
 }
 

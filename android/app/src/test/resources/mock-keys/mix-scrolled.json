@@ -405,7 +405,8 @@
   "song3.cv",
   "song4.cv",
   "song5.cv",
-  "song6.cv"
+  "song6.cv",
+  "topbar.title"
  ],
  "centered": [
   {
@@ -757,5 +758,6 @@
    "w": 8.0,
    "x": 5.0
   }
- }
+ },
+ "stateNote": "Scrolled past the hero, the page title has come into the top bar (the mock shows it at that scroll; its inventory is read at the top, where it is invisible): topbar.title is an aux label here."
 }

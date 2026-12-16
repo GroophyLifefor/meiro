@@ -29,11 +29,15 @@ class AlbumData(val ui: AlbumUi, val tracks: List<MusicItem>, val cover: String,
         )
     }
 
-    private fun AlbumUi.artist() = kind.split(" · ").getOrNull(1).orEmpty()
+    private fun AlbumUi.artist() = artist
 }
 
 /** An artist page: what it shows, the popular tracks a tap plays, and the browse ids the shelves open. */
-class ArtistData(val ui: ArtistUi, val tracks: List<MusicItem>, val albumIds: List<String>, val artistIds: List<String>, val pageId: String = "") {
+class ArtistData(
+    val ui: ArtistUi, val tracks: List<MusicItem>, val albumIds: List<String>, val artistIds: List<String>, val pageId: String = "",
+    /** The single and EP tiles' browse ids, and the playlist that holds all of the artist's popular songs ("" when the page names none). */
+    val singleIds: List<String> = emptyList(), val allSongsId: String = "",
+) {
     /** The popular tracks; one whose byline links no artist is the page's own artist's. */
     val queue: List<QItem> get() = tracks.map { t -> t.toQItem().let { if (it.artistId.isEmpty()) it.copy(artistId = pageId) else it } }
 }
@@ -53,15 +57,14 @@ object BrowseMapping {
     private val kindWords = mapOf("Album" to "Albüm", "Single" to "Single", "EP" to "EP", "Audiobook" to "Sesli kitap")
 
     /**
-     * "Albüm · Daft Punk · 2013 · 13 parça" from the header's "Album • 2013" and its strapline "Daft Punk", and the
-     * number of tracks the page lists.
+     * "Albüm · 2013 · 13 parça" from the header's "Album • 2013" and the number of tracks the page lists. The album's
+     * artist (its strapline) has a line of its own under the title ([AlbumUi.artist]), where a tap opens it.
      */
     fun albumKind(page: BrowsePage, tracks: Int): String {
         val parts = page.subtitle.split(" • ").map { it.trim() }.filter { it.isNotEmpty() }
         val kind = parts.firstOrNull()?.let { kindWords[it] ?: it }
         val rest = if (kind != null) parts.drop(1) else parts
-        return (listOfNotNull(kind, page.strapline.trim().ifEmpty { null }) + rest + listOfNotNull(if (tracks > 0) "$tracks parça" else null))
-            .joinToString(" · ")
+        return (listOfNotNull(kind) + rest + listOfNotNull(if (tracks > 0) "$tracks parça" else null)).joinToString(" · ")
     }
 
     /**
@@ -82,6 +85,7 @@ object BrowseMapping {
         val ui = AlbumUi(
             title = page.title, cover = CoverSpec(art.ifEmpty { null }, hue(id), 80), kind = albumKind(page, tracks.size),
             rows = rows, nums = tracks.mapIndexed { i, t -> t.index.ifEmpty { "${i + 1}" } },
+            artist = byline, artistId = page.straplineId,
         )
         return AlbumData(ui, tracks, art, id)
     }
@@ -96,14 +100,17 @@ object BrowseMapping {
         val tracks = top.map { if (it.artists.isEmpty()) it.copy(artist = page.title, artists = page.title) else it }
         val albums = page.section("Albums")?.items.orEmpty().filter { it.target().first == TargetKind.Album }
         val similar = page.section("Fans might also like")?.items.orEmpty().filter { it.target().first == TargetKind.Artist }
+        val singles = page.section("Singles & EPs")?.items.orEmpty().filter { it.target().first == TargetKind.Album }
         val ui = ArtistUi(
             name = page.title,
             cover = CoverSpec(url(page.square.ifEmpty { page.thumbnail }), hue(id)),
             kind = ARTIST_KIND,
             popular = tracks.map { it.toSongRow(linkState, playingKey) },
             albums = albums.map { a -> TileData(a.browseId, a.title, SearchMapping.bylineText(a), CoverSpec(url(a.thumbnail), hue(a.browseId), 80), Provider.Ytm) },
+            singles = singles.map { a -> TileData(a.browseId, a.title, SearchMapping.bylineText(a), CoverSpec(url(a.thumbnail), hue(a.browseId), 80), Provider.Ytm) },
+            hasAllSongs = page.section("Top songs")?.moreId?.isNotEmpty() == true,
             similar = similar.map { a -> TileData(a.browseId, a.title, SIMILAR_META, CoverSpec(url(a.thumbnail), hue(a.browseId), 80), Provider.Ytm) },
         )
-        return ArtistData(ui, tracks, albums.map { it.browseId }, similar.map { it.browseId }, id)
+        return ArtistData(ui, tracks, albums.map { it.browseId }, similar.map { it.browseId }, id, singles.map { it.browseId }, page.section("Top songs")?.moreId.orEmpty())
     }
 }

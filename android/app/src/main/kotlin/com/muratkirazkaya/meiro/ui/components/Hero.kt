@@ -42,7 +42,11 @@ fun DetailHero(
     kind: String,
     logo: Provider?,
     round: Boolean = false,
-    actions: @Composable RowScope.() -> Unit,
+    /** An album's artist, a line of its own under the title ([onBy]: a tap opens the artist's page). */
+    by: String? = null,
+    onBy: () -> Unit = {},
+    /** Null while the page loads: only the place of the buttons is kept (the mock's `album-loading`). */
+    actions: (@Composable RowScope.() -> Unit)?,
 ) {
     val c = Meiro.colors
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -53,7 +57,12 @@ fun DetailHero(
             Modifier.size(220.dp).shadow(16.dp, shape, clip = false, ambientColor = Color.Black.copy(0.35f), spotColor = Color.Black.copy(0.35f)),
         )
         Spacer(Modifier.height(16.dp))
-        MText(title, MeiroType.HeroTitle, c.onSurface, "hero.title", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        // A long title shows three lines at most (`-webkit-line-clamp:3`).
+        MText(title, MeiroType.HeroTitle, c.onSurface, "hero.title", Modifier.fillMaxWidth(), maxLines = 3, textAlign = TextAlign.Center, ellipsis = true)
+        if (by != null) {
+            Spacer(Modifier.height(4.dp))
+            MText(by, MeiroType.HeroBy, c.primary, "hero.by", Modifier.fillMaxWidth().clickableNoIndication(onBy), maxLines = 1, textAlign = TextAlign.Center)
+        }
         Spacer(Modifier.height(6.dp))
         if (logo != null) {
             Row(Modifier.fillMaxWidth().inv("hero.kind"), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
@@ -63,11 +72,18 @@ fun DetailHero(
         } else {
             MText(kind, MeiroType.HeroKind, c.onSurfaceVariant, "hero.kind", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.padding(top = 8.dp, bottom = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically, content = actions)
-        Spacer(Modifier.height(6.dp))
+        if (actions == null) {
+            Spacer(Modifier.height(HERO_ACTIONS_PLACE))
+        } else {
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.padding(top = 8.dp, bottom = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically, content = actions)
+            Spacer(Modifier.height(6.dp))
+        }
     }
 }
+
+/** The room the buttons' row takes under the kind line while a page loads (the mock's 88px block). */
+val HERO_ACTIONS_PLACE = 88.dp
 
 /**
  * The mock's `.hero .actions .play`: 56dp square, 18dp radius, primary, a 28dp play glyph, 8dp side margins

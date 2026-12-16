@@ -1,6 +1,15 @@
 package com.muratkirazkaya.meiro.ui
 
 import com.muratkirazkaya.meiro.ui.components.markingNow
+import com.muratkirazkaya.meiro.ui.components.HeroSeed
+import com.muratkirazkaya.meiro.ui.components.HeroSeeds
+import com.muratkirazkaya.meiro.ui.components.LocalHeroSeeds
+import com.muratkirazkaya.meiro.ui.components.PullRefreshState
+import com.muratkirazkaya.meiro.ui.components.TabStates
+import com.muratkirazkaya.meiro.ui.components.rememberPullRefresh
+import com.muratkirazkaya.meiro.ui.components.rememberTabStates
+import com.muratkirazkaya.meiro.ui.screens.DetailErrors
+import androidx.compose.foundation.lazy.LazyListState
 import com.muratkirazkaya.meiro.ui.components.rememberDebounced
 import com.muratkirazkaya.meiro.ui.components.rememberBuilt
 import androidx.compose.foundation.background
@@ -237,8 +246,13 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     var histMenu by rememberSaveable { mutableStateOf(false) }
     var clearAsk by rememberSaveable { mutableStateOf(false) }
     var syncing by remember { mutableStateOf(false) }
-    var sheet by remember { mutableStateOf(false) }
-    var newName by remember { mutableStateOf("") }
+    var sheet by rememberSaveable { mutableStateOf(false) }
+    var newName by rememberSaveable { mutableStateOf("") }
+    // Each tab root keeps its scroll while another tab or a page is shown; the Library's two tabs have a state each.
+    val tabStates = rememberTabStates()
+    var libraryYtm by rememberSaveable { mutableStateOf(false) }
+    // What a tile or a row knows of the page it opens (cover, name, kind), so the page draws its hero before it is read.
+    val seeds = remember { HeroSeeds() }
     val snacks = remember { SnackState() }
     val snack: (String) -> Unit = { snacks.show(it) }
     val snackUndo: (String, SnackUndo?) -> Unit = { m, u -> snacks.show(m, u) }
@@ -257,7 +271,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     val lyricsPull = remember { SheetPull() }
     val playerGuard = remember { TabSwipeGuard() }
     // The track menu, the list menu and the sheets they open (M4h), over everything else.
-    val menus = remember { MenuState() }
+    val menus = MenuSaver.remember { id -> c.libraries.get(id) }
     // A song row swiped left (the mock's row swipe) runs the row's ⋮ with this set, and the track opener then does
     // what the menu's "Sıradaki olarak çal" does instead of opening the menu: the same track, the same snack.
     val rowPlayNext = remember { booleanArrayOf(false) }
@@ -286,7 +300,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         LocalAvatarInitial provides avatarInitial(email), LocalOpenPlayer provides openPlayer, LocalMenus provides openers,
         com.muratkirazkaya.meiro.ui.components.LocalOpenAccount provides { accountOpen = true },
         com.muratkirazkaya.meiro.ui.components.LocalDownloaded provides downloaded, com.muratkirazkaya.meiro.ui.components.LocalOffline provides !online,
-        LocalRowPlayNext provides swipePlayNext, LocalTabSwipeGuard provides tabGuard,
+        LocalRowPlayNext provides swipePlayNext, LocalTabSwipeGuard provides tabGuard, LocalHeroSeeds provides seeds,
     ) { Box(Modifier.fillMaxSize()) {
         // The mock's 'tab' action: a tab opens at its own first page, whatever was open (`st.stack = []`). The saved stack
         // of a tab is not brought back: it put a list opened from Kütüphane back over it, so the tab could not be left to
@@ -316,7 +330,13 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         }
         MeiroShell(
             selected = selected,
-            onSelect = { tab -> tabSwipeDir[0] = 0; openTab(tab) },
+            onSelect = { tab ->
+                tabSwipeDir[0] = 0
+                // A tap on the tab that is open (at its root) scrolls it to the top; on Ara it also focuses the field.
+                if (tab == selected && isTabRoute(route)) {
+                    android.util.Log.i(AppContainer.TAG, "tab ${tab.route}: tapped while open: ${tabStates.retap(tab, libraryYtm, scope)}")
+                } else openTab(tab)
+            },
             bars = bars,
             mini = playing?.toMini(),
             onPlayPause = { PlaybackHost.togglePlay(ctx) },
@@ -343,18 +363,21 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 popExitTransition = { swipeExit(tabSwipeDir[0], initialState.destination.route, targetState.destination.route) ?: popExit(initialState.destination.route, targetState.destination.route) },
             ) {
                 composable(Tab.Home.route) {
-                    HomeRoute(c, email, onOpen = openPlaylist, onMix = openMix, onSnack = { snack(it) }, onStats = openStats, onHistory = openHistory, onYtmList = openYtmList, onAlbum = openAlbum)
+                    HomeRoute(c, email, onOpen = openPlaylist, onMix = openMix, onSnack = { snack(it) }, onStats = openStats, onHistory = openHistory, onYtmList = openYtmList, onAlbum = openAlbum, state = tabStates.home)
                 }
-                composable(Tab.Search.route) { SearchRoute(c, openAlbum, openArtist, openYtmList) }
+                composable(Tab.Search.route) { SearchRoute(c, openAlbum, openArtist, openYtmList, tabStates.search, tabStates.searchFocus) }
                 composable(Tab.Library.route) {
-                    LibraryRoute(c, onOpen = openPlaylist, onMix = openMix, onNew = openSheet, onYtmList = openYtmList, onAlbum = openAlbum)
+                    LibraryRoute(
+                        c, onOpen = openPlaylist, onMix = openMix, onNew = openSheet, onYtmList = openYtmList, onAlbum = openAlbum,
+                        tabStates = tabStates, ytmSelected = libraryYtm, onYtmSelected = { libraryYtm = it },
+                    )
                 }
-                composable(Tab.Downloads.route) { DownloadsRoute(c, onSnack = { snack(it) }) }
+                composable(Tab.Downloads.route) { DownloadsRoute(c, onSnack = { snack(it) }, state = tabStates.downloads, onLibrary = { openTab(Tab.Library) }) }
                 composable(ALBUM_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Search.route })) { e ->
-                    AlbumRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSnack = { snack(it) })
+                    AlbumRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSnack = { snack(it) }, onArtist = openArtist)
                 }
                 composable(ARTIST_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Search.route })) { e ->
-                    ArtistRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, openAlbum, openArtist)
+                    ArtistRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, openAlbum, openArtist, openYtmList)
                 }
                 composable(MB_ARTIST_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Search.route })) { e ->
                     MbArtistRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, openMbArtist)
@@ -510,7 +533,7 @@ const val DOWNLOAD_STARTED = "İndirme başladı"
  * batch; "Sırala" goes round newest, title and size.
  */
 @Composable
-private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit) {
+private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit, state: LazyListState, onLibrary: () -> Unit) {
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
@@ -540,8 +563,9 @@ private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit) {
     val queue = remember(items) { items.map { it.toQItem() } }
     val from = QueueContext.downloads()
     com.muratkirazkaya.meiro.ui.screens.DownloadsScreen(
-        ui, playing = now?.playing == true,
+        ui, playing = now?.playing == true, state = state,
         actions = com.muratkirazkaya.meiro.ui.screens.DownloadsActions(
+            onLibrary = onLibrary,
             onStopAll = { c.downloader.cancelAll() },
             onStop = { c.downloader.cancel(it) },
             onSort = {
@@ -576,6 +600,47 @@ private fun playRow(ctx: android.content.Context, items: List<com.muratkirazkaya
 /** The hero's play button: on the page of the list that is playing it pauses or resumes it; anywhere else it plays the list from its start. */
 private fun heroPlay(ctx: android.content.Context, here: Boolean, start: () -> Unit) { if (here) PlaybackHost.togglePlay(ctx) else start() }
 
+/** The least time the circle turns after a pull, whatever the read took (the mock's `GEST.PTR_MS`). */
+private const val PULL_MIN_MS = 800L
+
+/** Pull to refresh for [where]: the circle's state, and what a let go does ([AppContainer.pullRefresh]). */
+@Composable
+private fun rememberAppRefresh(c: AppContainer, where: String): PullRefreshState {
+    var refreshing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    return rememberPullRefresh(refreshing) {
+        refreshing = true
+        scope.launch {
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            try { c.pullRefresh(where) } finally {
+                // A read that is over at once still shows the circle for a moment (the mock's GEST.PTR_MS).
+                delay((PULL_MIN_MS - (android.os.SystemClock.elapsedRealtime() - t0)).coerceAtLeast(0))
+                refreshing = false
+            }
+        }
+    }
+}
+
+/**
+ * The tracks of the list a context names, for the places that can give them at once: a Meiro list or the Daily mix from the
+ * store, an album, an artist or a YouTube Music list from the pages read before (null when the page is not there).
+ */
+private fun contextItems(c: AppContainer, q: QueueContext): List<com.muratkirazkaya.meiro.playback.QItem>? = when (q.kind) {
+    ContextKind.Playlist, ContextKind.Mix -> c.libraries.get(q.id)?.items?.map { it.toQItem() }
+    ContextKind.Album -> c.cachedBrowsePage(q.id)?.let { BrowseMapping.album(q.id, it).queue }
+    ContextKind.Artist -> c.cachedBrowsePage(q.id)?.let { BrowseMapping.artist(q.id, it).queue }
+    ContextKind.YtmList -> c.cachedYtmPlaylist(q.id)?.let { p -> YtmMapping.asList(q.id, p).items.map { it.toQItem() } }
+    else -> null
+}
+
+/** A row of "Kaldığın yerden": the track starts where it was left, within the list it was playing from when that is known. */
+private fun resumeFrom(ctx: android.content.Context, c: AppContainer, item: com.muratkirazkaya.meiro.playback.QItem, open: () -> Unit) {
+    val point = com.muratkirazkaya.meiro.playback.ResumePoints.of(com.muratkirazkaya.meiro.playback.ResumePoints.file(ctx)).get(ResumeMapping.key(item))
+    val plan = ResumeMapping.plan(item, point) { contextItems(c, it) }
+    android.util.Log.i(AppContainer.TAG, "resume: ${item.queueKey()} at ${plan.startAtMs} ms in ${plan.context.kind} ${plan.context.id.take(24)} (${plan.items.size} tracks, place ${plan.index}); saved place=${point?.positionMs ?: -1}")
+    if (!openIfPlaying(plan.items, plan.index, plan.context, open)) PlaybackHost.playQueue(ctx, plan.items, plan.index, plan.context, startAtMs = plan.startAtMs)
+}
+
 /** The account avatar's letter: the first letter of the greeting's name, "M" without an account. */
 internal fun avatarInitial(email: String): String =
     HomeMapping.firstName(email)?.take(1)?.uppercase(java.util.Locale.forLanguageTag("tr")) ?: "M"
@@ -588,11 +653,13 @@ internal fun avatarInitial(email: String): String =
 @Composable
 private fun HomeRoute(
     c: AppContainer, email: String, onOpen: (String) -> Unit, onMix: () -> Unit, onSnack: (String) -> Unit, onStats: () -> Unit, onHistory: () -> Unit,
-    onYtmList: (String) -> Unit = {}, onAlbum: (String) -> Unit = {},
+    onYtmList: (String) -> Unit = {}, onAlbum: (String) -> Unit = {}, state: LazyListState,
 ) {
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
+    val seeds = LocalHeroSeeds.current
+    val pull = rememberAppRefresh(c, "home")
     val version by c.libraries.version.collectAsState()
     val historyVersion by c.historyVersion.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
@@ -625,7 +692,7 @@ private fun HomeRoute(
         data.ui.copy(
             picks = picks.markingTilesPlaying(from), resume = resumeRows, releases = releases.map { YtmMapping.releaseTile(it) }, mixPlaying = mixHere && now?.playing == true,
         ),
-        playing = now?.playing == true,
+        playing = now?.playing == true, state = state, pull = pull,
         actions = HomeActions(
             onStats = onStats,
             onHistory = onHistory,
@@ -639,12 +706,16 @@ private fun HomeRoute(
             },
             onPick = { i ->
                 val key = picks.getOrNull(i)?.key
-                if (key != null && key.startsWith(YtmMapping.PLAYLIST_PREFIX)) onYtmList(key.removePrefix(YtmMapping.PLAYLIST_PREFIX))
+                if (key != null && key.startsWith(YtmMapping.PLAYLIST_PREFIX)) {
+                    val id = key.removePrefix(YtmMapping.PLAYLIST_PREFIX)
+                    picks.getOrNull(i)?.let { t -> seeds.put(id, HeroSeed(t.title, t.cover, t.meta)) }
+                    onYtmList(id)
+                }
                 else data.pickIds.getOrNull(if (liked != null && i > 0) i - 1 else i)?.let(onOpen)
             },
-            onRelease = { i -> releases.getOrNull(i)?.let { onAlbum(it.browseId) } },
-            // The desktop plays a history row on its own (`historyPlay`).
-            onResume = { i -> data.resume.getOrNull(i)?.let { playRow(ctx, listOf(it), 0, QueueContext.home(), openPlayer) } },
+            onRelease = { i -> releases.getOrNull(i)?.let { a -> seeds.put(a.browseId, HeroSeed.album(YtmMapping.releaseTile(a))); onAlbum(a.browseId) } },
+            // The desktop plays a history row on its own (`historyPlay`); the phone picks it up where it was left, in its list when that is known.
+            onResume = { i -> data.resume.getOrNull(i)?.let { resumeFrom(ctx, c, it, openPlayer) } },
             onResumeMore = { i -> data.resume.getOrNull(i)?.let { menus.track(MenuTarget(it)) } },
             onResumeLink = { i -> data.resume.getOrNull(i)?.let { menus.link(LinkTarget.song(it)) } },
         ),
@@ -655,7 +726,10 @@ private fun HomeRoute(
 private fun LibraryRoute(
     c: AppContainer, onOpen: (String) -> Unit, onMix: () -> Unit, onNew: () -> Unit,
     onYtmList: (String) -> Unit = {}, onAlbum: (String) -> Unit = {},
+    tabStates: TabStates, ytmSelected: Boolean, onYtmSelected: (Boolean) -> Unit,
 ) {
+    val seeds = LocalHeroSeeds.current
+    val pull = rememberAppRefresh(c, "library")
     val version by c.libraries.version.collectAsState()
     val (rows, mixId) = remember(version) {
         val libs = c.libraries.list()
@@ -668,12 +742,11 @@ private fun LibraryRoute(
     val now by PlaybackHost.core.collectAsState()
     // M6g: the "YouTube Music" tab, only while signed in to YouTube Music (`st.ytm`).
     val feed by c.ytmFeed.state.collectAsState()
-    var ytmSelected by rememberSaveable { mutableStateOf(false) }
     val signedIn = feed != null
-    LaunchedEffect(signedIn) { if (signedIn) c.ytmFeed.refresh() else ytmSelected = false }
+    LaunchedEffect(signedIn) { if (signedIn) c.ytmFeed.refresh() else onYtmSelected(false) }
     val lib = feed?.library
     val ytmRows = remember(lib) { YtmMapping.libraryRows(lib) }
-    val onTab = { ytm: Boolean -> ytmSelected = ytm; if (ytm) c.ytmFeed.refresh() }
+    val onTab = { ytm: Boolean -> onYtmSelected(ytm); if (ytm) c.ytmFeed.refresh() }
     if (!(signedIn && ytmSelected) && rows.isEmpty()) { LibraryEmptyScreen(onNew, ytmTab = signedIn, onTab = onTab); return }
     val from = now?.queue?.context
     val shownRows = remember(rows, from) { rows.markingPlaying(from) }
@@ -683,13 +756,17 @@ private fun LibraryRoute(
         onMore = { id -> c.libraries.get(id)?.let { menus.list(ListMenuTarget.own(it)) } },
         ytmSelected = ytmSelected, onTab = onTab, ytmRows = remember(ytmRows, from) { ytmRows.markingPlaying(from) },
         onYtmOpen = { key ->
+            val row = ytmRows.firstOrNull { it.id == key }
             when {
-                key.startsWith(YtmMapping.PLAYLIST_PREFIX) -> onYtmList(key.removePrefix(YtmMapping.PLAYLIST_PREFIX))
-                key.startsWith(YtmMapping.ALBUM_PREFIX) -> onAlbum(key.removePrefix(YtmMapping.ALBUM_PREFIX))
+                key.startsWith(YtmMapping.PLAYLIST_PREFIX) -> key.removePrefix(YtmMapping.PLAYLIST_PREFIX).let { id -> row?.let { seeds.put(id, HeroSeed.list(it)) }; onYtmList(id) }
+                key.startsWith(YtmMapping.ALBUM_PREFIX) -> key.removePrefix(YtmMapping.ALBUM_PREFIX).let { id -> row?.let { seeds.put(id, HeroSeed.album(it.name, it.cover, it.meta)) }; onAlbum(id) }
             }
         },
         onYtmMore = { key -> YtmMapping.entry(lib, key)?.let { e -> menus.list(ytmListMenu(c, e)) } },
         playing = now?.playing == true,
+        meiroState = tabStates.libraryMeiro, ytmState = tabStates.libraryYtm, pull = pull,
+        // The account's lists are not read yet: skeleton rows (a read that failed shows what it has, which is nothing).
+        ytmLoading = signedIn && feed?.loaded == false && lib == null,
     )
 }
 
@@ -732,13 +809,13 @@ private fun MixRoute(c: AppContainer, onBack: () -> Unit, onSnack: (String) -> U
     val playingKey = now?.item?.key
     val built = rememberBuilt(lib, linkVersion) { val t = ZonedDateTime.now(); MixMapping.page(lib, c.links, null, t.toLocalDate(), t.zone) }
     val ui = remember(built, playingKey) { built?.value?.let { u -> u.copy(rows = u.rows.markingNow(playingKey)) } }
+    val pendingKind = remember(lib) { val t = ZonedDateTime.now(); MixMapping.kind(lib, t.toLocalDate(), t.zone) }
     val page = QueueContext.mix(lib.id)
     val here = now?.queue?.context?.matches(page) == true
     fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, page, shuffled) }
-    // Nothing to draw until the page is built (a frame or two).
-    val shownUi = ui ?: return
+    // Until the page is built (a frame or two) the hero and skeleton rows are drawn.
     MixScreen(
-        shownUi, playing = now?.playing == true, heroPlaying = here && now?.playing == true,
+        ui, playing = now?.playing == true, heroPlaying = here && now?.playing == true, pendingKind = pendingKind,
         actions = DetailActions(
             onBack = onBack,
             onPlay = { heroPlay(ctx, here) { play(0, lib.items.map { it.toQItem() }) } },
@@ -753,7 +830,8 @@ private fun MixRoute(c: AppContainer, onBack: () -> Unit, onSnack: (String) -> U
 }
 
 @Composable
-private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (String) -> Unit, onYtmList: (String) -> Unit) {
+private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (String) -> Unit, onYtmList: (String) -> Unit, state: LazyListState, focusSignal: Int) {
+    val seeds = LocalHeroSeeds.current
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
@@ -767,7 +845,7 @@ private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (S
         SearchMapping.toUi(s, { src, id -> c.links.song(src, id)?.state }, playingKey, { c.linker.artistState(it) })
     }
     SearchScreen(
-        ui, playing = now?.playing == true,
+        ui, playing = now?.playing == true, state = state, focusSignal = focusSignal,
         actions = SearchActions(
             onQuery = ctl::setField,
             onSubmit = { ctl.submit() },
@@ -783,12 +861,12 @@ private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (S
             },
             onSongMore = { i -> with(SearchMapping) { SearchMapping.songs(ctl.state.value).getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem())) } } },
             onEnd = ctl::loadMore,
-            onArtist = { i -> ui.artists.getOrNull(i)?.let { onArtist(it.key) } },
-            onAlbum = { i -> ui.albums.getOrNull(i)?.let { onAlbum(it.key) } },
+            onArtist = { i -> ui.artists.getOrNull(i)?.let { a -> seeds.put(a.key.removePrefix(SearchMapping.MB_ARTIST_PREFIX), HeroSeed.artist(a.name, a.cover, BrowseMapping.ARTIST_KIND)); onArtist(a.key) } },
+            onAlbum = { i -> ui.albums.getOrNull(i)?.let { t -> seeds.put(t.key, HeroSeed.album(t)); onAlbum(t.key) } },
             onSongLink = { i -> with(SearchMapping) { SearchMapping.songs(ctl.state.value).getOrNull(i)?.let { menus.link(LinkTarget.song(it.toQItem())) } } },
             onArtistLink = { i -> ui.artists.getOrNull(i)?.let { menus.link(LinkTarget.artist(it.name)) } },
             onRetry = ctl::retryYtm,
-            onList = { i -> ui.lists.getOrNull(i)?.let { onYtmList(it.id) } },
+            onList = { i -> ui.lists.getOrNull(i)?.let { l -> seeds.put(l.id, HeroSeed.list(l)); onYtmList(l.id) } },
             onListMore = { i -> ui.lists.getOrNull(i)?.let { l -> menus.list(ytmListMenu(c, com.muratkirazkaya.meiro.youtube.YtmListEntry(l.id, l.name, l.cover.url.orEmpty()))) } },
         ),
     )
@@ -806,7 +884,7 @@ private fun PlaylistRoute(c: AppContainer, id: String, onBack: () -> Unit, onSna
     // The list is gone (deleted on another device, say): back to the lists.
     if (lib == null) { LaunchedEffect(Unit) { onBack() }; return }
     val playingKey = now?.item?.key
-    val tools = remember(id) { PlaylistToolsState() }
+    val tools = rememberSaveable(id, saver = PlaylistToolsState.Saver) { PlaylistToolsState() }
     BackHandler(enabled = tools.searching) { tools.searching = false; tools.query = "" }
     // The search filters when the typing pauses; the rows are searched, ordered and mapped off the main thread, for no track
     // playing, and the playing row is marked afterwards. The page plays what it shows, in the order it shows it ([PlaylistBuilt.queue]).
@@ -833,6 +911,7 @@ private fun PlaylistRoute(c: AppContainer, id: String, onBack: () -> Unit, onSna
         onDownload = { onSnack(downloadAll(c, lib.items.map { it.toQItem() }, lib.name, lib.cover)) },
         tools = tools.ui(share = false),
         toolActions = tools.actions(menus),
+        seed = lib.heroSeed(),
     )
 }
 
@@ -846,10 +925,23 @@ private class HomeBuilt(val data: HomeData, val empty: Boolean)
  * M6h: a playlist page's search and order, held while the page is open (the desktop opens every playlist page
  * unfiltered, with its search closed and in the list's own order). Back closes an open search first.
  */
-private class PlaylistToolsState {
+internal class PlaylistToolsState {
     var searching by mutableStateOf(false)
     var query by mutableStateOf("")
     var sort by mutableStateOf(PlSort())
+
+    companion object {
+        /** The page's search and order survive the activity being recreated (a theme change) and the process being killed. */
+        val Saver = androidx.compose.runtime.saveable.Saver<PlaylistToolsState, List<Any>>(
+            save = { listOf(it.searching, it.query, it.sort.field.name, it.sort.desc) },
+            restore = { v ->
+                PlaylistToolsState().also {
+                    it.searching = v[0] as Boolean; it.query = v[1] as String
+                    it.sort = PlSort(PlSortField.entries.firstOrNull { f -> f.name == v[2] } ?: PlSortField.Original, v[3] as Boolean)
+                }
+            },
+        )
+    }
 
     fun ui(share: Boolean) = com.muratkirazkaya.meiro.ui.screens.PlaylistTools(searching, query, sort.label, share)
 
@@ -871,22 +963,29 @@ private fun YtmListRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnac
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
+    val seed = LocalHeroSeeds.current[id]
     val now by PlaybackHost.core.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
     var retry by remember { mutableStateOf(0) }
-    val loaded by produceState<Pair<com.muratkirazkaya.meiro.data.Library?, String?>?>(null, id, retry) {
-        value = try {
-            YtmMapping.asList(id, c.ytmPlaylist(id)) to null
+    // The first page of tracks shows at once and the next pages are added to it as they are read (`more` while they are on their way).
+    val loaded by produceState<YtmListLoad?>(null, id, retry) {
+        value = null
+        try {
+            c.ytmPlaylistPages(id).collect { page -> value = YtmListLoad(YtmMapping.asList(id, page), null, more = true) }
+            value = value?.copy(more = false)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             android.util.Log.i(AppContainer.TAG, "ytm list: read failed (${e.javaClass.simpleName})")
-            null to (e.message ?: e.javaClass.simpleName)
+            val have = value
+            // A page of tracks that failed after the first ones came leaves those on the screen.
+            value = if (have?.lib != null && have.lib.items.isNotEmpty()) have.copy(more = false) else YtmListLoad(null, DetailErrors.of(e, com.muratkirazkaya.meiro.downloads.Online.state.value), false)
         }
     }
-    val lib = loaded?.first
+    RetryWhenBackOnline(loaded?.failure, "ytm list") { retry++ }
+    val lib = loaded?.lib
     val playingKey = now?.item?.key
-    val tools = remember(id) { PlaylistToolsState() }
+    val tools = rememberSaveable(id, saver = PlaylistToolsState.Saver) { PlaylistToolsState() }
     BackHandler(enabled = tools.searching) { tools.searching = false; tools.query = "" }
     val searched = rememberDebounced(tools.query)
     val built = rememberBuilt(lib, searched, tools.sort, linkVersion) {
@@ -913,7 +1012,10 @@ private fun YtmListRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnac
         },
         onLink = { i -> shown.getOrNull(i)?.let { menus.link(LinkTarget.song(it.toQItem())) } },
         onDownload = { lib?.let { l -> onSnack(downloadAll(c, l.items.map { it.toQItem() }, l.name, l.cover)) } },
-        error = loaded?.second,
+        error = loaded?.failure?.body,
+        errorTitle = loaded?.failure?.title ?: "YouTube Music cevap vermedi",
+        errorOffline = loaded?.failure?.offline == true,
+        seed = seed, loadingMore = loaded?.more == true,
         onRetry = { retry++ },
         tools = tools.ui(share = lib != null),
         // M6h: the desktop's "Copy link" (`BrowseURL` of the list's page), through Android's share sheet.
@@ -921,19 +1023,42 @@ private fun YtmListRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnac
     )
 }
 
-/** A browse page as it loads: null while it loads, then the page or the error's message. */
-private class Loaded(val page: BrowsePage? = null, val error: String? = null)
+/** A YouTube Music list as it is read: the tracks so far ([more]: more pages are on their way), or why it could not be read. */
+private data class YtmListLoad(val lib: com.muratkirazkaya.meiro.data.Library?, val failure: com.muratkirazkaya.meiro.ui.screens.DetailFailure?, val more: Boolean)
+
+/**
+ * A page that could not be read while the phone was offline reads itself again as the network comes back ([onRetry]); a
+ * failure with the network up waits for "Tekrar dene".
+ */
+@Composable
+private fun RetryWhenBackOnline(failure: com.muratkirazkaya.meiro.ui.screens.DetailFailure?, what: String, onRetry: () -> Unit) {
+    val online by com.muratkirazkaya.meiro.downloads.Online.state.collectAsState()
+    var waiting by remember { mutableStateOf(false) }
+    LaunchedEffect(failure, online) {
+        if (failure == null) { waiting = false; return@LaunchedEffect }
+        if (failure.offline || !online) waiting = true
+        if (waiting && online) {
+            waiting = false
+            android.util.Log.i(AppContainer.TAG, "$what: the network is back, reading the page again")
+            onRetry()
+        }
+    }
+}
+
+/** A browse page as it loads: null while it loads, then the page or why it could not be read. */
+private class Loaded(val page: BrowsePage? = null, val failure: com.muratkirazkaya.meiro.ui.screens.DetailFailure? = null)
 
 @Composable
 private fun rememberBrowsePage(c: AppContainer, id: String, retry: Int): Loaded? {
     val loaded by produceState<Loaded?>(null, id, retry) {
+        value = null
         value = try {
             Loaded(c.browsePage(id))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.i(AppContainer.TAG, "browse: $id failed: $e")
-            Loaded(error = e.message ?: e.javaClass.simpleName)
+            android.util.Log.i(AppContainer.TAG, "browse: $id failed: ${e.javaClass.simpleName}")
+            Loaded(failure = DetailErrors.of(e, com.muratkirazkaya.meiro.downloads.Online.state.value))
         }
     }
     return loaded
@@ -944,15 +1069,17 @@ private fun rememberBrowsePage(c: AppContainer, id: String, retry: Int): Loaded?
  * button makes a Meiro list of it with the mock's snack.
  */
 @Composable
-private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack: (String) -> Unit) {
+private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack: (String) -> Unit, onArtist: (String) -> Unit) {
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
+    val seed = LocalHeroSeeds.current[id]
     val scope = rememberCoroutineScope()
     val now by PlaybackHost.core.collectAsState()
     val version by c.libraries.version.collectAsState()
     var retry by remember { mutableStateOf(0) }
     val loaded = rememberBrowsePage(c, id, retry)
+    RetryWhenBackOnline(loaded?.failure, "album") { retry++ }
     val linkVersion by c.linker.version.collectAsState()
     val playingKey = now?.item?.key
     // Mapped off the main thread for no track playing; the playing row is marked afterwards.
@@ -979,6 +1106,7 @@ private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack:
                 }
             },
             onRetry = { retry++ },
+            onBy = { data?.ui?.artistId?.takeIf { it.isNotEmpty() }?.let(onArtist) },
             onMore = { i -> data?.let { d -> d.queue.getOrNull(i)?.let { menus.track(MenuTarget(it, albumArt = d.cover)) } } },
             onLink = { i -> data?.queue?.getOrNull(i)?.let { menus.link(LinkTarget.song(it)) } },
             onListMenu = {
@@ -989,20 +1117,23 @@ private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack:
             // M6h: the desktop's "Copy link" (`BrowseURL`), through Android's share sheet as the track menu's share.
             onShare = { data?.let { d -> share(ctx, d.ui.title, browseUrl(id)) } },
         ),
-        error = loaded?.error,
+        error = loaded?.failure?.body, errorTitle = loaded?.failure?.title ?: "YouTube Music cevap vermedi", errorOffline = loaded?.failure?.offline == true,
+        seed = seed,
     )
 }
 
 /** An artist page (`browse` `UC...`): its popular tracks play, its album tiles open the album, similar artists open theirs. */
 @Composable
-private fun ArtistRoute(c: AppContainer, id: String, onBack: () -> Unit, onAlbum: (String) -> Unit, onArtist: (String) -> Unit) {
+private fun ArtistRoute(c: AppContainer, id: String, onBack: () -> Unit, onAlbum: (String) -> Unit, onArtist: (String) -> Unit, onYtmList: (String) -> Unit) {
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
+    val seeds = LocalHeroSeeds.current
     val now by PlaybackHost.core.collectAsState()
     val version by c.libraries.version.collectAsState()
     var retry by remember { mutableStateOf(0) }
     val loaded = rememberBrowsePage(c, id, retry)
+    RetryWhenBackOnline(loaded?.failure, "artist") { retry++ }
     val linkVersion by c.linker.version.collectAsState()
     val playingKey = now?.item?.key
     val data = rememberBuilt(loaded, version, linkVersion) {
@@ -1019,14 +1150,18 @@ private fun ArtistRoute(c: AppContainer, id: String, onBack: () -> Unit, onAlbum
             onPlay = { data?.let { if (it.tracks.isNotEmpty()) heroPlay(ctx, here) { play(0, it.queue) } } },
             onShuffle = { data?.let { if (it.tracks.isNotEmpty()) play(0, it.queue, shuffled = true) } },
             onRow = { i -> data?.let { if (!openIfPlaying(it.queue, i, page, openPlayer)) play(i, it.queue) } },
-            onAlbum = { i -> data?.albumIds?.getOrNull(i)?.let(onAlbum) },
-            onArtist = { i -> data?.artistIds?.getOrNull(i)?.let(onArtist) },
+            onAlbum = { i -> data?.albumIds?.getOrNull(i)?.let { aid -> data.ui.albums.getOrNull(i)?.let { t -> seeds.put(aid, HeroSeed.album(t)) }; onAlbum(aid) } },
+            onSingle = { i -> data?.singleIds?.getOrNull(i)?.let { aid -> data.ui.singles.getOrNull(i)?.let { t -> seeds.put(aid, HeroSeed.album(t)) }; onAlbum(aid) } },
+            onArtist = { i -> data?.artistIds?.getOrNull(i)?.let { aid -> data.ui.similar.getOrNull(i)?.let { t -> seeds.put(aid, HeroSeed.artist(t.title, t.cover, BrowseMapping.ARTIST_KIND)) }; onArtist(aid) } },
+            // "Tümü" of "Popüler": the playlist of all the artist's popular songs, on the list page.
+            onAll = { data?.allSongsId?.takeIf { it.isNotEmpty() }?.let { lid -> seeds.put(lid.removePrefix("VL"), HeroSeed("${data.ui.name} · Popüler", data.ui.cover, "YouTube Music listesi")); onYtmList(lid.removePrefix("VL")) } },
             onRetry = { retry++ },
             onMore = { i -> data?.queue?.getOrNull(i)?.let { menus.track(MenuTarget(it)) } },
             onLink = { i -> data?.queue?.getOrNull(i)?.let { menus.link(LinkTarget.song(it)) } },
             onArtistLink = { data?.ui?.name?.takeIf { it.isNotBlank() }?.let { menus.link(LinkTarget.artist(it)) } },
         ),
-        error = loaded?.error,
+        error = loaded?.failure?.body, errorTitle = loaded?.failure?.title ?: "YouTube Music cevap vermedi", errorOffline = loaded?.failure?.offline == true,
+        seed = seeds[id],
     )
 }
 
@@ -1049,6 +1184,8 @@ private fun MbArtistRoute(c: AppContainer, mbid: String, onBack: () -> Unit, onA
     }
     val playingKey = now?.item?.key
     val p = page
+    val mbFailure = remember(p) { p?.error?.takeIf { it.isNotEmpty() }?.let { DetailErrors.of(null, com.muratkirazkaya.meiro.downloads.Online.state.value, "MusicBrainz") } }
+    RetryWhenBackOnline(mbFailure, "mb artist") { retry++ }
     val data = remember(p, playingKey, version, linkVersion) {
         p?.takeIf { !it.loading && it.error.isEmpty() }?.let { MbArtistMapping.page(it, c.mbArtistName(mbid), { src, key -> c.links.song(src, key)?.state }, playingKey) }
     }
@@ -1068,8 +1205,10 @@ private fun MbArtistRoute(c: AppContainer, mbid: String, onBack: () -> Unit, onA
             onLink = { i -> data?.let { d -> d.queue.getOrNull(d.queueIndex(i))?.let { menus.link(LinkTarget.song(it)) } } },
             onArtistLink = { data?.ui?.name?.takeIf { it.isNotBlank() }?.let { menus.link(LinkTarget.artist(it)) } },
         ),
-        error = p?.error?.takeIf { it.isNotEmpty() },
-        errorTitle = "MusicBrainz cevap vermedi",
+        error = mbFailure?.body,
+        errorTitle = mbFailure?.title ?: "MusicBrainz cevap vermedi",
+        errorOffline = mbFailure?.offline == true,
+        seed = LocalHeroSeeds.current[mbid],
     )
 }
 
@@ -1240,9 +1379,8 @@ private fun HistoryRoute(c: AppContainer, signedIn: Boolean, onBack: () -> Unit,
     val plays = remember(built) { built?.lines?.filterIsInstance<HistoryLine.Play>()?.map { it.item }.orEmpty() }
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val shownUi = ui ?: return
     com.muratkirazkaya.meiro.ui.screens.HistoryScreen(
-        shownUi, playing = now?.playing == true,
+        ui, playing = now?.playing == true,
         actions = com.muratkirazkaya.meiro.ui.screens.HistoryActions(
             onBack = onBack,
             onSearch = { searching = !searching; query = "" },
@@ -1268,7 +1406,12 @@ private fun StatsRoute(c: AppContainer, signedIn: Boolean, onBack: () -> Unit) {
     val now = remember(period) { ZonedDateTime.now() }
     val history = remember(historyVersion) { c.engine.history() }
     val local = remember(history, period) { StatsMapping.local(history, period, now) }
-    val summary by produceState(local, period, historyVersion) { value = c.stats(period, now).first }
+    // A new period shows its own local numbers at once, not the last period's server numbers until the server answers.
+    val shownPeriod = remember { arrayOfNulls<StatsPeriod>(1) }
+    val summary by produceState(local, period, historyVersion) {
+        if (shownPeriod[0] != period) { shownPeriod[0] = period; value = local }
+        value = c.stats(period, now).first
+    }
     val ui = remember(summary, history, period) {
         StatsMapping.ui(summary, StatsMapping.newArtists(history, period, now), period, now, signedIn, StatsMapping.coverIndex(history))
     }

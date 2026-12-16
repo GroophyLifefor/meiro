@@ -23,9 +23,10 @@ import com.muratkirazkaya.meiro.ui.inv.inv
  * second. The border lies inside the box, as CSS draws it.
  */
 @Composable
-fun Spinner(key: String?, sizeDp: Int, ringDp: Float, ring: Color, head: Color, modifier: Modifier = Modifier) {
+fun Spinner(key: String?, sizeDp: Int, ringDp: Float, ring: Color, head: Color, modifier: Modifier = Modifier, spinning: Boolean = true) {
     val t = rememberInfiniteTransition(label = "spin")
-    val angle by t.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "spin")
+    val turning by t.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "spin")
+    val angle = if (spinning) turning else 0f
     Canvas(modifier.size(sizeDp.dp).then(if (key != null) Modifier.inv(key, radiusDp = sizeDp / 2f) else Modifier).rotate(angle)) {
         val w = ringDp.dp.toPx()
         val inset = w / 2

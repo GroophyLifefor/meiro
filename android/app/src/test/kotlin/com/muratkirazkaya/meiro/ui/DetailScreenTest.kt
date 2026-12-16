@@ -34,12 +34,13 @@ import org.robolectric.annotation.GraphicsMode
 val MockAlbum = AlbumUi(
     title = "Random Access Memories",
     cover = CoverSpec(null, 36, 80),
-    kind = "Albüm · Daft Punk · 2013 · 13 parça",
+    kind = "Albüm · 2013 · 13 parça",
     rows = listOf(
         SongRowData("s2", "Instant Crush", "Daft Punk · 5:37", true, false, true, CoverSpec(null, 36)),
         SongRowData("s1", "Get Lucky", "Daft Punk · 4:08", true, true, true, CoverSpec(null, 36)),
     ),
     nums = listOf("5", "8"),
+    artist = "Daft Punk",
 )
 
 /** The mock's demo data for screen `artist` ("Daft Punk", matched to MusicBrainz in the mock). */
@@ -58,6 +59,11 @@ val MockArtist = ArtistUi(
         TileData("discovery", "Discovery", "2001", CoverSpec(null, 210, 80)),
         TileData("homework", "Homework", "1997", CoverSpec(null, 120, 80)),
     ),
+    singles = listOf(
+        TileData("get-lucky", "Get Lucky", "2013 · Single", CoverSpec(null, 20, 80)),
+        TileData("one-more-time", "One More Time", "2000 · Single", CoverSpec(null, 160, 80)),
+    ),
+    hasAllSongs = true,
     similar = listOf(
         TileData("justice", "Justice", "ListenBrainz", CoverSpec(null, 0, 80), Provider.Meiro),
         TileData("kavinsky", "Kavinsky", "ListenBrainz", CoverSpec(null, 300, 80), Provider.Meiro),
@@ -113,7 +119,7 @@ class ArtistScreenTest {
         MeiroShell(Tab.Downloads, {}, SystemBars(36.dp, 16.dp), SampleMini) { ArtistScreen(MockArtist, true, DetailActions()) }
     }
 
-    /** Play, shuffle, a popular track, an album tile and a similar artist reach their actions; "Bağı değiştir" is inert. */
+    /** Play, shuffle, a popular track, an album tile, a single, a similar artist and "Tümü" reach their actions; "Bağı değiştir" is inert. */
     @Test fun controlsCallTheirActions() {
         val calls = mutableListOf<String>()
         val state = LazyListState()
@@ -123,7 +129,7 @@ class ArtistScreenTest {
                     MockArtist, true,
                     DetailActions(
                         onPlay = { calls += "play" }, onShuffle = { calls += "shuffle" }, onRow = { calls += "row$it" },
-                        onAlbum = { calls += "album$it" }, onArtist = { calls += "artist$it" },
+                        onAlbum = { calls += "album$it" }, onArtist = { calls += "artist$it" }, onSingle = { calls += "single$it" }, onAll = { calls += "all" },
                     ),
                     state = state,
                 )
@@ -131,8 +137,10 @@ class ArtistScreenTest {
         }
         for (t in listOf("hero.playBtn", "hero.shuffleBtn", "hero.linkBtn", "song1.title")) rule.onNodeWithTag(t, useUnmergedTree = true).performClick()
         rule.runOnIdle { runBlocking { state.scrollBy(520f) } }
-        for (t in listOf("album2.title", "similar1.title")) rule.onNodeWithTag(t, useUnmergedTree = true).performClick()
-        assertEquals(listOf("play", "shuffle", "row0", "album1", "artist0"), calls)
+        for (t in listOf("album2.title", "single2.title")) rule.onNodeWithTag(t, useUnmergedTree = true).performClick()
+        rule.runOnIdle { runBlocking { state.scrollBy(300f) } }
+        for (t in listOf("similar1.title", "popular.allBtn")) { if (t == "popular.allBtn") rule.runOnIdle { runBlocking { state.scrollBy(-2000f) } }; rule.onNodeWithTag(t, useUnmergedTree = true).performClick() }
+        assertEquals(listOf("play", "shuffle", "row0", "album1", "single1", "artist0", "all"), calls)
     }
 }
 
@@ -148,12 +156,14 @@ class ArtistScrolledTest {
 
     @Test fun light() = check("light")
     @Test fun dark() = check("dark")
+    @Test fun lightEnd() = check("light", SCROLL_END, "-scrolled2")
+    @Test fun darkEnd() = check("dark", SCROLL_END, "-scrolled2")
 
-    private fun check(theme: String) {
+    private fun check(theme: String, scroll: Int = SCROLL, variant: String = "-scrolled") {
         val state = LazyListState()
         checkScreen(
-            rule, "artist", theme, keysName = "artist-scrolled", shiftY = SCROLL.toDouble(), variant = "-scrolled",
-            beforeCapture = { rule.runOnIdle { runBlocking { state.scrollBy(SCROLL.toFloat()) } } },
+            rule, "artist", theme, keysName = "artist-scrolled", shiftY = scroll.toDouble(), variant = variant,
+            beforeCapture = { rule.runOnIdle { runBlocking { state.scrollBy(scroll.toFloat()) } } },
         ) {
             MeiroShell(Tab.Downloads, {}, SystemBars(36.dp, 16.dp), SampleMini) { ArtistScreen(MockArtist, true, DetailActions(), state = state) }
         }
@@ -161,5 +171,6 @@ class ArtistScrolledTest {
 
     // 584 (520 before M6d): the mock's third popular row (64px) moved the shelves down; at 584 the scrolled and the
     // unscrolled comparison together cover 71 of the 73 elements (album3's title and meta lie right of the screen).
-    companion object { const val SCROLL = 584 }
+    // The "Single ve EP'ler" shelf moved "Benzer sanatçılar" down: a second scroll, to the end, covers it.
+    companion object { const val SCROLL = 584; const val SCROLL_END = 826 }
 }

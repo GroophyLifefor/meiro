@@ -18,6 +18,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.muratkirazkaya.meiro.ui.components.HeroSeed
+import com.muratkirazkaya.meiro.ui.components.heroTitleAlpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,15 +103,25 @@ fun PlaylistScreen(
     toolActions: PlaylistToolActions = PlaylistToolActions(),
     /** This page is the list the queue plays from, and it plays: the hero button shows pause. */
     heroPlaying: Boolean = false,
+    /** What the row that opened the page showed: the hero is drawn from it, over skeleton rows, while the list is read. */
+    seed: HeroSeed? = null,
+    errorTitle: String = "YouTube Music cevap vermedi",
+    errorOffline: Boolean = false,
+    /** The list's next pages of tracks are still being read: a turning circle after its last row (the mock's `.more-load`). */
+    loadingMore: Boolean = false,
 ) {
     val c = Meiro.colors
+    val density = androidx.compose.ui.platform.LocalDensity.current
     Column(Modifier.fillMaxSize()) {
-        TopBar("", onBack = onBack, avatar = false) {
-            IconButton("topbar.searchBtn", "topbar.search.icon", MeiroIcons.Search, c.onSurfaceVariant, toolActions.onSearch)
-            IconButton("topbar.moreBtn", "topbar.more.icon", MeiroIcons.More, c.onSurfaceVariant, onListMenu)
+        // The search bar is the list's first item while it is open; the hero then is the second.
+        TopBar(ui?.title.orEmpty(), onBack = onBack, avatar = false, titleAlpha = remember(state, density, tools.searching) { state.heroTitleAlpha(density, if (tools.searching) 1 else 0) }) {
+            if (ui != null) {
+                IconButton("topbar.searchBtn", "topbar.search.icon", MeiroIcons.Search, c.onSurfaceVariant, toolActions.onSearch)
+                IconButton("topbar.moreBtn", "topbar.more.icon", MeiroIcons.More, c.onSurfaceVariant, onListMenu)
+            }
         }
         if (ui == null) {
-            if (error != null) EmptyState("YouTube Music cevap vermedi", error, "Tekrar dene", onButton = onRetry, error = true)
+            DetailPending(seed, error, errorTitle, errorOffline, onRetry)
             return@Column
         }
         // The search bar opens above the hero: the list goes back to its top so it shows.
@@ -130,6 +143,11 @@ fun PlaylistScreen(
             val rowKeys = stableKeys(ui.rows) { it.key }
             itemsIndexed(ui.rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
                 SongRow("song${i + 1}", r, playing, { onRow(i) }, modifier = Modifier.animateItem(), onMore = { onMore(i) }, onLink = { onLink(i) })
+            }
+            if (loadingMore) item(key = "more.load") {
+                Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), Alignment.Center) {
+                    com.muratkirazkaya.meiro.ui.components.Spinner("more.spinner", 22, 3f, c.outlineVariant, c.primary)
+                }
             }
             if (ui.similar.isNotEmpty() && tools.query.isBlank()) {
                 item {

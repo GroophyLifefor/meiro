@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.muratkirazkaya.meiro.ui.components.Cover
+import com.muratkirazkaya.meiro.ui.components.EmptyState
 import com.muratkirazkaya.meiro.ui.components.CoverSpec
 import com.muratkirazkaya.meiro.ui.components.IconButton
 import com.muratkirazkaya.meiro.ui.components.MText
@@ -71,7 +72,13 @@ class DownloadsActions(
     val onRow: (Int) -> Unit = {},
     val onMore: (Int) -> Unit = {},
     val onLink: (Int) -> Unit = {},
+    /** The empty state's button: the Library tab, where a list's menu downloads it. */
+    val onLibrary: () -> Unit = {},
 )
+
+/** The empty state (the mock's `downloads-empty`): nothing is downloaded and nothing is on its way. */
+const val DOWNLOADS_EMPTY_TITLE = "Henüz indirilen yok"
+const val DOWNLOADS_EMPTY_BODY = "Bir şarkının ya da listenin ⋮ menüsünden İndir de; çevrimdışıyken de çalar."
 
 /** The note under the downloads (mock's text). */
 const val DOWNLOADS_NOTE = "İndirilenler önbellek temizliğinden etkilenmez. Çevrimdışıyken çalma önce buradan başlar."
@@ -104,6 +111,10 @@ fun DownloadsScreen(ui: DownloadsUi, playing: Boolean, actions: DownloadsActions
                 itemsIndexed(ui.rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
                     SongRow("song${i + 1}", r, playing, { actions.onRow(i) }, modifier = Modifier.animateItem(), onMore = { actions.onMore(i) }, onLink = { actions.onLink(i) })
                 }
+            }
+            if (ui.rows.isEmpty() && ui.pending.isEmpty()) {
+                item(key = "empty") { EmptyState(DOWNLOADS_EMPTY_TITLE, DOWNLOADS_EMPTY_BODY, "Kütüphaneye git", onButton = actions.onLibrary, error = true, icon = MeiroIcons.Download) }
+                return@LazyColumn
             }
             item(key = "note") {
                 MText(DOWNLOADS_NOTE, MeiroType.Note, c.onSurfaceVariant, "note", Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp))

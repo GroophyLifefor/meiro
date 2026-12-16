@@ -10,7 +10,7 @@
   "dark"
  ],
  "note": "bbox is relative to the phone screen (#box), CSS px, rounded to 0.5. offscreen=true: below/right of a scroll container viewport (natural position at scrollTop 0). color/backgroundColor/borderColor/fill carry per-theme values.",
- "elementCount": 62,
+ "elementCount": 63,
  "elements": [
   {
    "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
@@ -532,7 +532,60 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.kind:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.by:nth-child(3)",
+   "tag": "div",
+   "classes": [
+    "by"
+   ],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Daft Punk",
+   "icon": null,
+   "bbox": {
+    "x": 16,
+    "y": 378,
+    "w": 338,
+    "h": 20
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.kind:nth-child(4)",
    "tag": "div",
    "classes": [
     "kind"
@@ -540,11 +593,11 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Albüm · Daft Punk · 2013 · 13 parça",
+   "text": "Albüm · 2013 · 13 parça",
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 380,
+    "y": 404,
     "w": 338,
     "h": 20
    },
@@ -585,7 +638,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.kind:nth-child(3)>span.src:nth-child(1)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.kind:nth-child(4)>span.src:nth-child(1)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -594,8 +647,8 @@
    "text": null,
    "icon": "logo:ytm",
    "bbox": {
-    "x": 72.5,
-    "y": 383,
+    "x": 106.5,
+    "y": 407,
     "w": 14,
     "h": 14
    },
@@ -636,7 +689,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(1)",
    "tag": "button",
    "classes": [
     "ibtn"
@@ -648,7 +701,7 @@
    "icon": null,
    "bbox": {
     "x": 45,
-    "y": 426,
+    "y": 450,
     "w": 48,
     "h": 48
    },
@@ -689,7 +742,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(1)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(1)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -699,7 +752,7 @@
    "icon": "download",
    "bbox": {
     "x": 57,
-    "y": 438,
+    "y": 462,
     "w": 24,
     "h": 24
    },
@@ -740,7 +793,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(2)",
    "tag": "button",
    "classes": [
     "ibtn"
@@ -752,7 +805,7 @@
    "icon": null,
    "bbox": {
     "x": 97,
-    "y": 426,
+    "y": 450,
     "w": 48,
     "h": 48
    },
@@ -793,7 +846,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(2)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(2)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -803,7 +856,7 @@
    "icon": "shuffle",
    "bbox": {
     "x": 109,
-    "y": 438,
+    "y": 462,
     "w": 24,
     "h": 24
    },
@@ -844,7 +897,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.play:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.play:nth-child(3)",
    "tag": "button",
    "classes": [
     "play"
@@ -856,7 +909,7 @@
    "icon": null,
    "bbox": {
     "x": 157,
-    "y": 422,
+    "y": 446,
     "w": 56,
     "h": 56
    },
@@ -897,7 +950,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.play:nth-child(3)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.play:nth-child(3)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -907,7 +960,7 @@
    "icon": "play",
    "bbox": {
     "x": 171,
-    "y": 436,
+    "y": 460,
     "w": 28,
     "h": 28
    },
@@ -948,7 +1001,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(4)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(4)",
    "tag": "button",
    "classes": [
     "ibtn"
@@ -960,7 +1013,7 @@
    "icon": null,
    "bbox": {
     "x": 225,
-    "y": 426,
+    "y": 450,
     "w": 48,
     "h": 48
    },
@@ -1001,7 +1054,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(4)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(4)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -1011,7 +1064,7 @@
    "icon": "copy",
    "bbox": {
     "x": 237,
-    "y": 438,
+    "y": 462,
     "w": 24,
     "h": 24
    },
@@ -1052,7 +1105,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(5)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(5)",
    "tag": "button",
    "classes": [
     "ibtn"
@@ -1064,7 +1117,7 @@
    "icon": null,
    "bbox": {
     "x": 277,
-    "y": 426,
+    "y": 450,
     "w": 48,
     "h": 48
    },
@@ -1105,7 +1158,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(4)>button.ibtn:nth-child(5)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.hero.actions:nth-child(5)>button.ibtn:nth-child(5)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -1115,7 +1168,7 @@
    "icon": "share",
    "bbox": {
     "x": 289,
-    "y": 438,
+    "y": 462,
     "w": 24,
     "h": 24
    },
@@ -1168,7 +1221,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 514,
+    "y": 538,
     "w": 24,
     "h": 20
    },
@@ -1221,7 +1274,7 @@
    "icon": null,
    "bbox": {
     "x": 52,
-    "y": 500,
+    "y": 524,
     "w": 48,
     "h": 48
    },
@@ -1272,7 +1325,7 @@
    "icon": null,
    "bbox": {
     "x": 112,
-    "y": 504,
+    "y": 528,
     "w": 194,
     "h": 22
    },
@@ -1323,7 +1376,7 @@
    "icon": "logo:ytm",
    "bbox": {
     "x": 112,
-    "y": 528,
+    "y": 552,
     "w": 14,
     "h": 14
    },
@@ -1376,7 +1429,7 @@
    "icon": null,
    "bbox": {
     "x": 132,
-    "y": 526,
+    "y": 550,
     "w": 93,
     "h": 18
    },
@@ -1429,7 +1482,7 @@
    "icon": null,
    "bbox": {
     "x": 318,
-    "y": 500,
+    "y": 524,
     "w": 48,
     "h": 48
    },
@@ -1480,7 +1533,7 @@
    "icon": "more",
    "bbox": {
     "x": 330,
-    "y": 512,
+    "y": 536,
     "w": 24,
     "h": 24
    },
@@ -1533,7 +1586,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 578,
+    "y": 602,
     "w": 24,
     "h": 20
    },
@@ -1586,7 +1639,7 @@
    "icon": null,
    "bbox": {
     "x": 52,
-    "y": 564,
+    "y": 588,
     "w": 48,
     "h": 48
    },
@@ -1637,7 +1690,7 @@
    "icon": null,
    "bbox": {
     "x": 112,
-    "y": 568,
+    "y": 592,
     "w": 194,
     "h": 22
    },
@@ -1688,7 +1741,7 @@
    "icon": "logo:ytm",
    "bbox": {
     "x": 112,
-    "y": 592,
+    "y": 616,
     "w": 14,
     "h": 14
    },
@@ -1739,7 +1792,7 @@
    "icon": "logo:sc",
    "bbox": {
     "x": 128,
-    "y": 592,
+    "y": 616,
     "w": 14,
     "h": 14
    },
@@ -1792,7 +1845,7 @@
    "icon": null,
    "bbox": {
     "x": 148,
-    "y": 590,
+    "y": 614,
     "w": 96,
     "h": 18
    },
@@ -1845,7 +1898,7 @@
    "icon": null,
    "bbox": {
     "x": 318,
-    "y": 564,
+    "y": 588,
     "w": 48,
     "h": 48
    },
@@ -1896,7 +1949,7 @@
    "icon": "more",
    "bbox": {
     "x": 330,
-    "y": 576,
+    "y": 600,
     "w": 24,
     "h": 24
    },
@@ -1949,11 +2002,11 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 626,
+    "y": 650,
     "w": 338,
     "h": 34
    },
-   "offscreen": false,
+   "offscreen": true,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
@@ -2000,7 +2053,7 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 666,
+    "y": 690,
     "w": 370,
     "h": 24
    },

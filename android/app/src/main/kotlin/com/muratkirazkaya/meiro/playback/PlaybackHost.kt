@@ -77,8 +77,8 @@ object PlaybackHost {
         }
     }
 
-    fun playQueue(context: Context, items: List<QItem>, index: Int = 0, from: QueueContext = QueueContext.NONE, shuffled: Boolean = false) =
-        withEngine(context) { it.playQueue(items, index, from, shuffled) }
+    fun playQueue(context: Context, items: List<QItem>, index: Int = 0, from: QueueContext = QueueContext.NONE, shuffled: Boolean = false, startAtMs: Long = 0) =
+        withEngine(context) { it.playQueue(items, index, from, shuffled, startAtMs) }
 
     fun togglePlay(context: Context) = withEngine(context) { it.togglePlay() }
     fun next(context: Context) = withEngine(context) { it.next() }

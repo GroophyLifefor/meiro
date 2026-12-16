@@ -120,6 +120,8 @@ object MeiroType {
     val AvatarLarge = MeiroText(18f, 600, BodyLineHeightSp, Ls)
     val HeroTitle = MeiroText(24f, 600, 30f, Ls)
     val HeroKind = MeiroText(13f, 400, 20f, Ls)
+    /** An album's artist under its title (the mock's `.hero .by`). */
+    val HeroBy = MeiroText(14f, 500, 20f, Ls)
     val SectionTitle = MeiroText(20f, 500, 26f, Ls)
     val SheetTitle = MeiroText(20f, 500, 26f, Ls)
     val SnackAction = MeiroText(BodyFontSizeSp, 600, BodyLineHeightSp, Ls)

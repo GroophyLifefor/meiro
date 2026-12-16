@@ -193,7 +193,19 @@
   .hero{padding:8px 16px 4px; text-align:center}
   .hero .big{width:220px; height:220px; border-radius:20px; margin:0 auto 16px; box-shadow:0 10px 30px rgba(0,0,0,.35)}
   .hero .big.round{border-radius:50%}
-  .hero h2{margin:0; font-size:24px; line-height:30px; font-weight:600}
+  .hero h2{margin:0; font-size:24px; line-height:30px; font-weight:600; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+  /* A long title shows three lines at most. */
+  /* An album's artist: its own line under the title, a tap opens the artist's page. */
+  .hero .by{margin-top:4px; font-size:14px; line-height:20px; font-weight:500; color:var(--primary); cursor:pointer}
+  /* The page's title fades into the top bar once the hero's own title has scrolled under it (fadeTitle). */
+  .topbar h1.fade{opacity:0}
+  /* Pull to refresh: the circle comes down from under the top bar with the finger, turns while it reads. */
+  /* A list whose next pages are still being read: a turning circle after its last row. */
+  .more-load{display:flex; justify-content:center; padding:16px 0}
+  .ptr{position:absolute; left:50%; top:76px; width:40px; height:40px; margin-left:-20px; border-radius:50%; background:var(--surface-container-high); display:grid; place-items:center; opacity:0; pointer-events:none; z-index:4; transition:opacity .2s}
+  .ptr.on{opacity:1}
+  .ptr .spinner{animation:none}
+  .ptr.busy .spinner{animation:spin 1s linear infinite}
   .hero .kind{display:flex; justify-content:center; align-items:center; gap:6px; margin-top:6px; color:var(--on-surface-variant); font-size:13px}
   .hero .actions{display:flex; justify-content:center; align-items:center; gap:4px; margin:14px 0 6px}
   .hero .actions .play{width:56px; height:56px; border-radius:18px; border:0; background:var(--primary); color:var(--on-primary); display:grid; place-items:center; margin:0 8px; flex:none}
@@ -447,6 +459,7 @@
       <div id="miniWrap"></div>
       <nav class="navbar" id="navbar"></nav>
       <div id="fabWrap"></div>
+      <div class="ptr" id="ptr"><div class="spinner"></div></div>
     </div>
     <div class="np" id="np"></div>
     <div class="lock" id="lock"></div>
@@ -613,7 +626,7 @@ function topbar(title, opts){
   opts = opts || {};
   return '<div class="topbar' + (opts.back ? ' withback' : '') + '">' +
     (opts.back ? '<button class="ibtn" data-act="back" aria-label="Geri">' + I('back') + '</button>' : '') +
-    '<h1>' + title + '</h1>' + (opts.right || '') +
+    '<h1' + (opts.fade ? ' class="fade"' : '') + '>' + title + '</h1>' + (opts.right || '') +
     (opts.noAvatar ? '' : '<button class="ibtn" data-act="account" aria-label="Hesap"><span class="avatar">M</span></button>') + '</div>';
 }
 function offlineBanner(){
@@ -709,7 +722,7 @@ function plRows(ids){
 V.playlist = () => {
   // Share and "Sırayı düzenle" do nothing on a Meiro list: it has no public link, and the desktop has no way to move a
   // list's songs (both wait for Murat). On a YouTube Music list the app's share opens Android's share sheet with its link.
-  return topbar('', {back:true, noAvatar:true, right:'<button class="ibtn" data-act="psearch" aria-label="Listede ara">' + I('search') + '</button><button class="ibtn" data-act="listmenu">' + I('more') + '</button>'}) +
+  return topbar('Gece Sürüşü', {back:true, noAvatar:true, fade:true, right:'<button class="ibtn" data-act="psearch" aria-label="Listede ara">' + I('search') + '</button><button class="ibtn" data-act="listmenu">' + I('more') + '</button>'}) +
     (st.plSearch ? '<label class="searchbar">' + I('search') + '<input id="pq" placeholder="Listede ara" value="' + (st.plQ || '') + '"><button class="ibtn" data-act="psearch" aria-label="Kapat">' + I('close') + '</button></label>' : '') +
     '<div class="hero"><div class="big" style="' + cov(280, 80) + '"></div><h2>Gece Sürüşü</h2>' +
     '<div class="kind"><span class="src">' + LOGO.meiro + '</span>Meiro listesi · 28 parça · 1 sa 52 dk</div>' +
@@ -720,7 +733,7 @@ V.playlist = () => {
     (st.plQ ? '' : '<div class="h-sec"><h2>Benzer şarkılar</h2></div>' + songRow('s1') + songRow('s11')) + '<div style="height:24px"></div>';
 };
 V.mix = () => {
-  return topbar('', {back:true, noAvatar:true, right:'<button class="ibtn">' + I('more') + '</button>'}) +
+  return topbar('Daily mix', {back:true, noAvatar:true, fade:true, right:'<button class="ibtn">' + I('more') + '</button>'}) +
     '<div class="hero"><div class="big" style="background:linear-gradient(135deg,#5b3fb0,#a2365f)"></div><h2>Daily mix</h2>' +
     '<div class="kind"><span class="src">' + LOGO.meiro + '</span>Bugün için · 30 parça · her sabah yenilenir</div>' +
     '<div class="hero actions"><button class="ibtn">' + I('download') + '</button><button class="ibtn">' + I('shuffle') + '</button><button class="play" data-act="hero-play" data-k="daily" data-id="s10">' + I(st.pl === 'daily' && st.playing ? 'pause' : 'play') + '</button><button class="ibtn" data-act="go" data-to="settings">' + I('settings') + '</button><button class="ibtn">' + I('share') + '</button></div></div>' +
@@ -728,20 +741,21 @@ V.mix = () => {
     MIX.map(m => songRow(m[0], {why:m[1]})).join('') + '<div style="height:24px"></div>';
 };
 V.album = () => {
-  return topbar('', {back:true, noAvatar:true, right:'<button class="ibtn" data-act="listmenu">' + I('more') + '</button>'}) +
+  return topbar('Random Access Memories', {back:true, noAvatar:true, fade:true, right:'<button class="ibtn" data-act="listmenu">' + I('more') + '</button>'}) +
     '<div class="hero"><div class="big" style="' + cov(36, 80) + '"></div><h2>Random Access Memories</h2>' +
-    '<div class="kind"><span class="src">' + LOGO.ytm + '</span>Albüm · Daft Punk · 2013 · 13 parça</div>' +
+    '<div class="by" data-act="open-artist">Daft Punk</div><div class="kind"><span class="src">' + LOGO.ytm + '</span>Albüm · 2013 · 13 parça</div>' +
     '<div class="hero actions"><button class="ibtn">' + I('download') + '</button><button class="ibtn">' + I('shuffle') + '</button><button class="play" data-act="hero-play" data-k="album" data-id="s1">' + I(st.pl === 'album' && st.playing ? 'pause' : 'play') + '</button><button class="ibtn" data-act="dup" title="Meiro listesi olarak kopyala">' + I('copy') + '</button><button class="ibtn" data-act="share" aria-label="Paylaş">' + I('share') + '</button></div></div>' +
     songRow('s2', {num:5, sub:'Daft Punk · 5:37'}) + songRow('s1', {num:8, sub:'Daft Punk · 4:08'}) +
     '<div class="note">Albüm şarkılarında kapak yoksa albüm kapağı kullanılır. Kapaklar telefonda önbelleğe alınır.</div><div style="height:24px"></div>';
 };
 V.artist = () => {
-  return topbar('', {back:true, noAvatar:true}) +
+  return topbar('Daft Punk', {back:true, noAvatar:true, fade:true}) +
     '<div class="hero"><div class="big round" style="' + cov(36, 80) + '"></div><h2>Daft Punk</h2>' +
     '<div class="kind">MusicBrainz ile eşleşti · Fransa · 1993–2021</div>' +
     '<div class="hero actions"><button class="btn tonal">' + I('shuffle') + 'Karıştır</button><button class="play" data-act="hero-play" data-k="artist" data-id="s1">' + I(st.pl === 'artist' && st.playing ? 'pause' : 'play') + '</button><button class="btn outlined">' + I('link') + 'Bağı değiştir</button></div></div>' +
-    '<div class="h-sec"><h2>Popüler</h2></div>' + songRow('s1') + songRow('s2') + naRow('Around the World', 'Daft Punk · 7:09 · çalma bağlantısı yok', 160) +
+    '<div class="h-sec"><h2>Popüler</h2><button class="more" data-act="open-playlist">Tümü</button></div>' + songRow('s1') + songRow('s2') + naRow('Around the World', 'Daft Punk · 7:09 · çalma bağlantısı yok', 160) +
     '<div class="h-sec"><h2>Albümler</h2></div><div class="shelf">' + tile('Random Access Memories', '2013', 'ytm', 36, 'open-album') + tile('Discovery', '2001', 'ytm', 210, 'open-album') + tile('Homework', '1997', 'ytm', 120, 'open-album') + '</div>' +
+    '<div class="h-sec"><h2>Single ve EP\'ler</h2></div><div class="shelf">' + tile('Get Lucky', '2013 · Single', 'ytm', 20, 'open-album') + tile('One More Time', '2000 · Single', 'ytm', 160, 'open-album') + '</div>' +
     '<div class="h-sec"><h2>Benzer sanatçılar</h2></div><div class="shelf">' + tile('Justice', 'ListenBrainz', 'meiro', 0, 'open-artist') + tile('Kavinsky', 'ListenBrainz', 'meiro', 300, 'open-artist') + '</div><div style="height:24px"></div>';
 };
 const HIST = [
@@ -855,6 +869,24 @@ V.empty = () => topbar('Kütüphane') + '<div class="tabs"><button class="on">Me
 V.error = () => topbar('Ara') + '<label class="searchbar">' + I('search') + '<input value="hidra"><button class="ibtn" data-act="clear-search">' + I('close') + '</button></label>' +
   '<div class="empty">' + I('info') + '<b>YouTube Music cevap vermedi</b><p>SoundCloud sonuçları aşağıda. Biraz sonra tekrar denenecek.</p><button class="btn tonal">Tekrar dene</button></div>' + songRow('s7');
 
+// A detail page opened from a tile: the cover, the name and the kind the tile gave are drawn at once, the rows are skeletons until the page is read.
+const skelRows = n => '<div style="padding:8px 16px">' + Array.from({length: n}, () => '<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px"><div class="skel" style="width:48px;height:48px"></div><div style="flex:1"><div class="skel" style="height:14px;width:70%;margin-bottom:8px"></div><div class="skel" style="height:12px;width:45%"></div></div></div>').join('') + '</div>';
+V['album-loading'] = () => topbar('', {back:true, noAvatar:true}) +
+  '<div class="hero"><div class="big" style="' + cov(36, 80) + '"></div><h2>Random Access Memories</h2>' +
+  '<div class="by">Daft Punk</div><div class="kind"><span class="src">' + LOGO.ytm + '</span>Albüm</div><div style="height:88px"></div></div>' + skelRows(5);
+// No connection: the page says so, the banner is there, and it reads again by itself when the network is back.
+V['album-offline'] = () => topbar('', {back:true, noAvatar:true}) + offlineBanner() +
+  '<div class="empty">' + I('offline') + '<b>Bağlantı yok</b><p>İnternete bağlanınca sayfa kendiliğinden yeniden denenecek.</p><button class="btn tonal">Tekrar dene</button></div>';
+V['downloads-empty'] = () => topbar('İndirilenler') + offlineBanner() +
+  '<div class="meter"><b>710 MB</b> <span class="sub">kullanılıyor · telefonda 41 GB boş</span>' +
+  '<div class="bar"><i style="width:9%;background:#ff0033"></i><i style="width:5%;background:#ff5500"></i></div>' +
+  '<div class="legend"><span style="--c:var(--primary)">İndirilen 0 B · 0</span><span style="--c:#ff0033">YT önbellek 480 MB</span><span style="--c:#ff5500">SC önbellek 230 MB</span></div></div>' +
+  '<div class="empty">' + I('download') + '<b>Henüz indirilen yok</b><p>Bir şarkının ya da listenin ⋮ menüsünden İndir de; çevrimdışıyken de çalar.</p><button class="btn tonal" data-act="tab" data-t="library">Kütüphaneye git</button></div>';
+V['library-ytm-loading'] = () => topbar('Kütüphane', {right:'<button class="ibtn" data-act="sort">' + I('sort') + '</button>'}) +
+  '<div class="tabs"><button data-act="libtab" data-t="meiro">Meiro listeleri</button><button class="on">YouTube Music</button></div>' + skelRows(6);
+
+V['playlist-more'] = () => V.playlist().replace(/<div style="height:24px"><\/div>$/, '<div class="more-load"><span class="spinner"></span></div><div style="height:24px"></div>');
+
 const SCREENS = [
   ['Başlangıç', [
     ['signin','Giriş','Meiro hesabı, sunucu prod adresi. Hesapsız devam da var.'],
@@ -865,14 +897,19 @@ const SCREENS = [
     ['search-done','Arama sonuçları','Sanatçılar kayar (yapışkan değil). Her satırda kaynak logosu.'],
     ['library','Kütüphane','Meiro listeleri; YouTube Music sekmesi yalnız girişliyken.'],
     ['library-ytm','Kütüphane: YouTube Music','Girişliyken: beğenilenler, YouTube Music listeleri ve albümleri; ⋮ Meiro listesine kopyalar.'],
-    ['downloads','İndirilenler','Depolama, inen listeler, indirilen şarkılar.']]],
+    ['library-ytm-loading','Kütüphane: YouTube Music yükleniyor','Liste okunurken iskelet satırlar.'],
+    ['downloads','İndirilenler','Depolama, inen listeler, indirilen şarkılar.'],
+    ['downloads-empty','İndirilenler boş','Henüz indirilen yok; nasıl indirileceği yazar.']]],
   ['Sayfalar', [
     ['mix','Daily mix','Her şarkının altında neden önerildiği.'],
     ['playlist','Meiro listesi','Satırda kaynak, eşleşme rozeti, ⋮ menüsü; altta benzer şarkılar.'],
+    ['playlist-more','YouTube Music listesi: sayfalar geliyor','İlk sayfa hemen görünür; sonraki sayfalar eklenirken son satırın altında dönen halka.'],
     ['plsearch','Listede ara','Listenin araması açık, "ka" yazılı: adı ya da sanatçısı tutan şarkılar.'],
     ['plsort','Listeyi sırala','Ekleme sırası, ad, sanatçı, süre; seçiliye yeniden dokunmak ters çevirir.'],
-    ['album','Albüm','"Meiro listesi olarak kopyala" düğmesi.'],
-    ['artist','Sanatçı','MusicBrainz bilgisi, benzer sanatçılar.'],
+    ['album','Albüm','"Meiro listesi olarak kopyala" düğmesi. Sanatçı adına dokununca sanatçı açılır; kaydırınca ad üst çubuğa gelir.'],
+    ['album-loading','Albüm yükleniyor','Kapak, ad ve tür dokunulan karttan hemen çizilir; satırlar iskelet.'],
+    ['album-offline','Albüm: bağlantı yok','Türkçe hata, çevrimdışı bant; ağ gelince kendiliğinden yeniden dener.'],
+    ['artist','Sanatçı','MusicBrainz bilgisi, benzer sanatçılar. Popüler için Tümü; Single ve EP\'ler rafı.'],
     ['history','Dinleme geçmişi','Gün gün çalmalar; cihaz ve ne kadar dinlendiği. Geçilenler soluk.'],
     ['stats','Özet','Aylık ve yıllık; bütün cihazlardan.'],
     ['settings','Ayarlar','Hesaplar, görünüm, çalma, öneri, depolama, yt-dlp.']]],
@@ -916,7 +953,15 @@ function render(){
   $('netIcon').textContent = st.online ? '5G' : '✕';
   renderNP();
   document.querySelectorAll('.jump').forEach(b => b.classList.toggle('on', b.dataset.s === current));
+  fadeTitle();
 }
+// The top bar's title of a page with a hero comes in as the hero's own title scrolls under the bar: nothing before 210 px of
+// scroll, all of it at 274 px (the 64 px bar and the title's own place, 244 px down the page).
+function fadeTitle(){
+  const c = $('content'), h = c.querySelector('.topbar h1.fade');
+  if (h) h.style.opacity = Math.max(0, Math.min(1, (c.scrollTop - 210) / 64));
+}
+$('content').addEventListener('scroll', fadeTitle);
 // A track that cannot play keeps its place with the reason where the artist was (the desktop's player bar); the
 // reason is the desktop's play error in Turkish. With a track after it in the queue the player moves on instead and
 // a snack names the track it passed over (see 'play').
@@ -1122,8 +1167,12 @@ function qRemove(id){
      to go more than twice as far across as down.
    - Mini player and the full player's cover: a sideways drag follows the finger; past GEST.SKIP of the width or flicked,
      the next (left) or the previous (right) track plays and comes in from that side, else it slides back.
-   - Mini player: a drag up raises the full player under the finger; the same two thresholds open it, else it goes back down. */
-const GEST = {SLOP: 8, FLICK: 0.35 /* px per ms: 350 dp/s */, SHEET: .35, TAB: .25, ROW: .4, ROW_STOP: .6, SKIP: .3, LONG: 400, TAB_MS: 200, BACK: 'transform .28s cubic-bezier(.2,0,0,1)'};
+   - Mini player: a drag up raises the full player under the finger; the same two thresholds open it, else it goes back down.
+   - Pull to refresh: Ana sayfa and Kütüphane at the top of their list; a pull down brings a circle down from under the top bar
+     (the finger's move halved, the circle at most 72 px down); let go with the circle 56 px down (a 112 px pull) it keeps
+     turning while the page reads again (the lists are synced, YouTube Music's library and shelves are read; at least PTR_MS ms, so
+     a quick read still shows it), else it goes back up. A list scrolled down scrolls instead. */
+const GEST = {PTR: 56, PTR_MS: 800, SLOP: 8, FLICK: 0.35 /* px per ms: 350 dp/s */, SHEET: .35, TAB: .25, ROW: .4, ROW_STOP: .6, SKIP: .3, LONG: 400, TAB_MS: 200, BACK: 'transform .28s cubic-bezier(.2,0,0,1)'};
 let gst = null, gSwallow = false;
 // Let go: a flick faster than FLICK decides by its direction alone (toward the commit is positive), a slower move by how far it went.
 function gGo(dist, size, share, toward){ return Math.abs(toward) > GEST.FLICK ? toward > 0 : dist > share * size; }
@@ -1173,8 +1222,9 @@ document.addEventListener('pointerdown', e => {
   if (sk) g.skipEl = sk;
   if (!open && st.npOpen && $('np').contains(t) && !t.closest('.seek')) g.np = true;
   if (!open && !st.npOpen && t.closest('.mini')) g.mini = true;
+  g.ptr = !open && !st.npOpen && !st.stack.length && ['home','library'].includes(st.tab) && $('content').scrollTop <= 0 && $('content').contains(t) && !t.closest('.shelf, .chips, .seek') && !$('lock').classList.contains('open');
   g.tab = !open && !st.npOpen && !st.stack.length && !$('lock').classList.contains('open') && $('content').contains(t) && !t.closest('.shelf, .chips, .seek');
-  if (g.sheet || g.row || g.tab || g.np || g.mini || g.longRow || g.qdrag) { gst = g; if (g.longRow) g.timer = setTimeout(gLong, GEST.LONG); }
+  if (g.sheet || g.row || g.tab || g.np || g.mini || g.longRow || g.qdrag || g.ptr) { gst = g; if (g.longRow) g.timer = setTimeout(gLong, GEST.LONG); }
 }, true);
 document.addEventListener('pointermove', e => {
   const g = gst;
@@ -1196,6 +1246,7 @@ document.addEventListener('pointermove', e => {
     else if (!x && g.mini && dy < 0) g.kind = 'mini';
     else if (x && g.row && dx < 0) g.kind = 'row';
     else if (x && g.skipEl) g.kind = 'skip';
+    else if (!x && g.ptr && dy > 0) g.kind = 'ptr';
     else if (x2 && g.tab) g.kind = 'tab';
     else { gst = null; return; }
     gSwallow = true;
@@ -1210,6 +1261,7 @@ document.addEventListener('pointermove', e => {
       g.el = sh; g.h = sh.offsetHeight; sh.style.transition = $('scrim').style.transition = 'none';
     }
     if (g.kind === 'skip') { g.el = g.skipEl; g.el.style.transition = 'none'; }
+    if (g.kind === 'ptr') { g.el = $('ptr'); g.el.style.transition = 'none'; g.el.classList.remove('busy'); g.el.classList.add('on'); }
     if (g.kind === 'qdrag') {
       g.el = g.qdrag; g.body = g.el.closest('.sbody'); g.rows = [...g.body.querySelectorAll('.row[data-q]')];
       g.i0 = g.rows.indexOf(g.el); g.slot = g.i0; g.h = g.el.offsetHeight; g.scr0 = g.body.scrollTop;
@@ -1236,6 +1288,12 @@ document.addEventListener('pointermove', e => {
     g.act.classList.toggle('go', p >= 1);
   }
   if (g.kind === 'tab') g.off = dx;
+  if (g.kind === 'ptr') {
+    g.off = Math.max(0, dy) / 2;
+    const k = Math.min(72, g.off);
+    g.el.style.transform = 'translateY(' + (k - 48) + 'px) scale(' + (.6 + .4 * Math.min(1, k / GEST.PTR)) + ')';
+    g.el.firstChild.style.transform = 'rotate(' + k * 4 + 'deg)';
+  }
   if (g.kind === 'qdrag') { g.y = e.clientY; qPlace(g); }
 });
 // The held queue row follows the finger (also while the list scrolls under it); the rows between its place and the slot it
@@ -1303,6 +1361,15 @@ function gEnd(e){
     $('sheet').innerHTML = '<div class="handle"></div>' + SHEET.qsheet();
     $('sheet').querySelector('.sbody').scrollTop = top;
   }
+  if (g.kind === 'ptr') {
+    const go = !cancel && g.off >= GEST.PTR, el = g.el;
+    el.style.transition = 'transform .28s cubic-bezier(.2,0,0,1), opacity .2s';
+    void el.offsetHeight;
+    if (go) {
+      el.style.transform = 'translateY(24px)'; el.firstChild.style.transform = ''; el.classList.add('busy');
+      setTimeout(() => { el.classList.remove('on', 'busy'); el.style.transform = ''; }, GEST.PTR_MS);
+    } else { el.classList.remove('on'); el.style.transform = ''; el.firstChild.style.transform = ''; }
+  }
   if (g.kind === 'skip') {
     const dir = g.off < 0 ? 1 : -1, w = g.el.offsetWidth, was = g.skipEl.className.split(' ')[0] === 'mini' ? '.mini' : '.np .art';
     const go = !cancel && g.off !== 0 && gGo(Math.abs(g.off), w, GEST.SKIP, dir > 0 ? -v.x : v.x);
@@ -1337,7 +1404,12 @@ function goTo(key){
   st.signin.busy = false; st.signin.err = ''; st.pl = null;
   st.searchDone = false; st.stack = []; st.histFilter = 'Hepsi'; st.libTab = 'meiro'; st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false;
   if (key !== 'offline') st.online = $('tNet').classList.contains('on');
+  if (key === 'album-offline') st.online = false;
   if (tabs.includes(key)) { st.tab = key; }
+  else if (key === 'downloads-empty') { st.tab = 'downloads'; st.stack = ['downloads-empty']; }
+  else if (key === 'library-ytm-loading') { st.tab = 'library'; st.libTab = 'ytm'; st.stack = [key]; }
+  // Like `album`, which the review panel reaches with İndirilenler left selected.
+  else if (key === 'album-loading' || key === 'album-offline') { st.tab = 'downloads'; st.stack = [key]; }
   // The Library's YouTube Music tab (shown only with a YouTube Music sign-in).
   else if (key === 'library-ytm') { st.tab = 'library'; st.libTab = 'ytm'; }
   else if (key === 'search-done') { st.tab = 'search'; st.search = 'daft punk'; st.searchDone = true; }

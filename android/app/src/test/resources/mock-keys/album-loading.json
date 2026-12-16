@@ -1,0 +1,390 @@
+{
+ "screen": "album-loading",
+ "systemNote": "Status bar row (y 0..36) and the gesture pill are system UI on Android: not drawn by the app, excluded from element and pixel comparison.",
+ "elements": [
+  {
+   "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
+   "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span.sys:nth-child(2)>span#netIcon:nth-child(1)",
+   "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span.sys:nth-child(2)>i:nth-child(2)",
+   "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.topbar.withback:nth-child(1)",
+   "key": "topbar"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.topbar.withback:nth-child(1)>button.ibtn:nth-child(1)",
+   "key": "topbar.backBtn"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.topbar.withback:nth-child(1)>button.ibtn:nth-child(1)>svg:nth-child(1)",
+   "key": "topbar.back.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.big:nth-child(1)",
+   "key": "hero.cover"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>h2:nth-child(2)",
+   "key": "hero.title"
+  },
+  {
+   "key": "hero.by",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.by:nth-child(3)"
+  },
+  {
+   "key": "hero.kind",
+   "styleFrom": "hero.kind.label",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.kind:nth-child(4)"
+  },
+  {
+   "key": "hero.kind.logo",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div.kind:nth-child(4)>span.src:nth-child(1)>svg:nth-child(1)"
+  },
+  {
+   "spacer": true,
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hero:nth-child(2)>div:nth-child(5)"
+  },
+  {
+   "key": "skel.row1.cover",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(1)>div.skel:nth-child(1)"
+  },
+  {
+   "key": "skel.row1.line1",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(1)>div:nth-child(2)>div.skel:nth-child(1)"
+  },
+  {
+   "key": "skel.row1.line2",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(1)>div:nth-child(2)>div.skel:nth-child(2)"
+  },
+  {
+   "key": "skel.row2.cover",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(2)>div.skel:nth-child(1)"
+  },
+  {
+   "key": "skel.row2.line1",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(2)>div:nth-child(2)>div.skel:nth-child(1)"
+  },
+  {
+   "key": "skel.row2.line2",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(2)>div:nth-child(2)>div.skel:nth-child(2)"
+  },
+  {
+   "key": "skel.row3.cover",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(3)>div.skel:nth-child(1)"
+  },
+  {
+   "key": "skel.row3.line1",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(3)>div:nth-child(2)>div.skel:nth-child(1)"
+  },
+  {
+   "key": "skel.row3.line2",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(3)>div:nth-child(2)>div.skel:nth-child(2)"
+  },
+  {
+   "key": "skel.row4.cover",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(4)>div.skel:nth-child(1)"
+  },
+  {
+   "key": "skel.row4.line1",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(4)>div:nth-child(2)>div.skel:nth-child(1)"
+  },
+  {
+   "key": "skel.row4.line2",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(4)>div:nth-child(2)>div.skel:nth-child(2)"
+  },
+  {
+   "key": "skel.row5.cover",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(5)>div.skel:nth-child(1)"
+  },
+  {
+   "key": "skel.row5.line1",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(5)>div:nth-child(2)>div.skel:nth-child(1)"
+  },
+  {
+   "key": "skel.row5.line2",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(3)>div:nth-child(5)>div:nth-child(2)>div.skel:nth-child(2)"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)",
+   "key": "mini"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.cv:nth-child(1)",
+   "key": "mini.cover"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.t:nth-child(2)>b:nth-child(1)",
+   "key": "mini.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.t:nth-child(2)>span:nth-child(2)",
+   "key": "mini.artist",
+   "styleFrom": "mini.artist.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.t:nth-child(2)>span:nth-child(2)>span.src:nth-child(1)>span:nth-child(1)>svg:nth-child(1)",
+   "key": "mini.src.ytm"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.t:nth-child(2)>span:nth-child(2)>span.src:nth-child(1)>span.dim:nth-child(2)>svg:nth-child(1)",
+   "key": "mini.src.sc"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>button.ibtn:nth-child(3)",
+   "key": "mini.playBtn"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>button.ibtn:nth-child(3)>svg:nth-child(1)",
+   "key": "mini.play.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>button.ibtn:nth-child(4)",
+   "key": "mini.nextBtn"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>button.ibtn:nth-child(4)>svg:nth-child(1)",
+   "key": "mini.next.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.bar:nth-child(5)",
+   "key": "mini.bar"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.bar:nth-child(5)>i:nth-child(1)",
+   "key": "mini.bar.fill"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)",
+   "key": "nav"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(1)",
+   "key": "nav.home",
+   "styleFrom": "nav.home.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(1)>span.pill:nth-child(1)>svg:nth-child(1)",
+   "key": "nav.home.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(2)",
+   "key": "nav.search",
+   "styleFrom": "nav.search.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(2)>span.pill:nth-child(1)>svg:nth-child(1)",
+   "key": "nav.search.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(3)",
+   "key": "nav.library",
+   "styleFrom": "nav.library.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(3)>span.pill:nth-child(1)>svg:nth-child(1)",
+   "key": "nav.library.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav.on:nth-child(4)",
+   "key": "nav.downloads",
+   "styleFrom": "nav.downloads.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav.on:nth-child(4)>span.pill:nth-child(1)",
+   "key": "nav.downloads.pill"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav.on:nth-child(4)>span.pill:nth-child(1)>svg:nth-child(1)",
+   "key": "nav.downloads.icon"
+  },
+  {
+   "path": "#box>div.gesture:nth-child(7)",
+   "system": true
+  }
+ ],
+ "aux": [
+  "hero.kind.label",
+  "mini.artist.label",
+  "nav.downloads.label",
+  "nav.home.label",
+  "nav.library.label",
+  "nav.search.label"
+ ],
+ "centered": [
+  {
+   "child": "topbar.back.icon",
+   "parent": "topbar.backBtn",
+   "axes": "xy"
+  },
+  {
+   "child": "hero.cover",
+   "parent": "root",
+   "axes": "x"
+  },
+  {
+   "child": "hero.title",
+   "parent": "root",
+   "axes": "x"
+  },
+  {
+   "child": "hero.kind",
+   "parent": "root",
+   "axes": "x"
+  },
+  {
+   "child": "mini.play.icon",
+   "parent": "mini.playBtn",
+   "axes": "xy"
+  },
+  {
+   "child": "mini.next.icon",
+   "parent": "mini.nextBtn",
+   "axes": "xy"
+  },
+  {
+   "child": "nav.downloads.icon",
+   "parent": "nav.downloads.pill",
+   "axes": "xy"
+  },
+  {
+   "child": "nav.home.icon",
+   "parent": "nav.home",
+   "axes": "x"
+  },
+  {
+   "child": "nav.search.icon",
+   "parent": "nav.search",
+   "axes": "x"
+  },
+  {
+   "child": "nav.library.icon",
+   "parent": "nav.library",
+   "axes": "x"
+  },
+  {
+   "child": "nav.downloads.icon",
+   "parent": "nav.downloads",
+   "axes": "x"
+  },
+  {
+   "child": "nav.home.label",
+   "parent": "nav.home",
+   "axes": "x"
+  },
+  {
+   "child": "nav.search.label",
+   "parent": "nav.search",
+   "axes": "x"
+  },
+  {
+   "child": "nav.library.label",
+   "parent": "nav.library",
+   "axes": "x"
+  },
+  {
+   "child": "nav.downloads.label",
+   "parent": "nav.downloads",
+   "axes": "x"
+  },
+  {
+   "child": "hero.by",
+   "parent": "root",
+   "axes": "x"
+  },
+  {
+   "child": "hero.by",
+   "parent": "root",
+   "axes": "x"
+  }
+ ],
+ "rows": [
+  {
+   "name": "hero kind line",
+   "keys": [
+    "hero.kind.logo",
+    "hero.kind.label"
+   ],
+   "edges": [
+    "centerY"
+   ]
+  },
+  {
+   "name": "mini controls",
+   "keys": [
+    "mini.cover",
+    "mini.playBtn",
+    "mini.nextBtn"
+   ],
+   "edges": [
+    "centerY"
+   ]
+  },
+  {
+   "name": "mini source line",
+   "keys": [
+    "mini.src.ytm",
+    "mini.src.sc",
+    "mini.artist.label"
+   ],
+   "edges": [
+    "centerY"
+   ]
+  },
+  {
+   "name": "nav buttons",
+   "keys": [
+    "nav.home",
+    "nav.search",
+    "nav.library",
+    "nav.downloads"
+   ],
+   "edges": [
+    "top",
+    "bottom"
+   ]
+  },
+  {
+   "name": "nav icons",
+   "keys": [
+    "nav.home.icon",
+    "nav.search.icon",
+    "nav.library.icon",
+    "nav.downloads.icon"
+   ],
+   "edges": [
+    "top",
+    "centerY"
+   ]
+  },
+  {
+   "name": "nav labels",
+   "keys": [
+    "nav.home.label",
+    "nav.search.label",
+    "nav.library.label",
+    "nav.downloads.label"
+   ],
+   "edges": [
+    "top",
+    "bottom",
+    "centerY"
+   ]
+  }
+ ],
+ "noOverlap": [],
+ "ellipsis": [],
+ "toleranceNote": "Chrome (mock reference) lays text out with integer-rounded glyph advances, Skia with fractional ones: 12-14px text is 2-4% wider in the reference. Only boxes whose width is the text (wrap-content: the meta lines, the FAB, the sort button) depend on that, and what is aligned to their right edge moves with them; every other box is fill/fixed and held to 1px. The album kind line is centred and wrap-content: its text is a few px wider in the reference, so its logo starts up to 1.5px further left.",
+ "tolerance": {
+  "hero.kind.logo": {
+   "x": 2.0
+  }
+ },
+ "stateNote": "The page opened from a tile: the tile gave the cover, the name, the artist and the kind; the buttons wait (their place is an 88px block, a spacer) and the rows are skeletons (skel.rowN.*, the loading screen's)."
+}

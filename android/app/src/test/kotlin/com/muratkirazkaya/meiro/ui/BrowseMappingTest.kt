@@ -20,7 +20,9 @@ class BrowseMappingTest {
     @Test fun albumHeroAsTheMockWritesIt() {
         val d = BrowseMapping.album(albumId, page("ytm_browse_album_ram.json"))
         assertEquals("Random Access Memories", d.ui.title)
-        assertEquals("Albüm · Daft Punk · 2013 · 13 parça", d.ui.kind)
+        assertEquals("Albüm · 2013 · 13 parça", d.ui.kind)
+        assertEquals("Daft Punk", d.ui.artist)
+        assertEquals("UCRr1xG_2WIDs18a6cIiCxeA", d.ui.artistId)
         assertTrue(d.ui.cover.url!!.contains("=w544-h544"))
     }
 
@@ -78,7 +80,8 @@ class BrowseMappingTest {
 
     @Test fun albumKindWithoutStraplineOrYear() {
         assertEquals("Single · 2023 · 1 parça", BrowseMapping.albumKind(BrowsePage("x", "", subtitle = "Single • 2023"), 1))
-        assertEquals("EP · Hidra", BrowseMapping.albumKind(BrowsePage("x", "", subtitle = "EP", strapline = "Hidra"), 0))
+        // The artist has a line of its own under the title now: the kind line never names it.
+        assertEquals("EP", BrowseMapping.albumKind(BrowsePage("x", "", subtitle = "EP", strapline = "Hidra"), 0))
     }
 
     @Test fun artistPage() {
@@ -98,6 +101,11 @@ class BrowseMappingTest {
         assertEquals("Mr. Oizo", d.ui.similar[0].title)
         assertEquals(BrowseMapping.SIMILAR_META, d.ui.similar[0].meta)
         assertEquals("UCkjEqPY4fcDZFYER-rF8kmA", d.artistIds[0])
+        // M: "Singles & EPs" is its own shelf and "Popüler" has a "Tümü" (the playlist of all the artist's popular songs).
+        assertEquals(10, d.ui.singles.size)
+        assertEquals(d.ui.singles.size, d.singleIds.size)
+        assertTrue(d.ui.hasAllSongs)
+        assertTrue(d.allSongsId.startsWith("VLOLAK5u"))
         assertEquals(listOf("khnokW3Mw24", "Rgrt_8mXrK8", "wU26xVT_vBU", "Jb6gcoR266U", "JhulBGMA7G4"), d.queue.map { it.key })
     }
 

@@ -214,15 +214,30 @@ class YtmClient(
      * `readPlaylistRest`): a playlist page, "VL" added when [id] lacks it. With [all] false only the first page.
      */
     suspend fun playlist(id: String, all: Boolean = true): BrowsePage {
+        var last: BrowsePage? = null
+        playlistPages(id, all).collect { last = it }
+        return last!!
+    }
+
+    /**
+     * [playlist] as a flow: the first page of tracks at once, then the page again with each following page of the
+     * playlist's tracks appended; the last emission is the whole list (what [playlist] returns).
+     */
+    fun playlistPages(id: String, all: Boolean = true): kotlinx.coroutines.flow.Flow<BrowsePage> = kotlinx.coroutines.flow.flow {
         require(id.isNotBlank()) { "youtube: playlist ID is required" }
         val browseId = if (id.startsWith("VL")) id else "VL$id"
         val first = YtmBrowse.parse(execute("browse", JSONObject().put("browseId", browseId)))
+        emit(first)
         // The playlist's own shelf names the page after its tracks; the page's token (the suggestions) is the fallback.
         val shelf = first.sections.indexOfLast { YtmLibraryParse.isPlaylistShelf(it.kind) && it.continuationToken.isNotEmpty() }
         val token = if (shelf >= 0) first.sections[shelf].continuationToken else first.continuation
-        if (!all || token.isEmpty()) return first
-        val rest = YtmLibraryParse.playlistRest(token) { continueBrowse(it) }
-        if (rest.isEmpty()) return first
+        if (!all || token.isEmpty()) return@flow
+        val rest = ArrayList<MusicItem>()
+        YtmLibraryParse.playlistRest(token, onPage = { more -> rest += more; emit(withRest(first, shelf, rest)) }) { continueBrowse(it) }
+    }
+
+    /** [first] with the tracks of the later pages ([rest]) added to the playlist's own shelf (or to the page, when it has none). */
+    private fun withRest(first: BrowsePage, shelf: Int, rest: List<MusicItem>): BrowsePage {
         val at = if (shelf >= 0) shelf else first.sections.lastIndex
         return if (at >= 0) {
             val s = first.sections[at]

@@ -55,8 +55,16 @@ class HistoryActions(
  * is faded. The note at the end says what counts.
  */
 @Composable
-fun HistoryScreen(ui: HistoryUi, playing: Boolean, actions: HistoryActions = HistoryActions(), state: LazyListState = rememberLazyListState()) {
+fun HistoryScreen(ui: HistoryUi?, playing: Boolean, actions: HistoryActions = HistoryActions(), state: LazyListState = rememberLazyListState()) {
     val c = Meiro.colors
+    // The plays are mapped off the main thread: until they are, the top bar (back only) and skeleton rows.
+    if (ui == null) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar("Dinleme geçmişi", onBack = actions.onBack, avatar = false)
+            com.muratkirazkaya.meiro.ui.components.SkeletonList(6)
+        }
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         TopBar("Dinleme geçmişi", onBack = actions.onBack, avatar = false) {
             IconButton("topbar.searchBtn", "topbar.search.icon", MeiroIcons.Search, c.onSurfaceVariant, actions.onSearch)

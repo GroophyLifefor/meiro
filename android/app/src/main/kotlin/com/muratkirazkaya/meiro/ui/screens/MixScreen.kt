@@ -13,6 +13,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.muratkirazkaya.meiro.ui.components.HeroSeed
+import com.muratkirazkaya.meiro.ui.components.heroTitleAlpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.muratkirazkaya.meiro.ui.components.CoverSpec
@@ -48,17 +51,24 @@ val MixCover = CoverSpec(brush = MixBrush)
  */
 @Composable
 fun MixScreen(
-    ui: MixPageUi,
+    ui: MixPageUi?,
     playing: Boolean,
     actions: DetailActions,
     state: LazyListState = rememberLazyListState(),
     /** This page is the list the queue plays from, and it plays: the hero button shows pause. */
     heroPlaying: Boolean = false,
+    /** The kind line the page can say before its rows are mapped (the page is mapped off the main thread). */
+    pendingKind: String = "",
 ) {
     val c = Meiro.colors
+    val density = androidx.compose.ui.platform.LocalDensity.current
     Column(Modifier.fillMaxSize()) {
-        TopBar("", onBack = actions.onBack, avatar = false) {
-            IconButton("topbar.moreBtn", "topbar.more.icon", MeiroIcons.More, c.onSurfaceVariant)
+        TopBar(if (ui != null) "Daily mix" else "", onBack = actions.onBack, avatar = false, titleAlpha = remember(state, density) { state.heroTitleAlpha(density) }) {
+            if (ui != null) IconButton("topbar.moreBtn", "topbar.more.icon", MeiroIcons.More, c.onSurfaceVariant)
+        }
+        if (ui == null) {
+            DetailPending(HeroSeed("Daily mix", MixCover, pendingKind, logo = Provider.Meiro), null, "", false, {})
+            return@Column
         }
         LazyColumn(Modifier.fillMaxSize(), state) {
             item(key = "hero") {

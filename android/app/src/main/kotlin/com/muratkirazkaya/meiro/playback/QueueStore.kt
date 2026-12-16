@@ -77,7 +77,7 @@ object QueueJson {
         )
     }
 
-    private fun item(i: QItem) = JSONObject().apply {
+    fun item(i: QItem) = JSONObject().apply {
         put("source", i.source); put("key", i.key); put("title", i.title); put("artist", i.artist)
         put("duration", i.duration); put("thumbnail", i.thumbnail); put("kind", i.kind.name)
         put("sources", JSONArray(i.sources))
@@ -85,24 +85,26 @@ object QueueJson {
         put("why", i.why); put("album", i.album); put("albumId", i.albumId); put("artistId", i.artistId)
     }
 
+    /** One track as [item] wrote it; null when it names no key. */
+    fun decodeItem(o: JSONObject): QItem? {
+        val key = o.optString("key", "")
+        if (key.isEmpty()) return null
+        val refs = o.optJSONObject("refs")
+        return QItem(
+            source = o.optString("source", ""), key = key, title = o.optString("title", ""), artist = o.optString("artist", ""),
+            duration = o.optString("duration", ""), thumbnail = o.optString("thumbnail", ""),
+            kind = Kind.entries.firstOrNull { it.name == o.optString("kind") } ?: Kind.Track,
+            sources = strings(o.optJSONArray("sources")).toList(),
+            refs = refs?.keys()?.asSequence()?.associateWith { refs.optString(it, "") }.orEmpty(),
+            why = o.optString("why", ""), album = o.optString("album", ""),
+            albumId = o.optString("albumId", ""), artistId = o.optString("artistId", ""),
+        )
+    }
+
     private fun items(a: JSONArray?): List<QItem> {
         if (a == null) return emptyList()
         val out = ArrayList<QItem>(a.length())
-        for (n in 0 until a.length()) {
-            val o = a.optJSONObject(n) ?: continue
-            val key = o.optString("key", "")
-            if (key.isEmpty()) continue
-            val refs = o.optJSONObject("refs")
-            out += QItem(
-                source = o.optString("source", ""), key = key, title = o.optString("title", ""), artist = o.optString("artist", ""),
-                duration = o.optString("duration", ""), thumbnail = o.optString("thumbnail", ""),
-                kind = Kind.entries.firstOrNull { it.name == o.optString("kind") } ?: Kind.Track,
-                sources = strings(o.optJSONArray("sources")).toList(),
-                refs = refs?.keys()?.asSequence()?.associateWith { refs.optString(it, "") }.orEmpty(),
-                why = o.optString("why", ""), album = o.optString("album", ""),
-                albumId = o.optString("albumId", ""), artistId = o.optString("artistId", ""),
-            )
-        }
+        for (n in 0 until a.length()) a.optJSONObject(n)?.let { decodeItem(it) }?.let { out += it }
         return out
     }
 

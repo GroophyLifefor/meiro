@@ -69,6 +69,11 @@
    "key": "popular.title"
   },
   {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.h-sec:nth-child(3)>button.more:nth-child(2)",
+   "key": "popular.allBtn",
+   "styleFrom": "popular.allBtn.label"
+  },
+  {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(4)>div.cv:nth-child(1)",
    "key": "song1.cover"
   },
@@ -186,42 +191,78 @@
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.h-sec:nth-child(9)>h2:nth-child(1)",
-   "key": "similar.title"
+   "key": "singles.title"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(10)>div.tile:nth-child(1)>div.art:nth-child(1)>span.badge:nth-child(1)",
-   "key": "similar1.badge"
+   "key": "single1.badge"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(10)>div.tile:nth-child(1)>div.art:nth-child(1)>span.badge:nth-child(1)>svg:nth-child(1)",
-   "key": "similar1.logo"
+   "key": "single1.logo"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(10)>div.tile:nth-child(1)>b:nth-child(2)",
-   "key": "similar1.title"
+   "key": "single1.title"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(10)>div.tile:nth-child(1)>span:nth-child(3)",
-   "key": "similar1.meta"
+   "key": "single1.meta"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(10)>div.tile:nth-child(2)>div.art:nth-child(1)>span.badge:nth-child(1)",
-   "key": "similar2.badge"
+   "key": "single2.badge"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(10)>div.tile:nth-child(2)>div.art:nth-child(1)>span.badge:nth-child(1)>svg:nth-child(1)",
-   "key": "similar2.logo"
+   "key": "single2.logo"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(10)>div.tile:nth-child(2)>b:nth-child(2)",
-   "key": "similar2.title"
+   "key": "single2.title"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(10)>div.tile:nth-child(2)>span:nth-child(3)",
+   "key": "single2.meta"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.h-sec:nth-child(11)>h2:nth-child(1)",
+   "key": "similar.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(12)>div.tile:nth-child(1)>div.art:nth-child(1)>span.badge:nth-child(1)",
+   "key": "similar1.badge"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(12)>div.tile:nth-child(1)>div.art:nth-child(1)>span.badge:nth-child(1)>svg:nth-child(1)",
+   "key": "similar1.logo"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(12)>div.tile:nth-child(1)>b:nth-child(2)",
+   "key": "similar1.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(12)>div.tile:nth-child(1)>span:nth-child(3)",
+   "key": "similar1.meta"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(12)>div.tile:nth-child(2)>div.art:nth-child(1)>span.badge:nth-child(1)",
+   "key": "similar2.badge"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(12)>div.tile:nth-child(2)>div.art:nth-child(1)>span.badge:nth-child(1)>svg:nth-child(1)",
+   "key": "similar2.logo"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(12)>div.tile:nth-child(2)>b:nth-child(2)",
+   "key": "similar2.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.shelf:nth-child(12)>div.tile:nth-child(2)>span:nth-child(3)",
    "key": "similar2.meta"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(11)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(13)",
    "spacer": true
   },
   {
@@ -329,7 +370,8 @@
   "nav.downloads.label",
   "nav.home.label",
   "nav.library.label",
-  "nav.search.label"
+  "nav.search.label",
+  "popular.allBtn.label"
  ],
  "centered": [
   {
@@ -606,11 +648,19 @@
   },
   "similar.title": {
    "w": 2.0
+  },
+  "singles.title": {
+   "w": 2.0
+  },
+  "popular.allBtn": {
+   "x": 2.0,
+   "w": 2.0
   }
  },
  "hscroll": [
   "album",
-  "similar"
+  "similar",
+  "single"
  ],
  "stateNote": "M6d: the third popular row is a recording MusicBrainz names no YouTube or SoundCloud page for (`.row.na`, faded to 55%, no source logos, no link button, no menu)."
 }

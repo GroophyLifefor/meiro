@@ -136,6 +136,33 @@ class YtmLibraryTest {
         assertEquals(1, loop.size)
     }
 
+    /** W6: a list shows its first page at once and each next page is appended; the last emission is the whole list. */
+    @Test fun aListShowsItsFirstPageAtOnceAndAppendsTheRest() = runBlocking {
+        val fake = FakeLibraryYtm()
+        val sizes = ArrayList<Int>(); val askedByThen = ArrayList<Int>()
+        fake.client(auth).playlistPages("LM").collect { sizes += it.tracks().size; askedByThen += fake.requests.size }
+        // The first emission came after one request (the first page), the next ones after each continuation.
+        assertEquals(1, askedByThen.first())
+        assertTrue(sizes.size >= 2)
+        assertEquals(sizes.sorted(), sizes)
+        assertTrue(sizes.zipWithNext().all { (a, b) -> b > a })
+        assertEquals(fake.client(auth).playlist("LM").tracks().size, sizes.last())
+        // The same list read in one go is the last page of the flow.
+        assertEquals(sizes.last(), FakeLibraryYtm().client(auth).playlist("LM").tracks().size)
+    }
+
+    /** W6: the tracks of each page are handed over as the page is read, in order, and only the playlist's own pages. */
+    @Test fun playlistRestHandsOverEachPage() = runBlocking {
+        val pages = mapOf(
+            "A" to BrowsePage("", "", items = listOf(MusicItem(videoId = "a1", title = "a1"), MusicItem(videoId = "a2", title = "a2")), continuation = "B"),
+            "B" to BrowsePage("", "", items = listOf(MusicItem(videoId = "b1", title = "b1")), continuation = ""),
+        )
+        val got = ArrayList<List<String>>()
+        val all = YtmLibraryParse.playlistRest("A", onPage = { got += it.map { m -> m.videoId } }) { pages.getValue(it) }
+        assertEquals(listOf(listOf("a1", "a2"), listOf("b1")), got)
+        assertEquals(listOf("a1", "a2", "b1"), all.map { it.videoId })
+    }
+
     @Test fun drainGivesUpOnARunawayLibrary() = runBlocking {
         var n = 0
         try {

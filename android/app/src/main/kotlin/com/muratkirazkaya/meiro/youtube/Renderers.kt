@@ -86,7 +86,8 @@ fun episodeVideoIdFromBrowseId(id: String): String = if (id.startsWith("MPED") &
  */
 object Renderers {
     class Parts(val items: List<MusicItem>, val sections: List<Section>, val top: MusicItem?)
-    class Section(val title: String, val kind: String, val items: List<MusicItem>, val continuationToken: String)
+    /** [moreId]: the browse id behind the section's own "more" (a shelf of top songs names the playlist of all of them), "" when it has none. */
+    class Section(val title: String, val kind: String, val items: List<MusicItem>, val continuationToken: String, val moreId: String = "")
 
     private data class Identity(val videoId: String, val browseId: String, val playlistId: String, val title: String, val setVideoId: String)
 
@@ -121,7 +122,7 @@ object Renderers {
                     if (section == null && !search && isSectionRenderer(key) && v is JObj) {
                         val current = SectionItems()
                         walk(v, current, cardArtist)
-                        sections += Section(rendererTitle(v), key, current.items, continuationToken(v))
+                        sections += Section(rendererTitle(v), key, current.items, continuationToken(v), navigationId(v["bottomEndpoint"]))
                         continue
                     }
                     var nextCard = cardArtist
@@ -423,7 +424,7 @@ object Renderers {
         return Credits(artists, album, albumId, ids)
     }
 
-    private fun artistBrowseEndpoint(value: Any?): String {
+    internal fun artistBrowseEndpoint(value: Any?): String {
         when (value) {
             is List<*> -> for (c in value) artistBrowseEndpoint(c).takeIf { it.isNotEmpty() }?.let { return it }
             is JObj -> {

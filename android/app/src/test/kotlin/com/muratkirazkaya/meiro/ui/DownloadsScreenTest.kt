@@ -111,7 +111,8 @@ class DownloadsScreenTest {
         rule.onNodeWithTag("pending.title", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithTag("songs.title", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithTag("banner", useUnmergedTree = true).assertExists()
-        rule.onNodeWithTag("note", useUnmergedTree = true).assertExists()
+        // With nothing downloaded the note gives way to the empty state (W6).
+        rule.onNodeWithTag("empty.title", useUnmergedTree = true).assertExists()
     }
 
     /** A row of any screen shows the downloaded mark when the store holds the track it plays (the shell provides the set). */

@@ -40,6 +40,7 @@ import com.muratkirazkaya.meiro.youtube.YtmRelated
 import com.muratkirazkaya.meiro.recommend.DailyMixMaker
 import com.muratkirazkaya.meiro.recommend.RelatedCache
 import com.muratkirazkaya.meiro.recommend.RelatedSources
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.yausername.youtubedl_android.YoutubeDL
@@ -559,6 +560,12 @@ class AppContainer(private val context: Context) {
         return page
     }
 
+    /** An album or artist page read before and still in the cache, else null (nothing is asked). */
+    fun cachedBrowsePage(id: String): BrowsePage? = synchronized(pages) { pages[id] }
+
+    /** A signed-out YouTube Music list read before and still in the cache, else null; a signed-in list is in [ytmFeed]'s own cache. */
+    fun cachedYtmPlaylist(id: String): BrowsePage? = synchronized(pages) { pages["pl:${id.removePrefix("VL")}"] }
+
     private val recScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val recBusy = java.util.concurrent.atomic.AtomicBoolean(false)
     private val _mixBusy = MutableStateFlow(false)
@@ -609,11 +616,50 @@ class AppContainer(private val context: Context) {
      * [ytmLikes] that they are liked.
      */
     suspend fun ytmPlaylist(id: String): BrowsePage {
-        val page = if (ytmAccount.session.value != null) ytmFeed.playlist(id) else ytm.playlist(id)
-        if (id.removePrefix("VL") == com.muratkirazkaya.meiro.youtube.YtmLibraryParse.LIKED_ID) {
-            ytmLikes.learnLiked(page.tracks().map { it.videoId })
+        var last: BrowsePage? = null
+        ytmPlaylistPages(id).collect { last = it }
+        return last!!
+    }
+
+    /**
+     * [ytmPlaylist] as it is read: the list's first page of tracks at once, then the list again with each next page
+     * appended; the last one is the whole list. Signed out, a list read before comes from the same last-20 cache the album
+     * and artist pages use ([browsePage]); signed in, the account's own cache holds the last 8.
+     */
+    fun ytmPlaylistPages(id: String): kotlinx.coroutines.flow.Flow<BrowsePage> = kotlinx.coroutines.flow.flow {
+        val signedIn = ytmAccount.session.value != null
+        val cacheKey = "pl:${id.removePrefix("VL")}"
+        val cached = if (signedIn) null else synchronized(pages) { pages[cacheKey] }
+        var last: BrowsePage? = null
+        if (cached != null) { last = cached; emit(cached) }
+        else {
+            val t0 = System.nanoTime()
+            var n = 0
+            (if (signedIn) ytmFeed.playlistPages(id) else ytm.playlistPages(id)).collect {
+                last = it; n++
+                if (n == 1) Log.i(TAG, "ytm list: first page ${it.tracks().size} tracks in ${(System.nanoTime() - t0) / 1_000_000} ms")
+                else Log.i(TAG, "ytm list: appended, now ${it.tracks().size} tracks (${(System.nanoTime() - t0) / 1_000_000} ms)")
+                emit(it)
+            }
+            if (!signedIn) last?.let { whole -> synchronized(pages) { pages[cacheKey] = whole } }
         }
-        return page
+        val whole = last ?: return@flow
+        if (id.removePrefix("VL") == com.muratkirazkaya.meiro.youtube.YtmLibraryParse.LIKED_ID) {
+            ytmLikes.learnLiked(whole.tracks().map { it.videoId })
+        }
+    }
+
+    /**
+     * Pull to refresh on Home and Library: the lists are synced with the account (nothing signed out) and the YouTube Music
+     * library and shelves are read again (nothing without a YouTube Music session); returns when both are done.
+     */
+    suspend fun pullRefresh(where: String) = kotlinx.coroutines.coroutineScope {
+        val t0 = System.nanoTime()
+        Log.i(TAG, "pull to refresh ($where): start, meiro account=${session().signedIn} youtube music=${ytmAccount.session.value != null}")
+        val a = async { try { sync("pull to refresh") } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.i(TAG, "pull to refresh: sync failed (${e.javaClass.simpleName})") } }
+        val b = async { try { ytmFeed.refreshNow() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.i(TAG, "pull to refresh: youtube music failed (${e.javaClass.simpleName})") } }
+        a.await(); b.await()
+        Log.i(TAG, "pull to refresh ($where): done in ${(System.nanoTime() - t0) / 1_000_000} ms, lists=${libraries.list().size}")
     }
 
     /** `restoreAccount` at start, then `watchSession`: a check every minute while the process lives and a session is in use. */

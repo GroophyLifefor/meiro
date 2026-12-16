@@ -13,7 +13,11 @@ import kotlinx.coroutines.sync.withLock
  * What the signed-in YouTube Music account adds to the app (M6g): its [library] (null until the first read answers)
  * and the new releases shelf ([releases]).
  */
-data class YtmFeed(val library: YtmLibrary? = null, val releases: List<MusicItem> = emptyList())
+data class YtmFeed(
+    val library: YtmLibrary? = null, val releases: List<MusicItem> = emptyList(),
+    /** The first read of the account's lists is over (it gave the lists or it failed): until then the Library shows its skeleton. */
+    val loaded: Boolean = false,
+)
 
 /**
  * The signed-in account's library and new releases, read with the session's own client. Signed out, [state] is null
@@ -65,6 +69,14 @@ class YtmLibraryFeed(
         job = scope.launch { load(s) }
     }
 
+    /** A read the caller waits for (pull to refresh): the one on its way is dropped and a new one is made. Nothing signed out. */
+    suspend fun refreshNow() {
+        val s = session.value ?: return
+        job?.cancel()
+        loadingFor = s
+        load(s)
+    }
+
     /** One read for [s]; what it gets is dropped if the session changed meanwhile. */
     suspend fun load(s: YtmSession) = mu.withLock {
         val client = clientFor(s) ?: return@withLock
@@ -82,7 +94,7 @@ class YtmLibraryFeed(
             YtmLibraryParse.releases(client.newReleases()).take(MAX_RELEASES).also { log("ytm library: releases=${it.size}") }
         } catch (e: CancellationException) { throw e } catch (e: Exception) { log("ytm library: releases failed (${e.javaClass.simpleName})"); prev.releases }
         if (!same(session.value, s)) return@withLock
-        _state.value = YtmFeed(library, releases)
+        _state.value = YtmFeed(library, releases, loaded = true)
         loadedFor = s; loadedAt = now()
     }
 
@@ -91,13 +103,24 @@ class YtmLibraryFeed(
      * needs it) and kept for the last 8 lists while the session lasts.
      */
     suspend fun playlist(id: String): BrowsePage {
+        var last: BrowsePage? = null
+        playlistPages(id).collect { last = it }
+        return last!!
+    }
+
+    /**
+     * The same playlist as a flow: its first page at once, then the page again with each following page of tracks
+     * appended, the last one being the whole list. A list read before comes from the cache as its one page.
+     */
+    fun playlistPages(id: String): kotlinx.coroutines.flow.Flow<BrowsePage> = kotlinx.coroutines.flow.flow {
         val s = session.value ?: throw YtmException("youtube: not signed in to YouTube Music")
-        synchronized(playlists) { playlists[id] }?.let { return it }
+        synchronized(playlists) { playlists[id] }?.let { emit(it); return@flow }
         val client = clientFor(s) ?: throw YtmSessionGone()
-        val page = client.playlist(id)
-        if (same(session.value, s)) synchronized(playlists) { playlists[id] = page }
-        log("ytm library: playlist read tracks=${page.tracks().size}")
-        return page
+        var page: BrowsePage? = null
+        client.playlistPages(id).collect { page = it; emit(it) }
+        val whole = page ?: return@flow
+        if (same(session.value, s)) synchronized(playlists) { playlists[id] = whole }
+        log("ytm library: playlist read tracks=${whole.tracks().size}")
     }
 
     /** The same session: the same cookie acting as the same channel (a check gives a new object for the same one). */

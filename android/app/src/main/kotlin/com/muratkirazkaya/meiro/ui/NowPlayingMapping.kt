@@ -88,7 +88,8 @@ object NowPlayingMapping {
             cover = CoverSpec(item.thumbnail.takeIf { it.isNotBlank() }, hue(item.key)),
             link = when (state) { LinkState.MATCHED -> LinkBadge.None; LinkState.OTHER -> LinkBadge.Other; else -> LinkBadge.Unknown },
             now = now,
-            why = if (suggested) item.why else "",
+            // The reason is stored in English by the ranking; the one mapping of the Daily mix page turns it to the mock's Turkish.
+            why = if (suggested) MixMapping.whyText(item.why) else "",
         )
     }
 

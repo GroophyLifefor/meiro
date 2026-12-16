@@ -113,6 +113,8 @@ class PlaybackEngine(
     private val random: Random = Random.Default,
     /** The session's view of the track or of the next/previous commands changed: the service tells its controllers. */
     private val onSession: () -> Unit = {},
+    /** Where the tracks were left (Home's "Kaldığın yerden"); null: nowhere. */
+    private val resumePoints: ResumePoints? = null,
 ) {
     val queue = Queue(random)
     var repeat = RepeatMode.Off; private set
@@ -235,7 +237,7 @@ class PlaybackEngine(
      * starts at a random track of the list in its own order and turns shuffle mode on, so the list order is kept for
      * turning it off again.
      */
-    fun playQueue(items: List<QItem>, index: Int = 0, context: QueueContext = QueueContext.NONE, shuffled: Boolean = false) {
+    fun playQueue(items: List<QItem>, index: Int = 0, context: QueueContext = QueueContext.NONE, shuffled: Boolean = false, startAtMs: Long = 0) {
         if (items.isEmpty()) return
         if (shuffled) shuffle = true
         val i = if (shuffled) random.nextInt(items.size) else index.coerceIn(0, items.size - 1)
@@ -245,7 +247,8 @@ class PlaybackEngine(
         if (shuffle) queue.shuffleQueue()
         log("queue: ${items.size} tracks from \"${context.name}\" (${context.kind} ${context.id}), started at ${if (shuffled) "random place $i of the list" else "place $i"}, shuffle ${if (shuffle) "on" else "off"}")
         skipped = 0
-        startTrack(queue.at(queue.index))
+        if (startAtMs > 0 && !shuffled) log("resume: ${items[i].key} from ${startAtMs} ms")
+        startTrack(queue.at(queue.index), startAt = startAtMs.takeIf { it > 0 && !shuffled })
     }
 
     /**
@@ -404,7 +407,17 @@ class PlaybackEngine(
         publish()
     }
 
-    fun pause() { playIntent = false; player.pause(); publish() }
+    fun pause() { leaveCurrent(); playIntent = false; player.pause(); publish() }
+
+    /** Notes where the track playing is, for "Kaldığın yerden": at a pause, when it is left, and with the queue's own saves. */
+    private fun leaveCurrent(sync: Boolean = false) {
+        val rp = resumePoints ?: return
+        val c = current ?: return
+        if (loading && pending == null) return
+        val key = "${c.provider()}:${c.queueKey()}"
+        val pos = positionNow(); val total = totalMs; val ctx = queue.context
+        if (sync) rp.leave(key, pos, total, ctx) else scope.launch(io) { rp.leave(key, pos, total, ctx) }
+    }
 
     /** What the play button shows: playing, and not held back by a call or another app's sound (`playbackSuppressionReason`). */
     private fun shownPlaying() = playIntent && player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
@@ -463,6 +476,7 @@ class PlaybackEngine(
         if (released) return
         released = true
         recorder.finish(false)
+        leaveCurrent(sync = true)
         if (current != null) queueStore?.save(snapshot()) // the last word, written here: the scope is going away
         startJob?.cancel(); preloadJob?.cancel()
         runCatching { context.unregisterReceiver(noisy) }
@@ -490,6 +504,7 @@ class PlaybackEngine(
      * goes on (not filed, not begun again).
      */
     private fun startTrack(item: QItem, startAt: Long? = null, sameTrack: Boolean = false) {
+        if (!sameTrack && current != null && current?.queueKey() != item.queueKey()) leaveCurrent()
         if (!sameTrack) recorder.finish(false) // a skip, or a new track: the play before it is filed as not finished
         val gen = ++generation
         upNext.waiting = false
@@ -785,6 +800,7 @@ class PlaybackEngine(
         if (queueStore == null || released || current == null) return
         lastSaveAt = SystemClock.elapsedRealtime()
         saves.trySend(snapshot())
+        if (playIntent) leaveCurrent()
     }
 
     /**

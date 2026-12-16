@@ -13,6 +13,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.muratkirazkaya.meiro.ui.components.HeroSeed
+import com.muratkirazkaya.meiro.ui.components.heroTitleAlpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.muratkirazkaya.meiro.ui.components.CoverSpec
@@ -36,6 +39,9 @@ data class AlbumUi(
     val kind: String,
     val rows: List<SongRowData>,
     val nums: List<String>,
+    /** The album's artist, a line under the title ("" when the page names none) and the browse id a tap on it opens ("" when it links none). */
+    val artist: String = "",
+    val artistId: String = "",
 )
 
 /** The mock's note under an album's tracks. */
@@ -66,6 +72,11 @@ class DetailActions(
     val onSettings: () -> Unit = {},
     /** M6h, album: the hero's share button (Android's share sheet with the album's YouTube Music link). */
     val onShare: () -> Unit = {},
+    /** Album: the artist line under the title opens the artist's page. */
+    val onBy: () -> Unit = {},
+    /** Artist: "Tümü" of "Popüler" opens the list of all the artist's popular songs; a tile of "Single ve EP'ler" opens its album. */
+    val onAll: () -> Unit = {},
+    val onSingle: (Int) -> Unit = {},
 )
 
 /**
@@ -83,19 +94,24 @@ fun AlbumScreen(
     state: LazyListState = rememberLazyListState(),
     /** This page is the list the queue plays from, and it plays: the hero button shows pause. */
     heroPlaying: Boolean = false,
+    /** What the tile that opened the page showed: the hero is drawn from it, over skeleton rows, while the page is read. */
+    seed: HeroSeed? = null,
+    errorTitle: String = "YouTube Music cevap vermedi",
+    errorOffline: Boolean = false,
 ) {
     val c = Meiro.colors
+    val density = androidx.compose.ui.platform.LocalDensity.current
     Column(Modifier.fillMaxSize()) {
-        TopBar("", onBack = actions.onBack, avatar = false) {
-            IconButton("topbar.moreBtn", "topbar.more.icon", MeiroIcons.More, c.onSurfaceVariant, actions.onListMenu)
+        TopBar(ui?.title.orEmpty(), onBack = actions.onBack, avatar = false, titleAlpha = remember(state, density) { state.heroTitleAlpha(density) }) {
+            if (ui != null) IconButton("topbar.moreBtn", "topbar.more.icon", MeiroIcons.More, c.onSurfaceVariant, actions.onListMenu)
         }
         if (ui == null) {
-            if (error != null) EmptyState("YouTube Music cevap vermedi", error, "Tekrar dene", onButton = actions.onRetry, error = true)
+            DetailPending(seed, error, errorTitle, errorOffline, actions.onRetry)
             return@Column
         }
         LazyColumn(Modifier.fillMaxSize(), state) {
             item {
-                DetailHero(ui.cover, ui.title, ui.kind, Provider.Ytm) {
+                DetailHero(ui.cover, ui.title, ui.kind, Provider.Ytm, by = ui.artist.ifEmpty { null }, onBy = actions.onBy) {
                     IconButton("hero.downloadBtn", "hero.download.icon", MeiroIcons.Download, c.onSurfaceVariant, actions.onDownload)
                     IconButton("hero.shuffleBtn", "hero.shuffle.icon", MeiroIcons.Shuffle, c.onSurfaceVariant, actions.onShuffle)
                     HeroPlayButton(actions.onPlay, playing = heroPlaying)

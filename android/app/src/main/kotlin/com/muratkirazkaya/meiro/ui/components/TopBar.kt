@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +43,8 @@ fun TopBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     avatar: Boolean = true,
+    /** The title's opacity while a page scrolls ([heroTitleAlpha]); null: always shown. At 0 nothing is composed. */
+    titleAlpha: (() -> Float)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val c = Meiro.colors
@@ -49,7 +55,11 @@ fun TopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) IconButton("topbar.backBtn", "topbar.back.icon", MeiroIcons.Back, c.onSurfaceVariant, onBack)
-        if (title.isNotEmpty()) MText(title, MeiroType.TopBarTitle, c.onSurface, "topbar.title", Modifier.weight(1f), maxLines = 1)
+        val shown = if (title.isEmpty()) false else if (titleAlpha == null) true else remember(titleAlpha) { derivedStateOf { titleAlpha() > 0.01f } }.value
+        if (shown) MText(
+            title, MeiroType.TopBarTitle, c.onSurface, "topbar.title",
+            Modifier.weight(1f).then(if (titleAlpha != null) Modifier.graphicsLayer { alpha = titleAlpha() } else Modifier), maxLines = 1,
+        )
         else Spacer(Modifier.weight(1f))
         actions()
         if (avatar) {
@@ -64,5 +74,21 @@ fun TopBar(
                 }
             }
         }
+    }
+}
+
+/** The scroll (dp) at which a page's title starts to come into the top bar, and where it is all there (the mock's `fadeTitle`). */
+const val TITLE_FADE_START_DP = 210f
+const val TITLE_FADE_END_DP = 274f
+
+/**
+ * How much of the page's title shows in the top bar: nothing while the hero's own title is in view, all of it once that has
+ * scrolled under the bar. Read in the draw phase by [TopBar], so scrolling recomposes nothing.
+ */
+fun LazyListState.heroTitleAlpha(density: androidx.compose.ui.unit.Density, heroIndex: Int = 0): () -> Float = {
+    when {
+        firstVisibleItemIndex > heroIndex -> 1f
+        firstVisibleItemIndex < heroIndex -> 0f
+        else -> ((firstVisibleItemScrollOffset.toFloat() / density.density - TITLE_FADE_START_DP) / (TITLE_FADE_END_DP - TITLE_FADE_START_DP)).coerceIn(0f, 1f)
     }
 }

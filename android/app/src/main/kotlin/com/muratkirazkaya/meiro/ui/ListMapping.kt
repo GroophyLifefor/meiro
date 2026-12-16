@@ -92,6 +92,12 @@ fun Item.toSongRow(links: LinksStore?, playingKey: String?): SongRowData {
     )
 }
 
+/** "Meiro listesi · 28 parça · 1 sa 52 dk". */
+fun Library.kindText() = "Meiro listesi · ${items.size} parça" + (durationText(items.sumOf { it.durationMs })?.let { " · $it" } ?: "")
+
+/** What the list's page knows of itself at once, before its rows are mapped: the hero's cover, name and kind line. */
+fun Library.heroSeed() = com.muratkirazkaya.meiro.ui.components.HeroSeed(name, coverSpec(), kindText(), logo = com.muratkirazkaya.meiro.ui.components.Provider.Meiro)
+
 fun Library.toPlaylistUi(links: LinksStore?, playingKey: String?): PlaylistUi {
     val sc = items.count { it.isSc() }
     val rows = items.map { it.toSongRow(links, playingKey) }
@@ -102,7 +108,7 @@ fun Library.toPlaylistUi(links: LinksStore?, playingKey: String?): PlaylistUi {
     return PlaylistUi(
         title = name,
         cover = coverSpec(),
-        kind = "Meiro listesi · ${items.size} parça" + (durationText(items.sumOf { it.durationMs })?.let { " · $it" } ?: ""),
+        kind = kindText(),
         summary = "YT ${items.size - sc} · SC $sc · eşleşen $matched",
         rows = rows,
     )

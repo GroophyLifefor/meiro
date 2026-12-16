@@ -11,6 +11,8 @@ data class BrowsePage(
     val thumbnail: String,
     val subtitle: String = "",
     val strapline: String = "",
+    /** The browse id of the artist the strapline names (an album's artist), "" when it links none. */
+    val straplineId: String = "",
     val secondSubtitle: String = "",
     val description: String = "",
     val items: List<MusicItem> = emptyList(),
@@ -49,14 +51,15 @@ object YtmBrowse {
         }
         // An album page puts its heading among its contents (as a podcast show does, `GetPodcast`): the desktop takes
         // the album's name from the card that opened it, the phone reads it from the page.
-        var subtitle = ""; var strapline = ""; var second = ""
+        var subtitle = ""; var strapline = ""; var straplineId = ""; var second = ""
         Renderers.findRenderer(root, "musicResponsiveHeaderRenderer")?.let { h ->
             if (title.isEmpty()) { title = Renderers.rendererText(h["title"]); thumb = Renderers.rendererThumbnail(h["thumbnail"]) }
             subtitle = Renderers.rendererText(h["subtitle"])
             strapline = Renderers.rendererText(h["straplineTextOne"])
+            straplineId = Renderers.artistBrowseEndpoint(h["straplineTextOne"])
             second = Renderers.rendererText(h["secondSubtitle"])
         }
         val square = (root as? JObj)?.obj("microformat")?.obj("microformatDataRenderer")?.let { Renderers.rendererThumbnail(it["thumbnail"]) }.orEmpty()
-        return BrowsePage(title, thumb, subtitle, strapline, second, description, parts.items, parts.sections, square, Renderers.pageContinuationToken(root))
+        return BrowsePage(title, thumb, subtitle, strapline, straplineId, second, description, parts.items, parts.sections, square, Renderers.pageContinuationToken(root))
     }
 }

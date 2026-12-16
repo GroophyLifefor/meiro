@@ -20,7 +20,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,10 +55,25 @@ fun SearchField(
     alwaysClose: Boolean = false,
     /** The field takes the focus (and the keyboard) as it appears, as the mock's `$('hq').focus()`. */
     autoFocus: Boolean = false,
+    /** A tap on the tab that is already open counts this up: the field takes the focus and its text is selected (0: not asked). */
+    focusSignal: Int = 0,
+    /** The field took the focus for [focusSignal] (it may be composed later than the tap, when the list has scrolled to it). */
+    onFocusHandled: () -> Unit = {},
 ) {
     val c = Meiro.colors
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    // The field's own text state, kept in step with [value]: a selection needs a TextFieldValue.
+    var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
+    if (field.text != value) field = field.copy(text = value, selection = androidx.compose.ui.text.TextRange(value.length))
+    androidx.compose.runtime.LaunchedEffect(focusSignal) {
+        if (focusSignal > 0) {
+            try { focus.requestFocus() } catch (_: IllegalStateException) {}
+            field = field.copy(selection = androidx.compose.ui.text.TextRange(0, field.text.length))
+            keyboard?.show()
+            onFocusHandled()
+        }
+    }
     val shape = RoundedCornerShape(28.dp)
     if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) { try { focus.requestFocus() } catch (_: IllegalStateException) {} }
     Row(
@@ -73,7 +91,7 @@ fun SearchField(
                 )
             }
             BasicTextField(
-                value, onValue, Modifier.fillMaxWidth().focusRequester(focus).blocksTabSwipe(),
+                field, { v -> field = v; if (v.text != value) onValue(v.text) }, Modifier.fillMaxWidth().focusRequester(focus).blocksTabSwipe(),
                 textStyle = MeiroType.FieldInput.toStyle(c.onSurface), singleLine = true,
                 cursorBrush = SolidColor(c.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

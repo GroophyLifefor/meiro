@@ -33,6 +33,8 @@ fun EmptyState(
     onButton: () -> Unit = {},
     /** The mock's `error` screen: the info glyph and a tonal button without a glyph. */
     error: Boolean = false,
+    /** Another glyph than the default (the library's, or the info mark of the error state). */
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     val c = Meiro.colors
     Column(
@@ -40,7 +42,7 @@ fun EmptyState(
         modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 56.dp, bottom = 56.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MIcon(if (error) MeiroIcons.Info else MeiroIcons.Library, c.outline, "empty.icon", size = 56)
+        MIcon(icon ?: if (error) MeiroIcons.Info else MeiroIcons.Library, c.outline, "empty.icon", size = 56)
         Spacer(Modifier.height(14.dp))
         MText(title, MeiroType.EmptyTitle, c.onSurface, "empty.title", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
