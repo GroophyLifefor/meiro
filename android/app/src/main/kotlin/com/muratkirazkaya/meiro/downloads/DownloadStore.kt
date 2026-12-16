@@ -29,10 +29,14 @@ data class DownloadItem(
     val file: String = "",
     /** The providers that hold the track (provider to key), so a kept track keeps its other source. */
     val refs: Map<String, String> = emptyMap(),
+    /** The album and artist the track was kept from, when its row knew them (an index of an earlier build has none). */
+    val album: String = "",
+    val albumId: String = "",
+    val artistId: String = "",
 ) {
     fun toQItem(): QItem = QItem(
         source = source, key = key, title = title, artist = artist, duration = duration, thumbnail = thumbnail,
-        sources = refs.keys.toList().takeIf { it.size > 1 }.orEmpty(), refs = refs,
+        sources = refs.keys.toList().takeIf { it.size > 1 }.orEmpty(), refs = refs, album = album, albumId = albumId, artistId = artistId,
     )
 
     /** The record a search shows for it, as the list items carry their providers. */

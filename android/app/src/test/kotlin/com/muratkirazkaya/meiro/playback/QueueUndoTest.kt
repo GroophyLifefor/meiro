@@ -11,7 +11,7 @@ class QueueUndoTest {
     private fun queue(vararg ids: String, at: Int = 0, generated: List<String> = emptyList()): Queue {
         val q = Queue()
         val chosen = ids.map { QItem(key = it) }
-        q.replace(chosen[at], chosen, at, "Test")
+        q.replace(chosen[at], chosen, at, QueueContext(name = "Test"))
         if (generated.isNotEmpty()) q.appendGenerated(generated.map { QItem(key = it) })
         return q
     }
@@ -107,7 +107,7 @@ class QueueUndoTest {
     @Test fun undoAfterAnotherTrackBeganPlayingDoesNothing() {
         val q = queue("a", "b")
         val cleared = q.takeUpcoming()!!
-        q.replace(QItem(key = "z"), listOf(QItem(key = "z")), 0, "Other")
+        q.replace(QItem(key = "z"), listOf(QItem(key = "z")), 0, QueueContext(name = "Other"))
         assertFalse(q.restoreUpcoming(cleared))
         assertEquals(listOf("z"), ids(q))
     }

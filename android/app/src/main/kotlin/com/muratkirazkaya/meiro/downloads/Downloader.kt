@@ -150,6 +150,7 @@ class Downloader(
                     source = item.provider(), key = item.key, title = item.title, artist = item.artist, duration = item.duration,
                     thumbnail = item.thumbnail, sizeBytes = file.length(), downloadedAt = now(), file = file.name,
                     refs = (item.refs + (item.provider() to item.key)).filterValues { it.isNotEmpty() },
+                    album = item.album, albumId = item.albumId, artistId = item.artistId,
                 )
                 store.add(rec)
                 synchronized(lock) { t.state = 2 }

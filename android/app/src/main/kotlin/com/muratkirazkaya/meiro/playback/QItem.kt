@@ -24,6 +24,10 @@ data class QItem(
     val why: String = "",
     /** The album the row names, when it names one (LRCLIB's exact lookup takes it); "" otherwise. */
     val album: String = "",
+    /** YouTube Music's browse id of that album (`MPREb_...`), "" when the row does not carry it: "Albüme git" goes there without a search. */
+    val albumId: String = "",
+    /** The browse id of the first artist the row credits (`UC...`), "" when unknown: "Sanatçıya git" goes there without a search. */
+    val artistId: String = "",
 ) {
     /** The queue's identity of a track (`Key()`): empty names no track. */
     fun queueKey(): String = key

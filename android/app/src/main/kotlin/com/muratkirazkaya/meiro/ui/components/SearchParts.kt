@@ -159,11 +159,15 @@ fun ArtistRow(p: String, row: ArtistRowData, onClick: () -> Unit, onLink: () -> 
 }
 
 /** An album (or other collection) on a shelf: [meta] is "Artist · year". */
-data class TileData(val key: String, val title: String, val meta: String, val cover: CoverSpec, val logo: Provider = Provider.Ytm)
+data class TileData(
+    val key: String, val title: String, val meta: String, val cover: CoverSpec, val logo: Provider = Provider.Ytm,
+    /** The list the queue plays from: a primary coloured title and, while it plays, a small equaliser on the art. */
+    val now: Boolean = false,
+)
 
 /** The mock's `.tile`: 140dp art (14dp radius) with the provider badge, a two-line title and a one-line meta. */
 @Composable
-fun AlbumTile(p: String, tile: TileData, onClick: () -> Unit) {
+fun AlbumTile(p: String, tile: TileData, playing: Boolean = false, onClick: () -> Unit) {
     val c = Meiro.colors
     Column(Modifier.width(140.dp).clickableNoIndication(onClick)) {
         Cover(tile.cover, 14.dp, null, Modifier.size(140.dp)) {
@@ -172,9 +176,14 @@ fun AlbumTile(p: String, tile: TileData, onClick: () -> Unit) {
                     .inv("$p.badge", bg = BadgeColor, radiusDp = 11f).clip(CircleShape).background(BadgeColor),
                 Alignment.Center,
             ) { SourceLogo("$p.logo", tile.logo, false) }
+            if (tile.now && playing) Box(
+                Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(22.dp)
+                    .inv("$p.eq", bg = BadgeColor, radiusDp = 11f).clip(CircleShape).background(BadgeColor),
+                Alignment.Center,
+            ) { MiniEqualiser() }
         }
         Spacer(Modifier.height(8.dp))
-        MText(tile.title, MeiroType.TileTitle, c.onSurface, "$p.title", Modifier.fillMaxWidth(), maxLines = 2, ellipsis = true)
+        MText(tile.title, MeiroType.TileTitle, if (tile.now) c.primary else c.onSurface, "$p.title", Modifier.fillMaxWidth(), maxLines = 2, ellipsis = true)
         MText(tile.meta, MeiroType.TileMeta, c.onSurfaceVariant, "$p.meta", Modifier.fillMaxWidth(), maxLines = 1)
     }
 }

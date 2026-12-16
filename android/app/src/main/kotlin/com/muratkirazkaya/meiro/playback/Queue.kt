@@ -45,7 +45,7 @@ class Queue(private val random: Random = Random.Default) {
     var playNext = ""
     /** The order the queue held before it was arranged, so shuffle off puts it back. */
     private var shuffleKept: MutableList<QItem> = mutableListOf()
-    var source = ""
+    var context = QueueContext.NONE
 
     val size get() = items.size
 
@@ -58,13 +58,13 @@ class Queue(private val random: Random = Random.Default) {
     fun remaining(): Int = items.size - index - 1
 
     /**
-     * Makes the queue [tracks], chosen from [source], with [item] at its place: [index] when that is where item is,
+     * Makes the queue [tracks], chosen from [context], with [item] at its place: [index] when that is where item is,
      * or else wherever item first is. A queue without item in it holds item alone. Generated tracks and the
      * play-next mark of the queue before are dropped.
      */
-    fun replace(item: QItem, tracks: List<QItem>, index: Int, source: String) {
+    fun replace(item: QItem, tracks: List<QItem>, index: Int, context: QueueContext) {
         items = tracks.toMutableList(); generated = mutableSetOf(); recStart = -1; playNext = ""
-        shuffleKept = mutableListOf(); this.source = source
+        shuffleKept = mutableListOf(); this.context = context
         var i = index
         if (i < 0 || i >= items.size || items[i].queueKey() != item.queueKey()) {
             i = items.indexOfFirst { it.queueKey() == item.queueKey() }
@@ -77,10 +77,10 @@ class Queue(private val random: Random = Random.Default) {
     fun keptOrder(): List<QItem> = shuffleKept.toList()
 
     /** Puts back a saved queue (a cold start): [items] with the place [index], the generated boundary and set, the play-next mark. */
-    fun load(items: List<QItem>, index: Int, source: String, recStart: Int, generated: Set<String>, playNext: String, kept: List<QItem>) {
+    fun load(items: List<QItem>, index: Int, context: QueueContext, recStart: Int, generated: Set<String>, playNext: String, kept: List<QItem>) {
         this.items = items.toMutableList()
         this.index = index.coerceIn(0, (items.size - 1).coerceAtLeast(0))
-        this.source = source
+        this.context = context
         this.recStart = if (recStart in items.indices) recStart else -1
         this.generated = generated.toMutableSet()
         this.playNext = playNext

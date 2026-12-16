@@ -125,7 +125,7 @@ class PlaybackEngineTest {
     private fun idle(ms: Long = 0) { if (ms > 0) shadowOf(looper).idleFor(Duration.ofMillis(ms)) else shadowOf(looper).idle() }
 
     @Test fun skippingStopsTheOldAudioAtOnceAndNamesTheNewTrackAtOnce() {
-        engine.playQueue(tracks, 0, "L")
+        engine.playQueue(tracks, 0, QueueContext(name = "L"))
         resolver.answer("t1"); idle()
         player.positionMs = 50_000; player.pbState = Player.STATE_READY; player.refresh()
         assertTrue(player.ready)
@@ -143,7 +143,7 @@ class PlaybackEngineTest {
     }
 
     @Test fun aPauseDuringPrepStaysPausedAfterTheResolve() {
-        engine.playQueue(tracks, 0, "L")
+        engine.playQueue(tracks, 0, QueueContext(name = "L"))
         engine.pause()
         idle()
         assertFalse(last.playing)
@@ -157,7 +157,7 @@ class PlaybackEngineTest {
     }
 
     @Test fun aPlayAfterAPauseDuringPrepPlays() {
-        engine.playQueue(tracks, 0, "L")
+        engine.playQueue(tracks, 0, QueueContext(name = "L"))
         engine.pause(); engine.play(); idle()
         assertTrue(last.playing)
         resolver.answer("t1"); idle()
@@ -165,7 +165,7 @@ class PlaybackEngineTest {
     }
 
     @Test fun headphonesOutDuringPrepStayPaused() {
-        engine.playQueue(tracks, 0, "L")
+        engine.playQueue(tracks, 0, QueueContext(name = "L"))
         idle()
         assertTrue(last.playing)
         org.robolectric.RuntimeEnvironment.getApplication().sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
@@ -176,7 +176,7 @@ class PlaybackEngineTest {
     }
 
     @Test fun aSeekDuringPrepStartsTheTrackThere() {
-        engine.playQueue(tracks, 0, "L")
+        engine.playQueue(tracks, 0, QueueContext(name = "L"))
         engine.seekTo(42_000)
         idle()
         assertEquals(42_000L, last.positionMs)
@@ -186,7 +186,7 @@ class PlaybackEngineTest {
     }
 
     @Test fun previousDuringPrepDoesNotLookAtTheOldItemsPosition() {
-        engine.playQueue(tracks, 2, "L")
+        engine.playQueue(tracks, 2, QueueContext(name = "L"))
         resolver.answer("t3"); idle()
         player.positionMs = 90_000; player.pbState = Player.STATE_READY; player.refresh()
         engine.next() // t4 is being found while the old item still sits at 90 s
@@ -198,7 +198,7 @@ class PlaybackEngineTest {
     }
 
     @Test fun theVeilComesOnlyAfter400Ms() {
-        engine.playQueue(tracks, 0, "L")
+        engine.playQueue(tracks, 0, QueueContext(name = "L"))
         idle()
         assertTrue(last.loading)
         assertFalse("shown at once", last.prep)
@@ -210,14 +210,14 @@ class PlaybackEngineTest {
 
     @Test fun aQuickResolveNeverShowsTheVeil() {
         resolver.answer("t1")
-        engine.playQueue(tracks, 0, "L")
+        engine.playQueue(tracks, 0, QueueContext(name = "L"))
         idle(1000)
         assertTrue(ui.none { it?.prep == true })
     }
 
     @Test fun shufflePlayStartsAtARandomTrackInListOrderAndTurnsShuffleOn() {
         val list = (1..20).map { t(it) }
-        engine.playQueue(list, 0, "L", shuffled = true)
+        engine.playQueue(list, 0, QueueContext(name = "L"), shuffled = true)
         idle()
         assertTrue(engine.shuffle)
         assertTrue(last.shuffle)
@@ -236,13 +236,13 @@ class PlaybackEngineTest {
     @Test fun twoShufflePlaysCanStartAtDifferentTracks() {
         val list = (1..30).map { t(it) }
         val starts = HashSet<String>()
-        repeat(6) { engine.playQueue(list, 0, "L", shuffled = true); starts += engine.current!!.key }
+        repeat(6) { engine.playQueue(list, 0, QueueContext(name = "L"), shuffled = true); starts += engine.current!!.key }
         assertTrue("always the same first track: $starts", starts.size > 1)
     }
 
     @Test fun aSourceSwitchReadsThePositionWhenTheNewAudioIsSet() {
         val both = t(1).copy(source = "ytm", refs = mapOf("sc" to "https://soundcloud.com/a/b"), sources = listOf("ytm", "sc"))
-        engine.playQueue(listOf(both), 0, "L")
+        engine.playQueue(listOf(both), 0, QueueContext(name = "L"))
         resolver.answer("t1"); idle()
         player.positionMs = 10_000; player.pbState = Player.STATE_READY; player.refresh()
         assertTrue(engine.switchSource("sc"))
@@ -255,7 +255,7 @@ class PlaybackEngineTest {
     }
 
     @Test fun suppressionShowsPlayWhilePhoneRings() {
-        engine.playQueue(tracks, 0, "L")
+        engine.playQueue(tracks, 0, QueueContext(name = "L"))
         resolver.answer("t1"); idle()
         player.pbState = Player.STATE_READY; player.refresh()
         assertTrue(last.playing)
@@ -266,7 +266,7 @@ class PlaybackEngineTest {
     }
 
     @Test fun theSessionIsToldWhenTheQueueGainsANext() {
-        engine.playQueue(listOf(t(1)), 0, "L")
+        engine.playQueue(listOf(t(1)), 0, QueueContext(name = "L"))
         idle()
         val before = sessionChanges
         assertFalse(engine.hasNext())
@@ -277,7 +277,7 @@ class PlaybackEngineTest {
     }
 
     @Test fun theQueueIsKeptAndComesBackPausedAtItsPosition() {
-        engine.playQueue(tracks, 1, "Gece")
+        engine.playQueue(tracks, 1, QueueContext(name = "Gece"))
         resolver.answer("t2"); idle()
         player.positionMs = 61_000; player.pbState = Player.STATE_READY; player.refresh()
         engine.pause(); idle()
@@ -301,7 +301,7 @@ class PlaybackEngineTest {
         assertEquals("t2", u.item.key)
         assertFalse(u.playing)
         assertEquals(61_000L, u.positionMs)
-        assertEquals("Gece", u.queue.source)
+        assertEquals("Gece", u.queue.context.name)
         assertEquals(5, u.queue.items.size)
         assertTrue(player2.items.isEmpty())
         // Play starts the track at the saved position.
@@ -313,14 +313,14 @@ class PlaybackEngineTest {
 
     @Test fun shuffleModeAndItsListOrderSurviveARestart() {
         val list = (1..8).map { t(it) }
-        engine.playQueue(list, 0, "L", shuffled = true); idle()
+        engine.playQueue(list, 0, QueueContext(name = "L"), shuffled = true); idle()
         engine.cycleRepeat()
         val saved = QueueJson.decode(QueueJson.encode(store.saved!!))!!
         assertTrue(saved.shuffle)
         assertEquals(RepeatMode.Queue, saved.repeat)
         assertEquals(list.map { it.key }, saved.kept.map { it.key })
         val q = Queue()
-        q.load(saved.items, saved.index, saved.source, saved.recStart, saved.generated, saved.playNext, saved.kept)
+        q.load(saved.items, saved.index, saved.context, saved.recStart, saved.generated, saved.playNext, saved.kept)
         q.restoreQueue()
         assertEquals(list.map { it.key }, q.items.map { it.key })
     }

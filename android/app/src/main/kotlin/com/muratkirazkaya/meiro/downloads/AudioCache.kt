@@ -24,8 +24,11 @@ data class CachedMeta(
     val artist: String = "",
     val duration: String = "",
     val thumbnail: String = "",
+    val album: String = "",
+    val albumId: String = "",
+    val artistId: String = "",
 ) {
-    fun toQItem() = QItem(source = source, key = key, title = title, artist = artist, duration = duration, thumbnail = thumbnail)
+    fun toQItem() = QItem(source = source, key = key, title = title, artist = artist, duration = duration, thumbnail = thumbnail, album = album, albumId = albumId, artistId = artistId)
 }
 
 /**
@@ -90,7 +93,7 @@ class AudioCache(
                     val t0 = System.nanoTime()
                     val f = fetch.save(url, hls, File(dir, nameOf(key)))
                     synchronized(lock) {
-                        meta = meta + (key to CachedMeta(item.provider(), key, item.title, item.artist, item.duration, item.thumbnail))
+                        meta = meta + (key to CachedMeta(item.provider(), key, item.title, item.artist, item.duration, item.thumbnail, item.album, item.albumId, item.artistId))
                         saveMeta()
                     }
                     log("cache: ${item.provider()}:$key cached ${f.length()} bytes in ${(System.nanoTime() - t0) / 1_000_000} ms")

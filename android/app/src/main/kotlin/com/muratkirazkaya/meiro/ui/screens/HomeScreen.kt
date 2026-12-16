@@ -62,6 +62,8 @@ data class HomeUi(
     val picks: List<TileData> = emptyList(),
     val resume: List<SongRowData> = emptyList(),
     val releases: List<TileData> = emptyList(),
+    /** The Daily mix is the list the queue plays from, and it plays: the card's button shows pause. */
+    val mixPlaying: Boolean = false,
 )
 
 class HomeActions(
@@ -107,13 +109,13 @@ fun HomeScreen(ui: HomeUi, playing: Boolean, actions: HomeActions, state: LazyLi
             }
             ui.mix?.let { mix ->
                 item(key = "mix.head") { SectionHead("Senin için", "forYou.title") }
-                item(key = "mix") { MixCard(mix, actions.onMix, actions.onPlayMix) }
+                item(key = "mix") { MixCard(mix, ui.mixPlaying, actions.onMix, actions.onPlayMix) }
             }
             if (ui.picks.isNotEmpty()) {
                 item(key = "picks.head") { SectionHead("Hızlı seçimler", "quick.title") }
                 item(key = "picks") {
                     LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        itemsIndexed(ui.picks, key = { i, t -> "p$i/${t.key}" }) { i, t -> AlbumTile("pick${i + 1}", t) { actions.onPick(i) } }
+                        itemsIndexed(ui.picks, key = { i, t -> "p$i/${t.key}" }) { i, t -> AlbumTile("pick${i + 1}", t, playing) { actions.onPick(i) } }
                     }
                 }
             }
@@ -140,7 +142,7 @@ fun HomeScreen(ui: HomeUi, playing: Boolean, actions: HomeActions, state: LazyLi
  * right corner (the text keeps 52dp clear of it).
  */
 @Composable
-private fun MixCard(mix: MixUi, onOpen: () -> Unit, onPlay: () -> Unit) {
+private fun MixCard(mix: MixUi, playing: Boolean, onOpen: () -> Unit, onPlay: () -> Unit) {
     val white = Color.White
     Box(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
@@ -169,6 +171,6 @@ private fun MixCard(mix: MixUi, onOpen: () -> Unit, onPlay: () -> Unit) {
             Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp).size(48.dp)
                 .inv("mix.playBtn", bg = white, radiusDp = 24f).clip(CircleShape).background(white).clickableNoIndication(onPlay),
             Alignment.Center,
-        ) { MIcon(MeiroIcons.Play, MixPlayIcon, "mix.play.icon", size = 26) }
+        ) { MIcon(if (playing) MeiroIcons.Pause else MeiroIcons.Play, MixPlayIcon, "mix.play.icon", size = 26) }
     }
 }

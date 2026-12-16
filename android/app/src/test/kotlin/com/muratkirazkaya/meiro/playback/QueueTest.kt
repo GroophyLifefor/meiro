@@ -17,7 +17,7 @@ class QueueTest {
     @Test fun queueKeepsItsPlaceThroughChanges() {
         val q = Queue()
         val chosen = tracks("a", "b", "c")
-        q.replace(chosen[1], chosen, 1, "Album")
+        q.replace(chosen[1], chosen, 1, QueueContext(name = "Album"))
         assertEquals("b", q.current()!!.key); assertEquals(-1, q.recStart)
 
         q.appendGenerated(tracks("c", "r1", "r2")) // c is already queued
@@ -45,7 +45,7 @@ class QueueTest {
 
     @Test fun queueBoundsGeneratedTracks() {
         val q = Queue()
-        q.replace(tracks("a")[0], tracks("a"), 0, "")
+        q.replace(tracks("a")[0], tracks("a"), 0, QueueContext(name = ""))
         val many = List(AUTOPLAY_QUEUE_LIMIT * 2) { "g" + ('A' + it / 26) + ('a' + it % 26) }
         q.appendGenerated(tracks(*many.subList(0, AUTOPLAY_QUEUE_LIMIT - 1).toTypedArray()))
         q.moveTo(q.size - 1)
@@ -57,7 +57,7 @@ class QueueTest {
     @Test fun shuffleArrangesTheWholeQueueAndPutsItBack() {
         val q = Queue(Random(7))
         val chosen = tracks("a", "b", "c", "d", "e")
-        q.replace(chosen[3], chosen, 3, "Album") // playing d, with songs before it
+        q.replace(chosen[3], chosen, 3, QueueContext(name = "Album")) // playing d, with songs before it
         q.shuffleQueue()
         assertEquals("d", q.current()!!.key); assertEquals(0, q.index)
         assertEquals(5, q.items.size)
@@ -71,7 +71,7 @@ class QueueTest {
     @Test fun shuffleKeepsTheGeneratedTracksAtTheEnd() {
         val q = Queue(Random(3))
         val chosen = tracks("a", "b", "c")
-        q.replace(chosen[0], chosen, 0, "")
+        q.replace(chosen[0], chosen, 0, QueueContext(name = ""))
         q.appendGenerated(tracks("r1", "r2"))
         q.shuffleQueue()
         assertEquals(3, q.recStart); assertEquals(listOf("r1", "r2"), ids(q.items.subList(3, 5)))
@@ -84,14 +84,14 @@ class QueueTest {
 
     @Test fun replaceWithATrackOutsideTheTracksPlaysItAlone() {
         val q = Queue()
-        q.replace(QItem(key = "solo"), tracks("a", "b"), 0, "")
+        q.replace(QItem(key = "solo"), tracks("a", "b"), 0, QueueContext(name = ""))
         assertEquals(listOf("solo"), ids(q.items)); assertEquals(0, q.index)
     }
 
     @Test fun queueRemoveKeepsItsPlace() {
         val q = Queue()
         val chosen = tracks("a", "b", "c", "d")
-        q.replace(chosen[2], chosen, 2, "")
+        q.replace(chosen[2], chosen, 2, QueueContext(name = ""))
         q.appendGenerated(tracks("r1", "r2"))
         q.insert(QItem(key = "n"), true, true) // a b c n d r1 r2
 
@@ -109,7 +109,7 @@ class QueueTest {
     @Test fun queueShiftAndClear() {
         val q = Queue()
         val chosen = tracks("a", "b", "c")
-        q.replace(chosen[0], chosen, 0, "")
+        q.replace(chosen[0], chosen, 0, QueueContext(name = ""))
         q.appendGenerated(tracks("r1", "r2"))
 
         assertTrue(q.shift(1, 1)); assertEquals(listOf("a", "c", "b", "r1", "r2"), ids(q.items))
@@ -127,7 +127,7 @@ class QueueTest {
     @Test fun queueDragKeepsPlayNextAndBoundary() {
         val q = Queue()
         val chosen = tracks("a", "b", "c", "d")
-        q.replace(chosen[0], chosen, 0, "")
+        q.replace(chosen[0], chosen, 0, QueueContext(name = ""))
         q.appendGenerated(tracks("r1", "r2"))
         q.insert(QItem(key = "n"), true, true) // a n b c d r1 r2
 
@@ -146,7 +146,7 @@ class QueueTest {
     // YouTube Music recommends a song's music video and its audio upload as two tracks; only one is queued.
     @Test fun appendGeneratedSkipsOtherUploadsOfSameSong() {
         val q = Queue()
-        q.replace(QItem(key = "a", title = "A", duration = "1:00"), emptyList(), 0, "")
+        q.replace(QItem(key = "a", title = "A", duration = "1:00"), emptyList(), 0, QueueContext(name = ""))
         q.appendGenerated(listOf(
             QItem(key = "r1", title = "Nostalgia", duration = "3:17"),
             QItem(key = "r2", title = "Nostalgia", duration = "3:16"), // same song
@@ -158,7 +158,7 @@ class QueueTest {
 
     @Test fun appendGeneratedSkipsSameTitleAndArtist() {
         val q = Queue()
-        q.replace(QItem(key = "a", title = "A", duration = "1:00"), emptyList(), 0, "")
+        q.replace(QItem(key = "a", title = "A", duration = "1:00"), emptyList(), 0, QueueContext(name = ""))
         q.appendGenerated(listOf(
             QItem(key = "r1", title = "Nostalgia", artist = "Kenshi", duration = "3:17"),
             QItem(key = "r2", title = "NOSTALGIA!", artist = "kenshi", duration = ""),
@@ -169,7 +169,7 @@ class QueueTest {
 
     @Test fun appendGeneratedKeepsAudioOrderWhenSkippingVideos() {
         val q = Queue()
-        q.replace(QItem(key = "a", title = "A", duration = "1:00"), emptyList(), 0, "")
+        q.replace(QItem(key = "a", title = "A", duration = "1:00"), emptyList(), 0, QueueContext(name = ""))
         q.appendGenerated(listOf(
             QItem(key = "v1", title = "Nostalgia", artist = "Kenshi", duration = "3:17", kind = Kind.Video),
             QItem(key = "r2", title = "Other", duration = "2:00", kind = Kind.Track),
@@ -183,7 +183,7 @@ class QueueTest {
         val q = Queue()
         val current = QItem(key = "a", title = "A", duration = "1:00")
         val video = QItem(key = "v1", title = "Nostalgia", artist = "Kenshi", duration = "3:17", kind = Kind.Video)
-        q.replace(current, emptyList(), 0, "")
+        q.replace(current, emptyList(), 0, QueueContext(name = ""))
         q.appendGenerated(listOf(video))
         assertEquals(listOf("a"), ids(q.items))
         q.appendGenerated(listOf(QItem(key = "t1", title = "Nostalgia", artist = "Kenshi", duration = "3:16", kind = Kind.Track)))
@@ -194,7 +194,7 @@ class QueueTest {
     @Test fun appendGeneratedKeepsChosenVideoWhenAudioVersionIsRecommended() {
         val video = QItem(key = "v1", title = "Nostalgia", artist = "Kenshi", duration = "3:17", kind = Kind.Video)
         val q = Queue()
-        q.replace(video, listOf(video), 0, "Playlist")
+        q.replace(video, listOf(video), 0, QueueContext(name = "Playlist"))
         q.appendGenerated(listOf(QItem(key = "t1", title = "Nostalgia", artist = "Kenshi", duration = "3:16", kind = Kind.Track)))
         assertEquals(listOf("v1"), ids(q.items)); assertEquals(-1, q.recStart)
     }
@@ -203,7 +203,7 @@ class QueueTest {
     @Test fun nextAndRepeat() {
         val q = Queue()
         val chosen = tracks("a", "b")
-        q.replace(chosen[0], chosen, 0, "")
+        q.replace(chosen[0], chosen, 0, QueueContext(name = ""))
         assertEquals(1, q.next(false, RepeatMode.Off))
         q.moveTo(1)
         assertNull(q.next(false, RepeatMode.Off))

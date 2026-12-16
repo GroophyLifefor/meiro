@@ -90,6 +90,16 @@ class SheetProgress(val scrim: Animatable<Float, *>, val sheet: Animatable<Float
     val dragKeep: Float get() = if (height > 0f) (1f - drag / height).coerceIn(0f, 1f) else 1f
 }
 
+/**
+ * A finger raising a sheet that is not open yet (a swipe up on the full player brings up the lyrics): how far up it is,
+ * 0 (closed) to 1 (open), and whether a finger holds it. [SheetPresence] follows it while [active], and goes on from
+ * wherever it was left when the finger lets go.
+ */
+class SheetPull {
+    var share by mutableFloatStateOf(0f)
+    var active by androidx.compose.runtime.mutableStateOf(false)
+}
+
 /** Null where a sheet is drawn on its own (the element comparison, previews): settled, open. */
 val LocalSheetProgress = compositionLocalOf<SheetProgress?> { null }
 
@@ -99,20 +109,29 @@ val LocalSheetProgress = compositionLocalOf<SheetProgress?> { null }
  * read their progress from [LocalSheetProgress]; touches are swallowed while it is closing.
  */
 @Composable
-fun <T : Any> SheetPresence(value: T?, content: @Composable (T) -> Unit) {
+fun <T : Any> SheetPresence(value: T?, pull: SheetPull? = null, pullValue: T? = null, content: @Composable (T) -> Unit) {
     val holder = remember { arrayOfNulls<Any>(1) }
+    val pulling = pull?.active == true && pullValue != null
     @Suppress("UNCHECKED_CAST")
-    if (value != null) holder[0] = value
+    if (value != null) holder[0] = value else if (pulling) holder[0] = pullValue
     val progress = remember { SheetProgress(Animatable(0f), Animatable(0f)) }
     val open = value != null
-    LaunchedEffect(open) {
+    // A finger raising the sheet: it follows, scrim and all.
+    LaunchedEffect(pulling) {
+        if (pulling) androidx.compose.runtime.snapshotFlow { pull!!.share }.collect { s ->
+            progress.drag = 0f
+            progress.scrim.snapTo(s); progress.sheet.snapTo(s)
+        }
+    }
+    LaunchedEffect(open, pulling) {
+        if (pulling) return@LaunchedEffect
         // A sheet closed by a pull goes on from where the finger left it; one that opens starts with no pull.
         if (open) { progress.settling?.cancel(); progress.drag = 0f }
         val target = if (open) 1f else 0f
         launch { progress.scrim.animateTo(target, Motion.scrimSpec()) }
         progress.sheet.animateTo(target, Motion.sheetSpec())
     }
-    val visible by remember(open) { derivedStateOf { open || progress.sheet.value > 0f || progress.scrim.value > 0f } }
+    val visible by remember(open, pulling) { derivedStateOf { open || pulling || progress.sheet.value > 0f || progress.scrim.value > 0f } }
     @Suppress("UNCHECKED_CAST")
     val shown = holder[0] as T?
     if (shown != null && visible) {

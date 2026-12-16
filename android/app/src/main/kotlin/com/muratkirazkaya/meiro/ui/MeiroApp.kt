@@ -48,6 +48,10 @@ import com.muratkirazkaya.meiro.sync.SESSION_ENDED_MESSAGE
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import com.muratkirazkaya.meiro.playback.PlaybackHost
+import com.muratkirazkaya.meiro.playback.ContextKind
+import com.muratkirazkaya.meiro.playback.QueueContext
+import com.muratkirazkaya.meiro.ui.components.SheetPull
+import com.muratkirazkaya.meiro.ui.components.lyricsPull
 import com.muratkirazkaya.meiro.ui.components.toMini
 import com.muratkirazkaya.meiro.ui.components.Tab
 import com.muratkirazkaya.meiro.ui.screens.HomeLoadingScreen
@@ -213,16 +217,20 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         else -> route
     }
     val selected = Tab.entries.firstOrNull { it.route == from } ?: if (route == PLAYLIST_ROUTE) Tab.Library else Tab.Home
-    val openAlbum = { id: String -> nav.navigate("album/$id?tab=${selected.route}") }
+    // A page is not stacked on top of itself: the same route with the same id is already what is shown.
+    val onPage = { pattern: String, id: String -> route == pattern && entry?.arguments?.getString("id") == id }
+    val openAlbum = { id: String -> if (!onPage(ALBUM_ROUTE, id)) nav.navigate("album/$id?tab=${selected.route}") }
+    val openMbArtist = { mbid: String -> if (!onPage(MB_ARTIST_ROUTE, mbid)) nav.navigate("mbartist/$mbid?tab=${selected.route}") }
     // M6d: a search row of a MusicBrainz artist ("mb:<mbid>") opens the MusicBrainz artist page.
     val openArtist = { id: String ->
-        if (id.startsWith(SearchMapping.MB_ARTIST_PREFIX)) nav.navigate("mbartist/${id.removePrefix(SearchMapping.MB_ARTIST_PREFIX)}?tab=${selected.route}")
-        else nav.navigate("artist/$id?tab=${selected.route}")
+        if (id.startsWith(SearchMapping.MB_ARTIST_PREFIX)) openMbArtist(id.removePrefix(SearchMapping.MB_ARTIST_PREFIX))
+        else if (!onPage(ARTIST_ROUTE, id)) nav.navigate("artist/$id?tab=${selected.route}")
     }
-    val openMbArtist = { mbid: String -> nav.navigate("mbartist/$mbid?tab=${selected.route}") }
-    val openYtmList = { id: String -> nav.navigate("ytmlist/$id?tab=${selected.route}") }
+    val openYtmList = { id: String -> if (!onPage(YTM_LIST_ROUTE, id)) nav.navigate("ytmlist/$id?tab=${selected.route}") }
+    val openPlaylist = { id: String -> if (!onPage(PLAYLIST_ROUTE, id)) nav.navigate("playlist/$id") }
+    val openMix = { if (route != MIX_ROUTE) nav.navigate(MIX_ROUTE) }
     // M6b: the history, the stats and the settings keep the tab they were opened from selected.
-    val openHistory = { nav.navigate("history?tab=${selected.route}") }
+    val openHistory = { if (route != HISTORY_ROUTE) nav.navigate("history?tab=${selected.route}") else Unit }
     val openStats = { nav.navigate("stats?tab=${selected.route}") }
     val openSettings = { nav.navigate("settings?tab=${selected.route}") }
     var accountOpen by rememberSaveable { mutableStateOf(false) }
@@ -245,6 +253,8 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     val openPlayer = { if (PlaybackHost.ui.value != null) npOpen = true }
     // Where the full player is between closed and open: a finger holds it (a pull down on it, a swipe up on the mini player).
     val playerSlide = remember { PlayerSlide(if (npOpen) 0f else 1f) }
+    // A swipe up on the full player raises the lyrics under the finger.
+    val lyricsPull = remember { SheetPull() }
     val playerGuard = remember { TabSwipeGuard() }
     // The track menu, the list menu and the sheets they open (M4h), over everything else.
     val menus = remember { MenuState() }
@@ -288,6 +298,22 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 restoreState = false
             }
         }
+        // The page a queue was made from (the player's "Çalınıyor" line): the list, album or artist, the search, the history...
+        val openContext: (QueueContext) -> Unit = { q ->
+            when (q.kind) {
+                ContextKind.Playlist -> openPlaylist(q.id)
+                ContextKind.YtmList -> openYtmList(q.id)
+                ContextKind.Album -> openAlbum(q.id)
+                ContextKind.Artist -> openArtist(q.id)
+                ContextKind.MbArtist -> openMbArtist(q.id)
+                ContextKind.Mix -> openMix()
+                ContextKind.History -> openHistory()
+                ContextKind.Search -> { openTab(Tab.Search); if (c.search.state.value.submitted != q.id) c.search.submit(q.id) }
+                ContextKind.Downloads -> openTab(Tab.Downloads)
+                ContextKind.Home -> openTab(Tab.Home)
+                ContextKind.Related, ContextKind.Queue, ContextKind.None -> {}
+            }
+        }
         MeiroShell(
             selected = selected,
             onSelect = { tab -> tabSwipeDir[0] = 0; openTab(tab) },
@@ -316,11 +342,11 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 popExitTransition = { swipeExit(tabSwipeDir[0], initialState.destination.route, targetState.destination.route) ?: popExit(initialState.destination.route, targetState.destination.route) },
             ) {
                 composable(Tab.Home.route) {
-                    HomeRoute(c, email, onOpen = { nav.navigate("playlist/$it") }, onMix = { nav.navigate(MIX_ROUTE) }, onSnack = { snack(it) }, onStats = openStats, onHistory = openHistory, onYtmList = openYtmList, onAlbum = openAlbum)
+                    HomeRoute(c, email, onOpen = openPlaylist, onMix = openMix, onSnack = { snack(it) }, onStats = openStats, onHistory = openHistory, onYtmList = openYtmList, onAlbum = openAlbum)
                 }
                 composable(Tab.Search.route) { SearchRoute(c, openAlbum, openArtist, openYtmList) }
                 composable(Tab.Library.route) {
-                    LibraryRoute(c, onOpen = { nav.navigate("playlist/$it") }, onMix = { nav.navigate(MIX_ROUTE) }, onNew = openSheet, onYtmList = openYtmList, onAlbum = openAlbum)
+                    LibraryRoute(c, onOpen = openPlaylist, onMix = openMix, onNew = openSheet, onYtmList = openYtmList, onAlbum = openAlbum)
                 }
                 composable(Tab.Downloads.route) { DownloadsRoute(c, onSnack = { snack(it) }) }
                 composable(ALBUM_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Search.route })) { e ->
@@ -372,10 +398,15 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         PlayerPresence(playerSlide, npOpen && playing != null) {
             shown.value?.let { p ->
                 Box(
-                    Modifier.fillMaxSize().playerDrag(playerSlide, opening = false, enabled = sheetTab == null, guard = playerGuard) { sheetTab = null; npOpen = false },
+                    Modifier.fillMaxSize()
+                        .playerDrag(playerSlide, opening = false, enabled = sheetTab == null, guard = playerGuard) { sheetTab = null; npOpen = false }
+                        .lyricsPull(lyricsPull, enabled = sheetTab == null && !menus.open, guard = playerGuard) { sheetTab = com.muratkirazkaya.meiro.ui.screens.PlayerTab.Lyrics },
                 ) {
                     CompositionLocalProvider(LocalPlayerDragGuard provides playerGuard) {
-                        PlayerRoute(c, p, bars, sheetTab, { sheetTab = it }, onClose = { sheetTab = null; npOpen = false }, onSnack = { snack(it) }, onSnackUndo = snackUndo)
+                        PlayerRoute(
+                            c, p, bars, sheetTab, { sheetTab = it }, onClose = { sheetTab = null; npOpen = false }, onSnack = { snack(it) }, onSnackUndo = snackUndo,
+                            pull = lyricsPull, nav = MenuNav(openArtist, openAlbum, closePlayer = { sheetTab = null; npOpen = false }), onContext = openContext,
+                        )
                     }
                 }
             }
@@ -488,6 +519,7 @@ private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit) {
         DownloadsMapping.build(items, batches, m, { src, key -> c.links.song(src, key)?.state }, playingKey, !online)
     }
     val queue = remember(items) { items.map { it.toQItem() } }
+    val from = QueueContext.downloads()
     com.muratkirazkaya.meiro.ui.screens.DownloadsScreen(
         ui, playing = now?.playing == true,
         actions = com.muratkirazkaya.meiro.ui.screens.DownloadsActions(
@@ -497,7 +529,7 @@ private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit) {
                 sort = DownloadSort.entries[(sort.ordinal + 1) % DownloadSort.entries.size]
                 onSnack("Sıralama: ${sort.label}")
             },
-            onRow = { i -> if (!openIfPlaying(queue, i, openPlayer)) PlaybackHost.playQueue(ctx, queue, i, "İndirilenler") },
+            onRow = { i -> playRow(ctx, queue, i, from, openPlayer) },
             onMore = { i -> queue.getOrNull(i)?.let { menus.track(MenuTarget(it)) } },
             onLink = { i -> queue.getOrNull(i)?.let { menus.link(LinkTarget.song(it)) } },
         ),
@@ -507,16 +539,23 @@ private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit) {
 /** Opens the full player (the mini player's tap, or the mock's `play` on the track already playing). */
 internal val LocalOpenPlayer = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
 
-/** The mock's `play` on the track that is playing opens the full player instead of starting the track again. */
-private fun openIfPlaying(items: List<com.muratkirazkaya.meiro.playback.QItem>, i: Int, open: () -> Unit): Boolean {
+/**
+ * The mock's `play` on the track that is playing opens the full player instead of starting the track again: only in the
+ * list it plays from. The same song in another list starts that list from that song.
+ */
+internal fun openIfPlaying(items: List<com.muratkirazkaya.meiro.playback.QItem>, i: Int, from: QueueContext, open: () -> Unit): Boolean {
     val k = items.getOrNull(i)?.key ?: return false
-    if (PlaybackHost.ui.value?.item?.key != k) return false
+    val now = PlaybackHost.ui.value ?: return false
+    if (now.item.key != k || !now.queue.context.matches(from)) return false
     open(); return true
 }
 
-private fun playRow(ctx: android.content.Context, items: List<com.muratkirazkaya.meiro.playback.QItem>, i: Int, source: String, open: () -> Unit) {
-    if (!openIfPlaying(items, i, open)) PlaybackHost.playQueue(ctx, items, i, source)
+private fun playRow(ctx: android.content.Context, items: List<com.muratkirazkaya.meiro.playback.QItem>, i: Int, from: QueueContext, open: () -> Unit) {
+    if (!openIfPlaying(items, i, from, open)) PlaybackHost.playQueue(ctx, items, i, from)
 }
+
+/** The hero's play button: on the page of the list that is playing it pauses or resumes it; anywhere else it plays the list from its start. */
+private fun heroPlay(ctx: android.content.Context, here: Boolean, start: () -> Unit) { if (here) PlaybackHost.togglePlay(ctx) else start() }
 
 /** The account avatar's letter: the first letter of the greeting's name, "M" without an account. */
 internal fun avatarInitial(email: String): String =
@@ -556,16 +595,22 @@ private fun HomeRoute(
     LaunchedEffect(Unit) { c.ytmFeed.refresh() }
     val liked = feed?.library?.liked
     val picks = remember(data, liked) { YtmMapping.picks(data.ui.picks, liked) }
+    val from = now?.queue?.context
+    val mixHere = data.mixId != null && from?.matches(QueueContext.mix(data.mixId)) == true
     val releases = remember(feed, online) { if (feed != null && online) feed?.releases.orEmpty() else emptyList() }
     HomeScreen(
-        data.ui.copy(picks = picks, releases = releases.map { YtmMapping.releaseTile(it) }), playing = now?.playing == true,
+        data.ui.copy(
+            picks = picks.markingTilesPlaying(from), releases = releases.map { YtmMapping.releaseTile(it) }, mixPlaying = mixHere && now?.playing == true,
+        ),
+        playing = now?.playing == true,
         actions = HomeActions(
             onStats = onStats,
             onHistory = onHistory,
             onMix = { if (data.mixId != null) onMix() },
             onPlayMix = {
-                if (data.mixItems.isNotEmpty()) {
-                    PlaybackHost.playQueue(ctx, data.mixItems, 0, "Daily mix")
+                if (mixHere) PlaybackHost.togglePlay(ctx)
+                else if (data.mixItems.isNotEmpty() && data.mixId != null) {
+                    PlaybackHost.playQueue(ctx, data.mixItems, 0, QueueContext.mix(data.mixId))
                     onSnack("Daily mix çalıyor")
                 }
             },
@@ -576,7 +621,7 @@ private fun HomeRoute(
             },
             onRelease = { i -> releases.getOrNull(i)?.let { onAlbum(it.browseId) } },
             // The desktop plays a history row on its own (`historyPlay`).
-            onResume = { i -> data.resume.getOrNull(i)?.let { playRow(ctx, listOf(it), 0, "Dinleme geçmişi", openPlayer) } },
+            onResume = { i -> data.resume.getOrNull(i)?.let { playRow(ctx, listOf(it), 0, QueueContext.home(), openPlayer) } },
             onResumeMore = { i -> data.resume.getOrNull(i)?.let { menus.track(MenuTarget(it)) } },
             onResumeLink = { i -> data.resume.getOrNull(i)?.let { menus.link(LinkTarget.song(it)) } },
         ),
@@ -597,6 +642,7 @@ private fun LibraryRoute(
         libs.map { if (it.id == mix?.id) MixMapping.libraryRow(it, now.toLocalDate(), now.zone) else it.toRow() } to mix?.id
     }
     val menus = LocalMenus.current
+    val now by PlaybackHost.core.collectAsState()
     // M6g: the "YouTube Music" tab, only while signed in to YouTube Music (`st.ytm`).
     val feed by c.ytmFeed.state.collectAsState()
     var ytmSelected by rememberSaveable { mutableStateOf(false) }
@@ -606,11 +652,13 @@ private fun LibraryRoute(
     val ytmRows = remember(lib) { YtmMapping.libraryRows(lib) }
     val onTab = { ytm: Boolean -> ytmSelected = ytm; if (ytm) c.ytmFeed.refresh() }
     if (!(signedIn && ytmSelected) && rows.isEmpty()) { LibraryEmptyScreen(onNew, ytmTab = signedIn, onTab = onTab); return }
+    val from = now?.queue?.context
+    val shownRows = remember(rows, from) { rows.markingPlaying(from) }
     LibraryScreen(
-        rows, { id -> if (id == mixId) onMix() else onOpen(id) }, onNew,
+        shownRows, { id -> if (id == mixId) onMix() else onOpen(id) }, onNew,
         ytmTab = signedIn,
         onMore = { id -> c.libraries.get(id)?.let { menus.list(ListMenuTarget.own(it)) } },
-        ytmSelected = ytmSelected, onTab = onTab, ytmRows = ytmRows,
+        ytmSelected = ytmSelected, onTab = onTab, ytmRows = remember(ytmRows, from) { ytmRows.markingPlaying(from) },
         onYtmOpen = { key ->
             when {
                 key.startsWith(YtmMapping.PLAYLIST_PREFIX) -> onYtmList(key.removePrefix(YtmMapping.PLAYLIST_PREFIX))
@@ -618,6 +666,7 @@ private fun LibraryRoute(
             }
         },
         onYtmMore = { key -> YtmMapping.entry(lib, key)?.let { e -> menus.list(ytmListMenu(c, e)) } },
+        playing = now?.playing == true,
     )
 }
 
@@ -659,14 +708,16 @@ private fun MixRoute(c: AppContainer, onBack: () -> Unit, onSnack: (String) -> U
     if (lib == null) { LaunchedEffect(Unit) { onBack() }; return }
     val playingKey = now?.item?.key
     val ui = remember(lib, playingKey, linkVersion) { val t = ZonedDateTime.now(); MixMapping.page(lib, c.links, playingKey, t.toLocalDate(), t.zone) }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, "Daily mix", shuffled) }
+    val page = QueueContext.mix(lib.id)
+    val here = now?.queue?.context?.matches(page) == true
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, page, shuffled) }
     MixScreen(
-        ui, playing = now?.playing == true,
+        ui, playing = now?.playing == true, heroPlaying = here && now?.playing == true,
         actions = DetailActions(
             onBack = onBack,
-            onPlay = { play(0, lib.items.map { it.toQItem() }) },
+            onPlay = { heroPlay(ctx, here) { play(0, lib.items.map { it.toQItem() }) } },
             onShuffle = { play(0, lib.items.map { it.toQItem() }, shuffled = true) },
-            onRow = { i -> lib.items.map { it.toQItem() }.let { q -> if (!openIfPlaying(q, i, openPlayer)) play(i, q) } },
+            onRow = { i -> lib.items.map { it.toQItem() }.let { q -> if (!openIfPlaying(q, i, page, openPlayer)) play(i, q) } },
             onMore = { i -> lib.items.getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem(), listId = lib.id)) } },
             onLink = { i -> lib.items.getOrNull(i)?.let { menus.link(LinkTarget.song(it.toQItem())) } },
             onDownload = { onSnack(downloadAll(c, lib.items.map { it.toQItem() }, lib.name, lib.cover)) },
@@ -702,7 +753,7 @@ private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (S
             onProvider = ctl::toggleProvider,
             onSong = { i ->
                 val items = SearchMapping.songs(ctl.state.value)
-                with(SearchMapping) { playRow(ctx, items.map { it.toQItem() }, i, "\u201C${s.submitted}\u201D araması", openPlayer) }
+                with(SearchMapping) { playRow(ctx, items.map { it.toQItem() }, i, QueueContext.search(s.submitted), openPlayer) }
             },
             onSongMore = { i -> with(SearchMapping) { SearchMapping.songs(ctl.state.value).getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem())) } } },
             onEnd = ctl::loadMore,
@@ -734,14 +785,16 @@ private fun PlaylistRoute(c: AppContainer, id: String, onBack: () -> Unit, onSna
     val order = remember(lib, tools.query, tools.sort) { PlaylistView.order(lib.items, tools.query, tools.sort) }
     val shown = remember(lib, order) { order.map { lib.items[it] } }
     val ui = remember(lib, playingKey, order, linkVersion) { lib.toPlaylistUi(c.links, playingKey).let { u -> u.copy(rows = order.map { u.rows[it] }) } }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, lib.name, shuffled)
+    val page = QueueContext.playlist(id, lib.name)
+    val here = now?.queue?.context?.matches(page) == true
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, page, shuffled)
     // The page plays what it shows, in the order it shows it.
     fun queue() = shown.map { it.toQItem() }
     PlaylistScreen(
-        ui, playing = now?.playing == true, onBack = onBack,
-        onPlay = { play(0, queue()) },
+        ui, playing = now?.playing == true, onBack = onBack, heroPlaying = here && now?.playing == true,
+        onPlay = { heroPlay(ctx, here) { play(0, queue()) } },
         onShuffle = { play(0, queue(), shuffled = true) },
-        onRow = { i -> queue().let { q -> if (!openIfPlaying(q, i, openPlayer)) play(i, q) } },
+        onRow = { i -> queue().let { q -> if (!openIfPlaying(q, i, page, openPlayer)) play(i, q) } },
         onMore = { i -> shown.getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem(), listId = lib.id)) } },
         onListMenu = { menus.list(ListMenuTarget.own(lib)) },
         onLink = { i -> shown.getOrNull(i)?.let { menus.link(LinkTarget.song(it.toQItem())) } },
@@ -801,12 +854,14 @@ private fun YtmListRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnac
     val shown = remember(lib, order) { lib?.let { l -> order.map { l.items[it] } }.orEmpty() }
     val ui = remember(lib, playingKey, linkVersion, order) { lib?.let { YtmMapping.playlistUi(it, c.links, playingKey).let { u -> u.copy(rows = order.map { u.rows[it] }) } } }
     fun queue() = shown.map { it.toQItem() }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, lib?.name.orEmpty(), shuffled) }
+    val page = QueueContext.ytmList(id, lib?.name.orEmpty())
+    val here = now?.queue?.context?.matches(page) == true
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, page, shuffled) }
     PlaylistScreen(
-        ui, playing = now?.playing == true, onBack = onBack,
-        onPlay = { play(0, queue()) },
+        ui, playing = now?.playing == true, onBack = onBack, heroPlaying = here && now?.playing == true,
+        onPlay = { heroPlay(ctx, here) { play(0, queue()) } },
         onShuffle = { play(0, queue(), shuffled = true) },
-        onRow = { i -> queue().let { q -> if (!openIfPlaying(q, i, openPlayer)) play(i, q) } },
+        onRow = { i -> queue().let { q -> if (!openIfPlaying(q, i, page, openPlayer)) play(i, q) } },
         onMore = { i -> shown.getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem())) } },
         onListMenu = {
             lib?.let { l -> menus.list(ListMenuTarget(null, ListMenuUi(l.items.count { c.linker.stateOf(it.toQItem()).let { s -> s != LinkState.MATCHED && s != LinkState.OTHER } }, own = false), l.name, l.cover, l.items)) }
@@ -858,14 +913,16 @@ private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack:
     val data = remember(loaded, playingKey, version, linkVersion) {
         loaded?.page?.let { BrowseMapping.album(id, it, { src, key -> c.links.song(src, key)?.state }, playingKey) }
     }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, data?.ui?.title.orEmpty(), shuffled)
+    val page = QueueContext.album(id, data?.ui?.title.orEmpty())
+    val here = now?.queue?.context?.matches(page) == true
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, page, shuffled)
     AlbumScreen(
-        data?.ui, playing = now?.playing == true,
+        data?.ui, playing = now?.playing == true, heroPlaying = here && now?.playing == true,
         actions = DetailActions(
             onBack = onBack,
-            onPlay = { data?.let { if (it.tracks.isNotEmpty()) play(0, it.queue) } },
+            onPlay = { data?.let { if (it.tracks.isNotEmpty()) heroPlay(ctx, here) { play(0, it.queue) } } },
             onShuffle = { data?.let { if (it.tracks.isNotEmpty()) play(0, it.queue, shuffled = true) } },
-            onRow = { i -> data?.let { if (!openIfPlaying(it.queue, i, openPlayer)) play(i, it.queue) } },
+            onRow = { i -> data?.let { if (!openIfPlaying(it.queue, i, page, openPlayer)) play(i, it.queue) } },
             onCopy = {
                 data?.let { d ->
                     if (d.tracks.isNotEmpty()) scope.launch {
@@ -875,7 +932,7 @@ private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack:
                 }
             },
             onRetry = { retry++ },
-            onMore = { i -> data?.let { d -> d.queue.getOrNull(i)?.let { menus.track(MenuTarget(it, albumId = id, albumArt = d.cover)) } } },
+            onMore = { i -> data?.let { d -> d.queue.getOrNull(i)?.let { menus.track(MenuTarget(it, albumArt = d.cover)) } } },
             onLink = { i -> data?.queue?.getOrNull(i)?.let { menus.link(LinkTarget.song(it)) } },
             onListMenu = {
                 data?.let { d -> menus.list(ListMenuTarget(null, ListMenuUi(d.queue.count { c.linker.stateOf(it).let { s -> s != LinkState.MATCHED && s != LinkState.OTHER } }, own = false), d.ui.title, d.cover, d.listItems())) }
@@ -904,14 +961,16 @@ private fun ArtistRoute(c: AppContainer, id: String, onBack: () -> Unit, onAlbum
     val data = remember(loaded, playingKey, version, linkVersion) {
         loaded?.page?.let { BrowseMapping.artist(id, it, { src, key -> c.links.song(src, key)?.state }, playingKey) }
     }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, data?.ui?.name.orEmpty(), shuffled)
+    val page = QueueContext.artist(id, data?.ui?.name.orEmpty())
+    val here = now?.queue?.context?.matches(page) == true
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, page, shuffled)
     ArtistScreen(
-        data?.ui, playing = now?.playing == true,
+        data?.ui, playing = now?.playing == true, heroPlaying = here && now?.playing == true,
         actions = DetailActions(
             onBack = onBack,
-            onPlay = { data?.let { if (it.tracks.isNotEmpty()) play(0, it.queue) } },
+            onPlay = { data?.let { if (it.tracks.isNotEmpty()) heroPlay(ctx, here) { play(0, it.queue) } } },
             onShuffle = { data?.let { if (it.tracks.isNotEmpty()) play(0, it.queue, shuffled = true) } },
-            onRow = { i -> data?.let { if (!openIfPlaying(it.queue, i, openPlayer)) play(i, it.queue) } },
+            onRow = { i -> data?.let { if (!openIfPlaying(it.queue, i, page, openPlayer)) play(i, it.queue) } },
             onAlbum = { i -> data?.albumIds?.getOrNull(i)?.let(onAlbum) },
             onArtist = { i -> data?.artistIds?.getOrNull(i)?.let(onArtist) },
             onRetry = { retry++ },
@@ -945,14 +1004,16 @@ private fun MbArtistRoute(c: AppContainer, mbid: String, onBack: () -> Unit, onA
     val data = remember(p, playingKey, version, linkVersion) {
         p?.takeIf { !it.loading && it.error.isEmpty() }?.let { MbArtistMapping.page(it, c.mbArtistName(mbid), { src, key -> c.links.song(src, key)?.state }, playingKey) }
     }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, data?.ui?.name.orEmpty(), shuffled) }
+    val pageCtx = QueueContext.mbArtist(mbid, data?.ui?.name.orEmpty())
+    val here = now?.queue?.context?.matches(pageCtx) == true
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, pageCtx, shuffled) }
     ArtistScreen(
-        data?.ui, playing = now?.playing == true,
+        data?.ui, playing = now?.playing == true, heroPlaying = here && now?.playing == true,
         actions = DetailActions(
             onBack = onBack,
-            onPlay = { data?.let { play(0, it.queue) } },
+            onPlay = { data?.let { heroPlay(ctx, here) { play(0, it.queue) } } },
             onShuffle = { data?.let { play(0, it.queue, shuffled = true) } },
-            onRow = { i -> data?.let { d -> d.queueIndex(i).takeIf { it >= 0 }?.let { q -> if (!openIfPlaying(d.queue, q, openPlayer)) play(q, d.queue) } } },
+            onRow = { i -> data?.let { d -> d.queueIndex(i).takeIf { it >= 0 }?.let { q -> if (!openIfPlaying(d.queue, q, pageCtx, openPlayer)) play(q, d.queue) } } },
             onArtist = { i -> data?.similarIds?.getOrNull(i)?.let(onArtist) },
             onRetry = { retry++ },
             onMore = { i -> data?.let { d -> d.queue.getOrNull(d.queueIndex(i))?.let { menus.track(MenuTarget(it)) } } },
@@ -976,6 +1037,8 @@ private fun PlayerRoute(
     c: AppContainer, p0: com.muratkirazkaya.meiro.playback.PlayerUi, bars: SystemBars, sheetTab: com.muratkirazkaya.meiro.ui.screens.PlayerTab?,
     onSheet: (com.muratkirazkaya.meiro.ui.screens.PlayerTab?) -> Unit,
     onClose: () -> Unit, onSnack: (String) -> Unit, onSnackUndo: (String, SnackUndo?) -> Unit,
+    /** The swipe up that raises the lyrics, the pages the title, the artist and the context line open, and what opens a context. */
+    pull: SheetPull, nav: MenuNav, onContext: (QueueContext) -> Unit,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1024,10 +1087,24 @@ private fun PlayerRoute(
             onTab = { onSheet(it) },
             onMore = { menus.track(MenuTarget(p.item)) },
             onLink = { menus.link(LinkTarget.song(p.item)) },
+            // The line over the cover, the title and the artist are links: the list the queue plays from, the album, the artist.
+            onContext = { p.queue.context.takeIf { it.opensPage }?.let { q -> onClose(); onContext(q) } },
+            onTitle = {
+                if (p.item.albumId.isNotEmpty() || p.item.album.isNotBlank()) scope.launch {
+                    val id = TrackMenuMapping.albumPage(p.item) { al, ar -> c.findAlbum(al, ar) }
+                    if (id == null) onSnack("Albüm bulunamadı") else { nav.closePlayer(); nav.openAlbum(id) }
+                }
+            },
+            onArtist = {
+                if (p.item.artistId.isNotEmpty() || p.item.artist.isNotBlank()) scope.launch {
+                    val id = TrackMenuMapping.artistPage(p.item) { c.findArtist(it) }
+                    if (id == null) onSnack("Sanatçı bulunamadı") else { nav.closePlayer(); nav.openArtist(id) }
+                }
+            },
             onLike = { c.ytmLikes.toggle(videoId) { like, _ -> onSnack(likeFailed(p.item.title, like)) } },
         ),
     )
-    SheetPresence(sheetTab) { shownTab ->
+    SheetPresence(sheetTab, pull, com.muratkirazkaya.meiro.ui.screens.PlayerTab.Lyrics) { shownTab ->
         val tabs = c.trackTabs
         val key = p.item.key
         // The tab's load starts when it shows and again when the track changes under it (`loadPanel`).
@@ -1061,7 +1138,7 @@ private fun PlayerRoute(
                 onLyricSeek = { PlaybackHost.seekTo(ctx, it) },
                 // The desktop's related rows (`directQueue`, source "Related"): the related list becomes the queue from
                 // that track. The playing track's row does nothing (the player is already open).
-                onRelated = { i -> if (relatedQueue.getOrNull(i)?.key != key) PlaybackHost.playQueue(ctx, relatedQueue, i, RELATED_SOURCE) },
+                onRelated = { i -> if (relatedQueue.getOrNull(i)?.key != key) PlaybackHost.playQueue(ctx, relatedQueue, i, QueueContext.related()) },
                 onRowMore = { i -> p.queue.items.getOrNull(i)?.let { menus.track(MenuTarget(it)) } },
                 onRelatedMore = { i -> relatedQueue.getOrNull(i)?.let { menus.track(MenuTarget(it)) } },
                 onRowLink = { i -> p.queue.items.getOrNull(i)?.let { menus.link(LinkTarget.song(it)) } },
@@ -1071,9 +1148,6 @@ private fun PlayerRoute(
         )
     }
 }
-
-/** The name of a queue played from the related tab (the player's "Çalınıyor" line). */
-private const val RELATED_SOURCE = "Benzerler"
 
 /** Light status bar icons while the full player (dark, whatever the theme) is shown; the theme's own afterwards. */
 @Composable
@@ -1125,7 +1199,7 @@ private fun HistoryRoute(c: AppContainer, signedIn: Boolean, onBack: () -> Unit,
             onQuery = { query = it },
             onMenu = onMenu,
             onChip = { if (it != filter) { filter = it; scope.launch { state.scrollToItem(0) } } },
-            onRow = { i -> plays.getOrNull(i)?.let { playRow(ctx, listOf(it), 0, "Dinleme geçmişi", openPlayer) } },
+            onRow = { i -> plays.getOrNull(i)?.let { playRow(ctx, listOf(it), 0, QueueContext.history(), openPlayer) } },
             onMore = { i -> plays.getOrNull(i)?.let { menus.track(MenuTarget(it)) } },
             onLink = { i -> plays.getOrNull(i)?.let { menus.link(LinkTarget.song(it)) } },
         ),

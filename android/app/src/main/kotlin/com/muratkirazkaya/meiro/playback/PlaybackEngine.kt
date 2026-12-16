@@ -59,7 +59,7 @@ data class QueueView(
     val index: Int = 0,
     val recStart: Int = -1,
     val suggested: Set<String> = emptySet(),
-    val source: String = "",
+    val context: QueueContext = QueueContext.NONE,
     val upNextError: String = "",
 ) {
     /** How many chosen tracks follow the one playing (the generated ones not counted). */
@@ -235,15 +235,15 @@ class PlaybackEngine(
      * starts at a random track of the list in its own order and turns shuffle mode on, so the list order is kept for
      * turning it off again.
      */
-    fun playQueue(items: List<QItem>, index: Int = 0, source: String = "", shuffled: Boolean = false) {
+    fun playQueue(items: List<QItem>, index: Int = 0, context: QueueContext = QueueContext.NONE, shuffled: Boolean = false) {
         if (items.isEmpty()) return
         if (shuffled) shuffle = true
         val i = if (shuffled) random.nextInt(items.size) else index.coerceIn(0, items.size - 1)
-        queue.replace(items[i], items, i, source)
+        queue.replace(items[i], items, i, context)
         upNext.suggested.clear()
         upNext.reset(if (items[i].provider() == Source.YTM) items[i].key else "")
         if (shuffle) queue.shuffleQueue()
-        log("queue: ${items.size} tracks from \"$source\", started at ${if (shuffled) "random place $i of the list" else "place $i"}, shuffle ${if (shuffle) "on" else "off"}")
+        log("queue: ${items.size} tracks from \"${context.name}\" (${context.kind} ${context.id}), started at ${if (shuffled) "random place $i of the list" else "place $i"}, shuffle ${if (shuffle) "on" else "off"}")
         skipped = 0
         startTrack(queue.at(queue.index))
     }
@@ -255,7 +255,7 @@ class PlaybackEngine(
      */
     fun playFromQueue(index: Int) {
         if (index !in 0 until queue.size || (index == queue.index && current != null)) return
-        playQueue(queue.items.toList(), index, queue.source)
+        playQueue(queue.items.toList(), index, queue.context)
     }
 
     /** `setShuffle`: arranges the queue behind the track playing, or puts it back in the order it had. */
@@ -294,11 +294,11 @@ class PlaybackEngine(
 
     /**
      * `enqueue`: adds a chosen track without changing the one playing, after it ([playNext]) or at the end of the chosen
-     * tracks (ahead of the generated ones). With nothing playing it plays the track alone, as a queue named [ENQUEUE_SOURCE].
+     * tracks (ahead of the generated ones). With nothing playing it plays the track alone, as a queue of the [ContextKind.Queue] kind.
      */
     fun enqueue(item: QItem, playNext: Boolean): QueueAdd? {
         if (item.queueKey().isEmpty()) return null
-        if (current == null || queue.size == 0) { playQueue(listOf(item), 0, ENQUEUE_SOURCE); return null }
+        if (current == null || queue.size == 0) { playQueue(listOf(item), 0, QueueContext.queue()); return null }
         val add = queue.insert(item, playNext, autoPlay)
         log("queue: ${if (playNext) "next" else "end"} ${item.provider()}:${item.key}, ${queue.size} tracks")
         queueChanged()
@@ -742,7 +742,7 @@ class PlaybackEngine(
             if (c == null) null
             else PlayerUi(
                 c, shownPlaying(), (if (offPlayer()) pending ?: 0L else pos).coerceAtLeast(0), totalMs, loading, errorText,
-                QueueView(queue.items.toList(), queue.index, queue.recStart, upNext.suggested.toSet(), queue.source, upNext.error),
+                QueueView(queue.items.toList(), queue.index, queue.recStart, upNext.suggested.toSet(), queue.context, upNext.error),
                 shuffle, repeat, autoPlay,
                 prep = loading && SystemClock.elapsedRealtime() - loadingSince >= PREP_VEIL_MS,
             ),
@@ -762,7 +762,7 @@ class PlaybackEngine(
     private fun snapshot(): QueueSnapshot {
         val pos = if (offPlayer()) pending ?: 0L else player.currentPosition
         return QueueSnapshot(
-            queue.items.toList(), queue.index, pos.coerceAtLeast(0), shuffle, repeat, queue.source, queue.recStart,
+            queue.items.toList(), queue.index, pos.coerceAtLeast(0), shuffle, repeat, queue.context, queue.recStart,
             queue.generated.toSet(), upNext.suggested.toSet(), queue.playNext, queue.keptOrder(),
         )
     }
@@ -780,7 +780,7 @@ class PlaybackEngine(
      */
     fun restore(s: QueueSnapshot?) {
         if (s == null || current != null || s.items.isEmpty()) return
-        queue.load(s.items, s.index, s.source, s.recStart, s.generated, s.playNext, s.kept)
+        queue.load(s.items, s.index, s.context, s.recStart, s.generated, s.playNext, s.kept)
         shuffle = s.shuffle; repeat = s.repeat
         upNext.suggested.addAll(s.suggested)
         val item = queue.at(queue.index)
@@ -811,8 +811,6 @@ class PlaybackEngine(
         /** The veil, the rings and "Hazırlanıyor…" wait this long: a found URL (most plays) never flashes them. */
         const val PREP_VEIL_MS = 400L
         const val SAVE_EVERY_MS = 5_000L
-        /** The name of a queue a menu's "Sıradaki olarak çal" or "Kuyruğa ekle" started (the desktop's "Queue"). */
-        const val ENQUEUE_SOURCE = "Kuyruk"
 
         /**
          * What the media notification and the lock screen show of a track (the mock's `lock`): its title, its artist and

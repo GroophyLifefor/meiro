@@ -55,6 +55,8 @@ fun ArtistScreen(
     state: LazyListState = rememberLazyListState(),
     /** The error block's title: the service the page comes from did not answer. */
     errorTitle: String = "YouTube Music cevap vermedi",
+    /** This page is the list the queue plays from, and it plays: the hero button shows pause. */
+    heroPlaying: Boolean = false,
 ) {
     Column(Modifier.fillMaxSize()) {
         TopBar("", onBack = actions.onBack, avatar = false)
@@ -66,7 +68,7 @@ fun ArtistScreen(
             item {
                 DetailHero(ui.cover, ui.name, ui.kind, logo = null, round = true) {
                     HeroLabelButton("hero.shuffleBtn", MeiroIcons.Shuffle, "Karıştır", tonal = true, onClick = actions.onShuffle)
-                    HeroPlayButton(actions.onPlay, margin = 0.dp)
+                    HeroPlayButton(actions.onPlay, margin = 0.dp, playing = heroPlaying)
                     // The last button takes what is left: on a narrow screen its label ends in an ellipsis.
                     HeroLabelButton("hero.linkBtn", MeiroIcons.Link, "Bağı değiştir", tonal = false, onClick = actions.onArtistLink, modifier = Modifier.weight(1f, fill = false))
                 }

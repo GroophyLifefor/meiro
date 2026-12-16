@@ -17,8 +17,9 @@ import com.muratkirazkaya.meiro.youtube.MusicItem
 import com.muratkirazkaya.meiro.youtube.TargetKind
 
 /** An album page: what it shows, the tracks a tap plays (in page order) and the album's own picture. */
-class AlbumData(val ui: AlbumUi, val tracks: List<MusicItem>, val cover: String) {
-    val queue: List<QItem> get() = tracks.map { it.toQItem() }
+class AlbumData(val ui: AlbumUi, val tracks: List<MusicItem>, val cover: String, val albumId: String = "") {
+    /** The tracks as the queue holds them: each knows the album it is on (its title and page id), whatever its row said. */
+    val queue: List<QItem> get() = tracks.map { it.toQItem().copy(album = ui.title, albumId = albumId) }
 
     /** `duplicateAsMeiro` (`librarypage.go:164`): the tracks as list items, each `unknown`, with the album's picture. */
     fun listItems(): List<Item> = tracks.map { t ->
@@ -32,8 +33,9 @@ class AlbumData(val ui: AlbumUi, val tracks: List<MusicItem>, val cover: String)
 }
 
 /** An artist page: what it shows, the popular tracks a tap plays, and the browse ids the shelves open. */
-class ArtistData(val ui: ArtistUi, val tracks: List<MusicItem>, val albumIds: List<String>, val artistIds: List<String>) {
-    val queue: List<QItem> get() = tracks.map { it.toQItem() }
+class ArtistData(val ui: ArtistUi, val tracks: List<MusicItem>, val albumIds: List<String>, val artistIds: List<String>, val pageId: String = "") {
+    /** The popular tracks; one whose byline links no artist is the page's own artist's. */
+    val queue: List<QItem> get() = tracks.map { t -> t.toQItem().let { if (it.artistId.isEmpty()) it.copy(artistId = pageId) else it } }
 }
 
 /** What the album and artist pages show for a YouTube Music browse page (`V.album`, `V.artist`). */
@@ -81,7 +83,7 @@ object BrowseMapping {
             title = page.title, cover = CoverSpec(art.ifEmpty { null }, hue(id), 80), kind = albumKind(page, tracks.size),
             rows = rows, nums = tracks.mapIndexed { i, t -> t.index.ifEmpty { "${i + 1}" } },
         )
-        return AlbumData(ui, tracks, art)
+        return AlbumData(ui, tracks, art, id)
     }
 
     /**
@@ -102,6 +104,6 @@ object BrowseMapping {
             albums = albums.map { a -> TileData(a.browseId, a.title, SearchMapping.bylineText(a), CoverSpec(url(a.thumbnail), hue(a.browseId), 80), Provider.Ytm) },
             similar = similar.map { a -> TileData(a.browseId, a.title, SIMILAR_META, CoverSpec(url(a.thumbnail), hue(a.browseId), 80), Provider.Ytm) },
         )
-        return ArtistData(ui, tracks, albums.map { it.browseId }, similar.map { it.browseId })
+        return ArtistData(ui, tracks, albums.map { it.browseId }, similar.map { it.browseId }, id)
     }
 }

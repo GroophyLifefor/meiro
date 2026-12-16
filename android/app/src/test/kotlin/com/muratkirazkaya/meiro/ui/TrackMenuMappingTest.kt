@@ -44,7 +44,7 @@ class TrackMenuMappingTest {
         assertEquals("eşleşti", b.link)
         assertEquals("https://i.ytimg.com/a.jpg", b.cover.url)
         // An album page names its album by id even when the row carries no album name.
-        assertTrue(TrackMenuMapping.menu(MenuTarget(sc, albumId = "MPREb_x"), null).album)
+        assertTrue(TrackMenuMapping.menu(MenuTarget(sc.copy(albumId = "MPREb_x")), null).album)
     }
 
     /** `libraryItem`: the key and URL a list keeps, unknown, the length in ms, the album page's cover, refs only when merged. */

@@ -76,6 +76,17 @@ fun playerCloses(pulled: Float, height: Float, velocityY: Float, flick: Float): 
 fun playerOpens(risen: Float, height: Float, velocityY: Float, flick: Float): Boolean =
     risen > Gestures.SHEET_CLOSE * height || -velocityY > flick
 
+/** The sheet's height as a share of the screen's (the mock's `.sheet.tall`). */
+const val SHEET_TALL_SHARE = 0.88f
+
+/** How far open the lyrics sheet is (0..1) with a finger [risen] px up from where it went down, on a screen [screenHeight] px tall. */
+fun lyricsPullShare(risen: Float, screenHeight: Float): Float =
+    if (screenHeight <= 0f) 0f else (risen / (screenHeight * SHEET_TALL_SHARE)).coerceIn(0f, 1f)
+
+/** The lyrics raised [risen] px (out of a screen [screenHeight] px tall) and let go at [velocityY] px/s (up negative) open for good: the sheet's numbers. */
+fun lyricsOpens(risen: Float, screenHeight: Float, velocityY: Float, flick: Float): Boolean =
+    risen > Gestures.SHEET_CLOSE * screenHeight * SHEET_TALL_SHARE || -velocityY > flick
+
 /** How far closed the full player is (0 open, 1 closed) with a finger [dy] px from where it went down: pulling it down from open, or raising it from closed. */
 fun playerClosedShare(opening: Boolean, dy: Float, height: Float): Float =
     if (height <= 0f) (if (opening) 1f else 0f) else ((if (opening) 1f else 0f) + dy / height).coerceIn(0f, 1f)

@@ -79,6 +79,8 @@ fun AlbumScreen(
     actions: DetailActions,
     error: String? = null,
     state: LazyListState = rememberLazyListState(),
+    /** This page is the list the queue plays from, and it plays: the hero button shows pause. */
+    heroPlaying: Boolean = false,
 ) {
     val c = Meiro.colors
     Column(Modifier.fillMaxSize()) {
@@ -94,7 +96,7 @@ fun AlbumScreen(
                 DetailHero(ui.cover, ui.title, ui.kind, Provider.Ytm) {
                     IconButton("hero.downloadBtn", "hero.download.icon", MeiroIcons.Download, c.onSurfaceVariant, actions.onDownload)
                     IconButton("hero.shuffleBtn", "hero.shuffle.icon", MeiroIcons.Shuffle, c.onSurfaceVariant, actions.onShuffle)
-                    HeroPlayButton(actions.onPlay)
+                    HeroPlayButton(actions.onPlay, playing = heroPlaying)
                     IconButton("hero.copyBtn", "hero.copy.icon", MeiroIcons.Copy, c.onSurfaceVariant, actions.onCopy)
                     IconButton("hero.shareBtn", "hero.share.icon", MeiroIcons.Share, c.onSurfaceVariant, actions.onShare)
                 }

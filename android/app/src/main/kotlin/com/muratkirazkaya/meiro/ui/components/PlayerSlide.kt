@@ -50,6 +50,58 @@ fun PlayerPresence(slide: PlayerSlide, open: Boolean, content: @Composable () ->
     }
 }
 
+/**
+ * The finger raises the lyrics out of the full player ([pull]): a swipe up, not from the seek bar (see [blocksPlayerDrag]).
+ * Let go, [onCommit] runs past [Gestures.SHEET_CLOSE] of the sheet's height or with an upward flick; either way
+ * [SheetPresence] then settles the sheet from where the finger left it. The axis rules are [playerDrag]'s.
+ */
+@Composable
+fun Modifier.lyricsPull(pull: SheetPull, enabled: Boolean, guard: TabSwipeGuard?, onCommit: () -> Unit): Modifier {
+    val commit by rememberUpdatedState(onCommit)
+    if (!enabled) return this
+    return pointerInput(pull, guard) {
+        val flick = Gestures.FLICK_DP_S.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            guard?.blocked = false
+            val tracker = VelocityTracker()
+            tracker.addPointerInputChange(down)
+            var dx = 0f
+            var dy = 0f
+            var mine = false
+            try {
+                while (true) {
+                    val ev = awaitPointerEvent(if (mine) PointerEventPass.Initial else PointerEventPass.Main)
+                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                    if (guard?.blocked == true) return@awaitEachGesture
+                    if (!ch.pressed) {
+                        if (mine) {
+                            tracker.addPointerInputChange(ch)
+                            val v = tracker.calculateVelocity().y
+                            if (lyricsOpens(-dy, size.height.toFloat(), v, flick)) commit()
+                        }
+                        return@awaitEachGesture
+                    }
+                    if (!mine && ch.previousPressed && ch.isConsumed) return@awaitEachGesture
+                    val d = ch.positionChangeIgnoreConsumed()
+                    dx += d.x
+                    dy += d.y
+                    tracker.addPointerInputChange(ch)
+                    if (!mine) when (dragAxis(dx, dy, viewConfiguration.touchSlop)) {
+                        null -> continue
+                        Axis.X -> return@awaitEachGesture
+                        Axis.Y -> if (dy > 0f) return@awaitEachGesture else { mine = true; pull.active = true }
+                    }
+                    ch.consume()
+                    pull.share = lyricsPullShare(-dy, size.height.toFloat())
+                }
+            } finally {
+                pull.active = false
+            }
+        }
+    }
+}
+
 /** Set by the player's own slider when a touch starts on it, so the pull-down leaves that touch alone. */
 val LocalPlayerDragGuard = staticCompositionLocalOf<TabSwipeGuard?> { null }
 

@@ -116,7 +116,7 @@ fun UpNextSheet(
             }
             when (tab) {
                 PlayerTab.UpNext -> QueueList(ui, playing, actions, state, Modifier.weight(1f))
-                PlayerTab.Lyrics -> LyricsTab(lyrics, positionMs, actions, Modifier.weight(1f))
+                PlayerTab.Lyrics -> LyricsTab(lyrics, positionMs, actions, Modifier.weight(1f), playing)
                 PlayerTab.Related -> RelatedTab(related, playing, actions, Modifier.weight(1f))
             }
         }

@@ -96,6 +96,8 @@ fun PlaylistScreen(
     onRetry: () -> Unit = {},
     tools: PlaylistTools = PlaylistTools(),
     toolActions: PlaylistToolActions = PlaylistToolActions(),
+    /** This page is the list the queue plays from, and it plays: the hero button shows pause. */
+    heroPlaying: Boolean = false,
 ) {
     val c = Meiro.colors
     Column(Modifier.fillMaxSize()) {
@@ -113,7 +115,7 @@ fun PlaylistScreen(
             if (tools.searching) item(key = "search") {
                 SearchField(tools.query, toolActions.onQuery, {}, toolActions.onSearch, placeholder = "Listede ara", keyPrefix = "plsearch", alwaysClose = true, autoFocus = true)
             }
-            item { Hero(ui, onPlay, onShuffle, onDownload, if (tools.share) toolActions.onShare else ({})) }
+            item { Hero(ui, onPlay, onShuffle, onDownload, if (tools.share) toolActions.onShare else ({}), heroPlaying) }
             item {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
@@ -138,12 +140,12 @@ fun PlaylistScreen(
 }
 
 @Composable
-private fun Hero(ui: PlaylistUi, onPlay: () -> Unit, onShuffle: () -> Unit, onDownload: () -> Unit = {}, onShare: () -> Unit = {}) {
+private fun Hero(ui: PlaylistUi, onPlay: () -> Unit, onShuffle: () -> Unit, onDownload: () -> Unit = {}, onShare: () -> Unit = {}, playing: Boolean = false) {
     val c = Meiro.colors
     DetailHero(ui.cover, ui.title, ui.kind, ui.provider) {
         IconButton("hero.downloadBtn", "hero.download.icon", MeiroIcons.Download, c.onSurfaceVariant, onDownload)
         IconButton("hero.shuffleBtn", "hero.shuffle.icon", MeiroIcons.Shuffle, c.onSurfaceVariant, onShuffle)
-        HeroPlayButton(onPlay)
+        HeroPlayButton(onPlay, playing = playing)
         IconButton("hero.editBtn", "hero.edit.icon", MeiroIcons.Edit, c.onSurfaceVariant)
         IconButton("hero.shareBtn", "hero.share.icon", MeiroIcons.Share, c.onSurfaceVariant, onShare)
     }

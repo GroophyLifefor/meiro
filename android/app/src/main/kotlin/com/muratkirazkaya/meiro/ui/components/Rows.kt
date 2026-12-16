@@ -86,20 +86,30 @@ fun SourceLogo(key: String, source: Provider, dim: Boolean) {
 enum class Provider { Ytm, Sc, Meiro }
 
 /** What the library list shows for one list. [meta] is the line under the name (the [logo] is added before it). */
-data class ListRowData(val id: String, val name: String, val meta: String, val cover: CoverSpec, val logo: Provider = Provider.Meiro)
+data class ListRowData(
+    val id: String, val name: String, val meta: String, val cover: CoverSpec, val logo: Provider = Provider.Meiro,
+    /** The list the queue plays from: primary tint, a coloured name and, while it plays, the equaliser on its cover (the mock's `.row.now`). */
+    val now: Boolean = false,
+)
 
-/** The mock's `listRow`: 48dp cover (8dp radius), name, logo and meta line, the ⋮ button ([onMore]: the list menu). */
+/**
+ * The mock's `listRow`: 48dp cover (8dp radius), name, logo and meta line, the ⋮ button ([onMore]: the list menu). The
+ * list that is playing ([ListRowData.now]) is marked as the playing song's row is; [playing] says the audio runs.
+ */
 @Composable
-fun ListRow(p: String, row: ListRowData, onClick: () -> Unit, modifier: Modifier = Modifier, onMore: () -> Unit = {}) {
+fun ListRow(p: String, row: ListRowData, onClick: () -> Unit, modifier: Modifier = Modifier, onMore: () -> Unit = {}, playing: Boolean = false) {
     val c = Meiro.colors
     Row(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).clickableNoIndication(onClick).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        modifier.fillMaxWidth().heightIn(min = 64.dp)
+            .then(if (row.now) Modifier.background(c.primary.copy(alpha = 0.12f)) else Modifier)
+            .clickableNoIndication(onClick).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(row.cover, 8.dp, "$p.cover", Modifier.size(48.dp))
+        val eq = row.now && playing
+        Cover(row.cover, 8.dp, if (eq) "$p.cv" else "$p.cover", Modifier.size(48.dp)) { if (eq) Equaliser("$p.eq") }
         Column(Modifier.weight(1f)) {
-            MText(row.name, MeiroType.ListTitle, c.onSurface, "$p.title", Modifier.fillMaxWidth(), maxLines = 1)
+            MText(row.name, MeiroType.ListTitle, if (row.now) c.primary else c.onSurface, "$p.title", Modifier.fillMaxWidth(), maxLines = 1)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 SourceLogo("$p.logo", row.logo, false)
                 MText(row.meta, MeiroType.ListMeta, c.onSurfaceVariant, "$p.meta", Modifier.weight(1f, fill = false), maxLines = 1)
@@ -224,7 +234,7 @@ private fun PreviewChip(key: String) {
 
 /** The mock's `.eq`: 45% black over the cover, three 3dp white bars that grow and shrink (6..16dp, 1 s, 0.2 s apart). */
 @Composable
-private fun Equaliser(key: String) {
+internal fun Equaliser(key: String) {
     val t = rememberInfiniteTransition(label = "eq")
     Row(
         Modifier.fillMaxSize().inv(key, bg = Color.Black.copy(alpha = 0.45f), radiusDp = 8f).background(Color.Black.copy(alpha = 0.45f)),
@@ -237,6 +247,22 @@ private fun Equaliser(key: String) {
                 label = "eq$i",
             )
             Box(Modifier.width(3.dp).height(h.dp).clip(RoundedCornerShape(2.dp)).background(Color.White))
+        }
+    }
+}
+
+/** The equaliser of a tile's badge (the mock's `.tile .art .eq`): three 2dp white bars that grow and shrink (4..10dp). */
+@Composable
+internal fun MiniEqualiser() {
+    val t = rememberInfiniteTransition(label = "eqmini")
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        for (i in 0..2) {
+            val h by t.animateFloat(
+                4f, 10f,
+                infiniteRepeatable(tween(500, delayMillis = 0, easing = LinearEasing), RepeatMode.Reverse, androidx.compose.animation.core.StartOffset(i * 200)),
+                label = "eqm$i",
+            )
+            Box(Modifier.width(2.dp).height(h.dp).clip(RoundedCornerShape(1.dp)).background(Color.White))
         }
     }
 }

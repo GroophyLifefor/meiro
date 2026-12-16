@@ -85,6 +85,8 @@ data class NowPlayingUi(
     val shuffle: Boolean,
     val repeat: RepeatMode,
     val background: Brush? = null,
+    /** The "Çalınıyor" line opens the page of the list the queue plays from. */
+    val contextOpens: Boolean = false,
 )
 
 class NowPlayingActions(
@@ -103,6 +105,12 @@ class NowPlayingActions(
     val onLink: () -> Unit = {},
     /** M6h: the heart, the YouTube Music like of the track playing (does nothing signed out). */
     val onLike: () -> Unit = {},
+    /** The "Çalınıyor" line: the page of the list the queue plays from. */
+    val onContext: () -> Unit = {},
+    /** The title: the track's album page. */
+    val onTitle: () -> Unit = {},
+    /** The artist: the artist's page. */
+    val onArtist: () -> Unit = {},
 )
 
 private val White = Color.White
@@ -137,7 +145,10 @@ fun NowPlayingScreen(ui: NowPlayingUi, bars: SystemBars, actions: NowPlayingActi
         Column(Modifier.fillMaxSize().padding(top = bars.top)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton("np.closeBtn", "np.close.icon", MeiroIcons.Down, White, actions.onClose)
-                Column(Modifier.weight(1f).inv("np.ctx"), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    Modifier.weight(1f).inv("np.ctx").then(if (ui.contextOpens) Modifier.clickableNoIndication(actions.onContext) else Modifier),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     MText("Çalınıyor".uppercase(TR), MeiroType.NpKicker, White, "np.ctx.kicker", Modifier.fillMaxWidth().alpha(0.75f), maxLines = 1, textAlign = TextAlign.Center)
                     if (ui.context.isNotEmpty()) MText(ui.context, MeiroType.NpContext, White, "np.ctx.label", Modifier.fillMaxWidth(), maxLines = 1, textAlign = TextAlign.Center)
                 }
@@ -152,8 +163,8 @@ fun NowPlayingScreen(ui: NowPlayingUi, bars: SystemBars, actions: NowPlayingActi
             ) { if (ui.preparing) PrepVeil() }
             Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    MText(ui.title, MeiroType.NpTitle, White, "np.title", Modifier.fillMaxWidth(), maxLines = 1)
-                    MText(ui.artist, MeiroType.NpArtist, White, "np.artist", Modifier.fillMaxWidth().alpha(0.8f))
+                    MText(ui.title, MeiroType.NpTitle, White, "np.title", Modifier.fillMaxWidth().clickableNoIndication(actions.onTitle), maxLines = 1)
+                    MText(ui.artist, MeiroType.NpArtist, White, "np.artist", Modifier.fillMaxWidth().alpha(0.8f).clickableNoIndication(actions.onArtist))
                     Spacer(Modifier.height(6.dp))
                     LinkChip(ui.link, actions.onLink)
                 }

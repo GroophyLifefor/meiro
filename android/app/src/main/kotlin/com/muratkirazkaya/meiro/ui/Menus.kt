@@ -175,14 +175,14 @@ fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, sna
                 onArtist = {
                     m.track = null
                     launch("artist") {
-                        val id = c.findArtist(TrackMenuMapping.firstArtist(item.artist))
+                        val id = TrackMenuMapping.artistPage(item) { c.findArtist(it) }
                         if (id == null) snack("Sanatçı bulunamadı") else { nav.closePlayer(); nav.openArtist(id) }
                     }
                 },
                 onAlbum = {
                     m.track = null
                     launch("album") {
-                        val id = t.albumId ?: c.findAlbum(item.album, TrackMenuMapping.firstArtist(item.artist))
+                        val id = TrackMenuMapping.albumPage(item) { al, ar -> c.findAlbum(al, ar) }
                         if (id == null) snack("Albüm bulunamadı") else { nav.closePlayer(); nav.openAlbum(id) }
                     }
                 },

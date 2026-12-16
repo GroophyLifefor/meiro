@@ -14,7 +14,7 @@ data class QueueSnapshot(
     val positionMs: Long,
     val shuffle: Boolean,
     val repeat: RepeatMode,
-    val source: String,
+    val context: QueueContext,
     val recStart: Int = -1,
     val generated: Set<String> = emptySet(),
     val suggested: Set<String> = emptySet(),
@@ -39,7 +39,8 @@ object QueueJson {
         put("positionMs", s.positionMs)
         put("shuffle", s.shuffle)
         put("repeat", s.repeat.name)
-        put("source", s.source)
+        put("source", s.context.name)
+        put("ctx", JSONObject().put("kind", s.context.kind.name).put("id", s.context.id).put("name", s.context.name))
         put("recStart", s.recStart)
         put("generated", JSONArray(s.generated.toList()))
         put("suggested", JSONArray(s.suggested.toList()))
@@ -57,7 +58,7 @@ object QueueJson {
             positionMs = o.optLong("positionMs", 0).coerceAtLeast(0),
             shuffle = o.optBoolean("shuffle", false),
             repeat = RepeatMode.entries.firstOrNull { it.name == o.optString("repeat") } ?: RepeatMode.Off,
-            source = o.optString("source", ""),
+            context = context(o),
             recStart = o.optInt("recStart", -1).let { if (it in 0 until items.size) it else -1 },
             generated = strings(o.optJSONArray("generated")),
             suggested = strings(o.optJSONArray("suggested")),
@@ -66,12 +67,22 @@ object QueueJson {
         )
     } catch (e: Exception) { null }
 
+    /** The "ctx" object, else (a file of an earlier build) the plain name it had, as a context that opens nothing. */
+    private fun context(o: JSONObject): QueueContext {
+        val c = o.optJSONObject("ctx")
+        if (c == null) return QueueContext(name = o.optString("source", ""))
+        return QueueContext(
+            ContextKind.entries.firstOrNull { it.name == c.optString("kind") } ?: ContextKind.None,
+            c.optString("id", ""), c.optString("name", o.optString("source", "")),
+        )
+    }
+
     private fun item(i: QItem) = JSONObject().apply {
         put("source", i.source); put("key", i.key); put("title", i.title); put("artist", i.artist)
         put("duration", i.duration); put("thumbnail", i.thumbnail); put("kind", i.kind.name)
         put("sources", JSONArray(i.sources))
         put("refs", JSONObject().also { r -> i.refs.forEach { (k, v) -> r.put(k, v) } })
-        put("why", i.why); put("album", i.album)
+        put("why", i.why); put("album", i.album); put("albumId", i.albumId); put("artistId", i.artistId)
     }
 
     private fun items(a: JSONArray?): List<QItem> {
@@ -89,6 +100,7 @@ object QueueJson {
                 sources = strings(o.optJSONArray("sources")).toList(),
                 refs = refs?.keys()?.asSequence()?.associateWith { refs.optString(it, "") }.orEmpty(),
                 why = o.optString("why", ""), album = o.optString("album", ""),
+                albumId = o.optString("albumId", ""), artistId = o.optString("artistId", ""),
             )
         }
         return out

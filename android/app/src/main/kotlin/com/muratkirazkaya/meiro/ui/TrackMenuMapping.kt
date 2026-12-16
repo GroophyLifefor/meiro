@@ -16,10 +16,11 @@ import com.muratkirazkaya.meiro.youtube.SearchResult
 import com.muratkirazkaya.meiro.youtube.TargetKind
 
 /**
- * What a track ⋮ opened on: the track, the list it was opened from (a row of one of the user's lists, which can then
- * take it out), and the album page it was opened on (its id: "Albüme git" goes there without a search).
+ * What a track ⋮ opened on: the track (which carries its album and artist ids: "Albüme git" and "Sanatçıya git" go
+ * there without a search), the list it was opened from (a row of one of the user's lists, which can then take it out),
+ * and the cover of the album page it was opened on.
  */
-data class MenuTarget(val item: QItem, val listId: String? = null, val albumId: String? = null, val albumArt: String = "")
+data class MenuTarget(val item: QItem, val listId: String? = null, val albumArt: String = "")
 
 /** The track menu, the add-to sheet and the list menu built from the store and the queue's tracks. */
 object TrackMenuMapping {
@@ -41,7 +42,7 @@ object TrackMenuMapping {
             title = i.title, artist = i.artist,
             cover = CoverSpec(i.thumbnail.takeIf { it.startsWith("http") }, hue(i.key)),
             link = linkText(linkState), sources = sources,
-            album = t.albumId != null || i.album.isNotBlank(),
+            album = i.albumId.isNotEmpty() || i.album.isNotBlank(),
             inList = t.listId != null,
         )
     }
@@ -76,6 +77,17 @@ object TrackMenuMapping {
 
     /** The list menu of one of the user's lists: how many of its tracks are not linked to MusicBrainz. */
     fun listMenu(lib: Library): ListMenuUi = ListMenuUi(lib.items.count { it.state != LinkState.MATCHED && it.state != LinkState.OTHER }, own = true)
+
+    /**
+     * "Sanatçıya git": the artist page id the track carries; only without one, [search] looks for the first credited
+     * artist's name (null: none found).
+     */
+    suspend fun artistPage(i: QItem, search: suspend (String) -> String?): String? =
+        i.artistId.ifEmpty { null } ?: firstArtist(i.artist).takeIf { it.isNotEmpty() }?.let { search(it) }
+
+    /** "Albüme git": the album page id the track carries; only without one, [search] looks for the album's name and artist. */
+    suspend fun albumPage(i: QItem, search: suspend (String, String) -> String?): String? =
+        i.albumId.ifEmpty { null } ?: i.album.takeIf { it.isNotBlank() }?.let { search(it, firstArtist(i.artist)) }
 
     /** The first artist a credit names ("Daft Punk, Pharrell Williams" -> "Daft Punk"). */
     fun firstArtist(credit: String): String =

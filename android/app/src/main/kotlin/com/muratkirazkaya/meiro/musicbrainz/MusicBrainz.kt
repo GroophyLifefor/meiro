@@ -78,6 +78,8 @@ interface MetadataClient {
     suspend fun similarArtists(artistMbid: String): List<SimilarArtist> = emptyList()
     /** The artist itself (name, country, life-span); null when MusicBrainz does not know the id. Not in the desktop. */
     suspend fun lookupArtist(artistMbid: String): MbArtist? = null
+    /** The recording itself (its title and first credited artist); null when MusicBrainz does not know the id. Not in the desktop. */
+    suspend fun lookupRecording(recordingMbid: String): MbRecording? = null
 }
 
 /**
@@ -238,6 +240,20 @@ class MusicBrainzClient(
         return parseArtist(JSONObject(body))
     }
 
+    /** `recording/<id>`: the title and the first credited artist MusicBrainz has for it, kept for the lookup lifetime; paced. */
+    override suspend fun lookupRecording(recordingMbid: String): MbRecording? {
+        val id = recordingMbid.trim()
+        if (id.isEmpty()) return null
+        val body = try {
+            cached("mb:recording:$id", LOOKUP_TTL_MS) {
+                val url = "$mb/ws/2/recording".toHttpUrl().newBuilder().addPathSegment(id)
+                    .addQueryParameter("fmt", "json").addQueryParameter("inc", "artist-credits").build()
+                send(Request.Builder().url(url).get(), paced = true)
+            }
+        } catch (_: MbNotFoundException) { return null }
+        return parseRecording(JSONObject(body))
+    }
+
     private fun String.encodePath() = java.net.URLEncoder.encode(this, "UTF-8").replace("+", "%20")
 
     /** `fetchCached`: a fresh kept answer, else the request; only successes are kept. */
@@ -338,6 +354,15 @@ class MusicBrainzClient(
                     r.optInt("length", 0), r.optLong("total_user_count", 0), r.optLong("total_listen_count", 0),
                 )
             }
+        }
+
+        /** One `recording/<id>?inc=artist-credits` answer: its title and the first artist credit's name. */
+        fun parseRecording(o: JSONObject): MbRecording? {
+            val title = if (o.isNull("title")) "" else o.optString("title")
+            if (title.isEmpty()) return null
+            val credit = o.optJSONArray("artist-credit")?.optJSONObject(0)
+            val artist = credit?.let { c -> (if (c.isNull("name")) "" else c.optString("name")).ifEmpty { c.optJSONObject("artist")?.optString("name").orEmpty() } }.orEmpty()
+            return MbRecording(o.optString("id"), title, artist, lengthMs = o.optInt("length", 0))
         }
 
         /** `mbArtistRecordings`: MusicBrainz's recordings of an artist (no artist name, no listeners). */

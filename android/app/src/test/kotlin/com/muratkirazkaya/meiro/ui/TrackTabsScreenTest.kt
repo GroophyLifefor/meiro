@@ -119,10 +119,10 @@ class TrackTabsScreenTest {
 class TrackTabsMappingTest {
     private val timed = FoundLyrics("a\nb", listOf(LyricLine(0, "a"), LyricLine(900, "b")), "Source: LRCLIB")
 
-    @Test fun lyricsOfAnotherTrackOrLoadingShowNothing() {
-        assertEquals(LyricsUi(), NowPlayingMapping.lyrics("k", null, false))
-        assertEquals(LyricsUi(), NowPlayingMapping.lyrics("k", "other" to LyricsState.Found(timed), false))
-        assertEquals(LyricsUi(), NowPlayingMapping.lyrics("k", "k" to LyricsState.Loading, false))
+    @Test fun lyricsOfAnotherTrackOrLoadingShowTheSpinnerAndNoLines() {
+        assertEquals(LyricsUi(loading = true), NowPlayingMapping.lyrics("k", null, false))
+        assertEquals(LyricsUi(loading = true), NowPlayingMapping.lyrics("k", "other" to LyricsState.Found(timed), false))
+        assertEquals(LyricsUi(loading = true), NowPlayingMapping.lyrics("k", "k" to LyricsState.Loading, false))
     }
 
     @Test fun timedLyricsAreSyncedUnlessPlainIsChosen() {

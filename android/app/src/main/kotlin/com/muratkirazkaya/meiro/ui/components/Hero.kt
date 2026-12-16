@@ -71,16 +71,17 @@ fun DetailHero(
 
 /**
  * The mock's `.hero .actions .play`: 56dp square, 18dp radius, primary, a 28dp play glyph, 8dp side margins
- * ([margin]); beside two labelled buttons (artist page) the margins are 0, so the row fits without squeezing it.
+ * ([margin]); beside two labelled buttons (artist page) the margins are 0, so the row fits without squeezing it. On the page
+ * of the list the queue plays from, [playing] shows the pause glyph and the button pauses (or plays again) that list.
  */
 @Composable
-fun HeroPlayButton(onPlay: () -> Unit, margin: Dp = 8.dp) {
+fun HeroPlayButton(onPlay: () -> Unit, margin: Dp = 8.dp, playing: Boolean = false) {
     val c = Meiro.colors
     Box(
         Modifier.padding(horizontal = margin).size(56.dp).inv("hero.playBtn", bg = c.primary, radiusDp = 18f)
             .clip(RoundedCornerShape(18.dp)).background(c.primary).clickableNoIndication(onPlay),
         Alignment.Center,
-    ) { MIcon(MeiroIcons.Play, c.onPrimary, "hero.play.icon", size = 28) }
+    ) { MIcon(if (playing) MeiroIcons.Pause else MeiroIcons.Play, c.onPrimary, "hero.play.icon", size = 28) }
 }
 
 /**

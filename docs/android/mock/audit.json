@@ -8,16 +8,16 @@
   "light",
   "dark"
  ],
- "screens": 35,
+ "screens": 3,
  "note": "Mock self-audit. Heuristic-based; false positives are possible, each finding names the heuristic. The mock is NOT modified.",
  "checkedTotals": {
-  "elements": 10116,
-  "overflowHidden": 7666,
-  "centringContainers": 4132,
-  "centringIntended": 3372,
-  "pseudo": 32,
-  "flexRowsCentre": 1336,
-  "flexRowsLines": 154
+  "elements": 1262,
+  "overflowHidden": 946,
+  "centringContainers": 538,
+  "centringIntended": 432,
+  "pseudo": 6,
+  "flexRowsCentre": 114,
+  "flexRowsLines": 40
  },
  "summary": {},
  "fontLoadStatus": [

@@ -26,7 +26,7 @@ class UpNextTest {
 
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
-    private fun queue(vararg keys: String, at: Int = 0) = Queue().apply { replace(t(keys[at]), keys.map { t(it) }, at, "L") }
+    private fun queue(vararg keys: String, at: Int = 0) = Queue().apply { replace(t(keys[at]), keys.map { t(it) }, at, QueueContext(name = "L")) }
 
     @Test fun firstPageIsAskedAtOnceAndAppendedAfterTheChosenTracks() {
         val f = Fake(mapOf("" to GeneratedPage(listOf(t("a"), t("x"), t("y")), "tok1", "RDAMVMa")))
@@ -78,7 +78,7 @@ class UpNextTest {
         u.reset("a")
         u.ensure(false, q, q.current()) { _, _ -> }
         val sc = QItem(Source.SOUNDCLOUD, "https://soundcloud.com/x/y", "S")
-        u.ensure(true, Queue().apply { replace(sc, listOf(sc), 0, "") }, sc) { _, _ -> }
+        u.ensure(true, Queue().apply { replace(sc, listOf(sc), 0, QueueContext.NONE) }, sc) { _, _ -> }
         assertTrue(f.asked.isEmpty())
     }
 
@@ -115,7 +115,7 @@ class UpNextTest {
         repeat(10) { u.ensure(true, q, q.current()) { _, _ -> } }
         assertEquals(1, f.asked.size)
         // Another track playing asks again (the queue's end asks from the track playing).
-        q.replace(t("b"), listOf(t("b")), 0, "L")
+        q.replace(t("b"), listOf(t("b")), 0, QueueContext(name = "L"))
         repeat(10) { u.ensure(true, q, q.current()) { _, _ -> } }
         assertEquals(listOf("a", "b"), f.asked.map { it.first })
     }

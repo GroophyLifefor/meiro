@@ -47,6 +47,8 @@ fun LibraryScreen(
     ytmRows: List<ListRowData> = emptyList(),
     onYtmOpen: (String) -> Unit = {},
     onYtmMore: (String) -> Unit = {},
+    /** The audio runs: the list that is playing shows its equaliser. */
+    playing: Boolean = false,
 ) {
     val c = Meiro.colors
     val ytm = ytmTab && ytmSelected
@@ -59,13 +61,13 @@ fun LibraryScreen(
                 if (offline) item { com.muratkirazkaya.meiro.ui.components.OfflineBanner() }
                 item { Spacer(Modifier.height(8.dp)) }
                 if (ytm) {
-                    itemsIndexed(ytmRows, key = { _, r -> r.id }) { i, r -> ListRow("row${i + 1}", r, { onYtmOpen(r.id) }, onMore = { onYtmMore(r.id) }) }
+                    itemsIndexed(ytmRows, key = { _, r -> r.id }) { i, r -> ListRow("row${i + 1}", r, { onYtmOpen(r.id) }, onMore = { onYtmMore(r.id) }, playing = playing) }
                     item {
                         MText(YTM_LIBRARY_NOTE, MeiroType.Note, c.onSurfaceVariant, "note", Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp))
                     }
                     item { Spacer(Modifier.height(16.dp)) }
                 } else {
-                    itemsIndexed(rows, key = { _, r -> r.id }) { i, r -> ListRow("row${i + 1}", r, { onOpen(r.id) }, onMore = { onMore(r.id) }) }
+                    itemsIndexed(rows, key = { _, r -> r.id }) { i, r -> ListRow("row${i + 1}", r, { onOpen(r.id) }, onMore = { onMore(r.id) }, playing = playing) }
                     item {
                         MText(
                             "Listeler Meiro hesabında tutulur, masaüstüyle iki yönlü eşitlenir.", MeiroType.Note, c.onSurfaceVariant, "note",

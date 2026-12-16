@@ -477,13 +477,51 @@ class AppContainer(private val context: Context) {
         val lrclib = com.muratkirazkaya.meiro.lyrics.LrclibClient(log = { Log.i(TAG, it) })
         com.muratkirazkaya.meiro.lyrics.TrackTabs(
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-            com.muratkirazkaya.meiro.lyrics.LyricsFinder({ ytm.lyrics(it) { m -> Log.i(TAG, m) } }, { lrclib.get(it) }, { Log.i(TAG, it) }),
+            com.muratkirazkaya.meiro.lyrics.LyricsFinder(
+                { ytm.lyrics(it) { m -> Log.i(TAG, m) } }, { lrclib.get(it) }, { Log.i(TAG, it) },
+                linked = { item -> linkedName(item) },
+            ),
             { videoId ->
                 val t0 = System.nanoTime()
                 YtmRelated.tracks(ytm.related(videoId)).distinctBy { it.videoId }
                     .also { Log.i(TAG, "related: $videoId ${it.size} tracks in ${(System.nanoTime() - t0) / 1_000_000} ms") }
             },
+            log = { Log.i(LYRICS_TAG, it) },
         )
+    }
+
+    /**
+     * The title and artist MusicBrainz has for a track that is linked to a recording (the lyrics lookup asks LRCLIB with
+     * them first); null when it is not linked or MusicBrainz does not answer within 3 s.
+     */
+    private suspend fun linkedName(item: com.muratkirazkaya.meiro.playback.QItem): Pair<String, String>? {
+        val song = linker.linkOf(item) ?: return null
+        if (song.state != com.muratkirazkaya.meiro.data.LinkState.MATCHED || song.mbid.isEmpty()) return null
+        val rec = try {
+            kotlinx.coroutines.withTimeoutOrNull(3_000) { mbClient.lookupRecording(song.mbid) }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } ?: return null
+        Log.i(LYRICS_TAG, "lyrics: linked ${item.key} is \"${rec.title}\" by \"${rec.artist}\" at MusicBrainz")
+        return rec.title to rec.artist
+    }
+
+    private val lyricsScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /**
+     * Lyrics are looked for in the background: once a track's audio plays (not while it is only found), its lyrics are
+     * loaded, and those of the track after it are prefetched, so the "Sözler" tab shows them without a wait.
+     */
+    fun startLyrics() {
+        lyricsScope.launch {
+            var last = ""
+            com.muratkirazkaya.meiro.playback.PlaybackHost.core.collect { p ->
+                if (p == null || !p.playing || p.loading) return@collect
+                val key = p.item.key
+                if (key == last) return@collect
+                last = key
+                trackTabs.loadLyrics(p.item, p.durationMs)
+                p.queue.items.getOrNull(p.queue.index + 1)?.let { trackTabs.prefetchLyrics(it) }
+            }
+        }
     }
 
     /**
@@ -783,6 +821,7 @@ class AppContainer(private val context: Context) {
         const val SEARCH_TAG = "MeiroSearch"
         const val MIX_TAG = "MeiroMix"
         const val LINK_TAG = "MeiroLink"
+        const val LYRICS_TAG = "MeiroLyrics"
         const val DL_TAG = "MeiroDownload"
         const val YTM_TAG = "MeiroYtm"
 

@@ -35,7 +35,8 @@ object NowPlayingMapping {
             title = item.title.ifEmpty { item.key },
             // A track that did not play shows why in the artist's place (the mock's `playerr`, the desktop's `trackLine`).
             artist = p.error?.takeIf { !p.loading } ?: item.artist,
-            context = p.queue.source,
+            context = p.queue.context.name,
+            contextOpens = p.queue.context.opensPage,
             cover = CoverSpec(item.thumbnail.takeIf { it.isNotBlank() }?.let { com.muratkirazkaya.meiro.playback.CoverUrl.hiRes(it) }, hue(item.key)),
             link = when (linkState) { LinkState.MATCHED -> NpLink.Matched; LinkState.OTHER -> NpLink.Other; else -> NpLink.Unknown },
             // M6h: likes are YouTube Music's own (the desktop's heart): what the signed-in account said, else empty.
@@ -100,9 +101,9 @@ object NowPlayingMapping {
      * The source line is the footer with "Source: " in Turkish ("Kaynak: LRCLIB", "Kaynak: LyricFind").
      */
     fun lyrics(key: String, state: Pair<String, LyricsState>?, static: Boolean): LyricsUi {
-        val s = state?.takeIf { it.first == key }?.second ?: return LyricsUi()
+        val s = state?.takeIf { it.first == key }?.second ?: return LyricsUi(loading = true)
         return when (s) {
-            LyricsState.Loading -> LyricsUi()
+            LyricsState.Loading -> LyricsUi(loading = true)
             LyricsState.Failed -> LyricsUi(message = LYRICS_FAILED)
             is LyricsState.None -> LyricsUi(message = if (s.instrumental) LYRICS_INSTRUMENTAL else LYRICS_NONE)
             is LyricsState.Found -> {
@@ -131,7 +132,7 @@ object NowPlayingMapping {
     /** "Gece Sürüşü'nden çalıyor · 2 sırada" (the chosen tracks after the one playing); "2 sırada" with no list named. */
     fun sourceLine(q: QueueView): String {
         val n = "${q.chosenAfter} sırada"
-        return if (q.source.isEmpty()) n.replaceFirstChar { it.titlecase(TR) } else "${fromSource(q.source)} çalıyor · $n"
+        return if (q.context.name.isEmpty()) n.replaceFirstChar { it.titlecase(TR) } else "${fromSource(q.context.name)} çalıyor · $n"
     }
 
     /**

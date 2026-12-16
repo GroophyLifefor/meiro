@@ -4,6 +4,7 @@ import com.muratkirazkaya.meiro.data.LinkState
 import com.muratkirazkaya.meiro.data.Source
 import com.muratkirazkaya.meiro.playback.PlayerUi
 import com.muratkirazkaya.meiro.playback.QItem
+import com.muratkirazkaya.meiro.playback.QueueContext
 import com.muratkirazkaya.meiro.playback.QueueView
 import com.muratkirazkaya.meiro.playback.RepeatMode
 import com.muratkirazkaya.meiro.ui.components.Provider
@@ -29,7 +30,7 @@ class NowPlayingMappingTest {
     private val a = QItem(Source.YTM, "a", "A", "AA", "4:22", sources = listOf(Source.YTM, Source.SOUNDCLOUD), refs = mapOf(Source.SOUNDCLOUD to "https://sc/a"))
     private val b = QItem(Source.SOUNDCLOUD, "https://sc/b", "B", "BB", "3:00")
     private fun ui(items: List<QItem>, index: Int, recStart: Int, suggested: Set<String> = emptySet()) = PlayerUi(
-        items[index], true, 100_000, 262_000, false, queue = QueueView(items, index, recStart, suggested, "Gece Sürüşü"),
+        items[index], true, 100_000, 262_000, false, queue = QueueView(items, index, recStart, suggested, QueueContext(name = "Gece Sürüşü")),
         shuffle = true, repeat = RepeatMode.Queue, autoPlay = true,
     )
 

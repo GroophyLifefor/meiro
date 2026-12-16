@@ -50,6 +50,8 @@ fun MixScreen(
     playing: Boolean,
     actions: DetailActions,
     state: LazyListState = rememberLazyListState(),
+    /** This page is the list the queue plays from, and it plays: the hero button shows pause. */
+    heroPlaying: Boolean = false,
 ) {
     val c = Meiro.colors
     Column(Modifier.fillMaxSize()) {
@@ -61,7 +63,7 @@ fun MixScreen(
                 DetailHero(MixCover, "Daily mix", ui.kind, Provider.Meiro) {
                     IconButton("hero.downloadBtn", "hero.download.icon", MeiroIcons.Download, c.onSurfaceVariant, actions.onDownload)
                     IconButton("hero.shuffleBtn", "hero.shuffle.icon", MeiroIcons.Shuffle, c.onSurfaceVariant, actions.onShuffle)
-                    HeroPlayButton(actions.onPlay)
+                    HeroPlayButton(actions.onPlay, playing = heroPlaying)
                     IconButton("hero.settingsBtn", "hero.settings.icon", MeiroIcons.Settings, c.onSurfaceVariant, actions.onSettings)
                     IconButton("hero.shareBtn", "hero.share.icon", MeiroIcons.Share, c.onSurfaceVariant)
                 }

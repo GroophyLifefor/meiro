@@ -31,6 +31,9 @@ data class MusicItem(
     val artist: String = "",
     val artists: String = "",
     val album: String = "",
+    /** The browse ids the byline links: the album's ([album] names it) and the first artist's; "" when it links none. */
+    val albumId: String = "",
+    val artistId: String = "",
     val thumbnail: String = "",
     /** The providers a merged track plays from (`Sources`); empty means only [source]. */
     val sources: List<Ref> = emptyList(),
@@ -190,13 +193,15 @@ object Renderers {
             videoId = episodeVideoIdFromBrowseId(browseId)
             if (videoId.isNotEmpty()) kind = ItemKind.Episode
         }
-        val (artists, album) = bylineCredits(r["subtitle"])
+        val credits = bylineCredits(r["subtitle"])
+        val artists = credits.artists; val album = credits.album
         if (videoId.isNotEmpty() && kind != ItemKind.Episode) kind = ItemKind.Video
         val thumb = rendererThumbnail(r["thumbnail"]).ifEmpty { rendererThumbnail(r) }
         return MusicItem(
             kind = kind, id = videoId.ifEmpty { browseId }, videoId = videoId, browseId = browseId,
             title = title, subtitle = subtitle, duration = duration,
-            artist = artists.firstOrNull().orEmpty(), artists = artists.joinToString(", "), album = album, thumbnail = thumb,
+            artist = artists.firstOrNull().orEmpty(), artists = artists.joinToString(", "), album = album,
+            albumId = credits.albumId, artistId = credits.artistIds.firstOrNull().orEmpty(), thumbnail = thumb,
         )
     }
 
@@ -236,10 +241,9 @@ object Renderers {
         if (videoId.isEmpty()) videoId = episodeVideoId
         var k = kind
         if (videoId.isNotEmpty() && (isEpisode(r) || episodeVideoId.isNotEmpty())) k = ItemKind.Episode
-        var artists = emptyList<String>(); var album = ""
-        if (kind == ItemKind.Track || kind == ItemKind.Video || videoId.isNotEmpty()) {
-            val c = rendererCredits(r); artists = c.first; album = c.second
-        }
+        var credits = Credits()
+        if (kind == ItemKind.Track || kind == ItemKind.Video || videoId.isNotEmpty()) credits = rendererCredits(r)
+        val artists = credits.artists; val album = credits.album
         val playlistId = r.str("playlistId").orEmpty()
         val setId = nestedString(r["playlistItemData"], "playlistSetVideoId")
         if (browseId.isEmpty() && (kind == ItemKind.Track || kind == ItemKind.Video)) browseId = rendererArtistBrowseId(r)
@@ -248,7 +252,8 @@ object Renderers {
         return MusicItem(
             kind = k, id = id, videoId = videoId, browseId = browseId, playlistId = playlistId, playlistSetId = setId,
             title = title, subtitle = subtitle, duration = duration,
-            artist = artists.firstOrNull().orEmpty(), artists = artists.joinToString(", "), album = album, thumbnail = thumb,
+            artist = artists.firstOrNull().orEmpty(), artists = artists.joinToString(", "), album = album,
+            albumId = credits.albumId, artistId = credits.artistIds.firstOrNull().orEmpty(), thumbnail = thumb,
             index = rendererText(r["index"]).trim(),
         )
     }
@@ -376,34 +381,46 @@ object Renderers {
         return artistBrowseEndpoint(cols[1])
     }
 
-    private fun rendererCredits(r: JObj): Pair<List<String>, String> {
+    /** The artists and the album a byline names, with the browse ids its runs link ([artistIds] in step with [artists]). */
+    data class Credits(
+        val artists: List<String> = emptyList(), val album: String = "", val albumId: String = "", val artistIds: List<String> = emptyList(),
+    )
+
+    /**
+     * The credits of a row. The album sits in the byline (search, albums) or, on an artist page's top songs, in a column
+     * of its own after the plays (`flexColumns` 3); the first column that names the artists gives them, and any other
+     * column or byline that links an album gives the album.
+     */
+    private fun rendererCredits(r: JObj): Credits {
         val sources = mutableListOf(r["subtitle"], r["longBylineText"], r["shortBylineText"])
-        r.arr("flexColumns")?.takeIf { it.size >= 2 }?.let { cols ->
-            (cols[1] as? JObj)?.obj("musicResponsiveListItemFlexColumnRenderer")?.let { sources += it["text"] }
+        val cols = r.arr("flexColumns")
+        if (cols != null && cols.size >= 2) {
+            for (i in 1 until cols.size) (cols[i] as? JObj)?.obj("musicResponsiveListItemFlexColumnRenderer")?.let { sources += it["text"] }
         }
-        var album = ""
+        var found = Credits()
+        var album = ""; var albumId = ""
         for (s in sources) {
-            val (found, a) = bylineCredits(s)
-            if (found.isNotEmpty()) return found to a
-            album = a
+            val c = bylineCredits(s)
+            if (found.artists.isEmpty() && c.artists.isNotEmpty()) found = c
+            if (album.isEmpty() && c.album.isNotEmpty()) { album = c.album; albumId = c.albumId }
         }
-        return emptyList<String>() to album
+        return found.copy(album = album, albumId = albumId)
     }
 
-    private fun bylineCredits(byline: Any?): Pair<List<String>, String> {
-        val o = byline as? JObj ?: return emptyList<String>() to ""
-        val artists = ArrayList<String>(); var album = ""
+    private fun bylineCredits(byline: Any?): Credits {
+        val o = byline as? JObj ?: return Credits()
+        val artists = ArrayList<String>(); val ids = ArrayList<String>(); var album = ""; var albumId = ""
         for (run in o.arr("runs").orEmpty()) {
             val ro = run as? JObj ?: continue
             val text = ro.str("text").orEmpty().trim()
             if (text.isEmpty()) continue
             val id = ro.obj("navigationEndpoint")?.obj("browseEndpoint")?.str("browseId").orEmpty()
             when {
-                isArtistId(id) -> artists += text
-                isAlbumId(id) && album.isEmpty() -> album = text
+                isArtistId(id) -> { artists += text; ids += id }
+                isAlbumId(id) && album.isEmpty() -> { album = text; albumId = id }
             }
         }
-        return artists to album
+        return Credits(artists, album, albumId, ids)
     }
 
     private fun artistBrowseEndpoint(value: Any?): String {

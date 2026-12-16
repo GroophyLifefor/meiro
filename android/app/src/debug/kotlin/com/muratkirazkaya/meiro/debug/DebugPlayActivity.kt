@@ -21,7 +21,7 @@ class DebugPlayActivity : Activity() {
         intent.getStringExtra("items")?.let { raw ->
             val items = raw.split(',').mapNotNull { QItem.parse(it) }
             Log.i("MeiroPlay", "debug: play ${items.size} items from ${intent.getIntExtra("index", 0)}")
-            PlaybackHost.playQueue(ctx, items, intent.getIntExtra("index", 0), "debug", intent.getBooleanExtra("shuffled", false))
+            PlaybackHost.playQueue(ctx, items, intent.getIntExtra("index", 0), com.muratkirazkaya.meiro.playback.QueueContext(name = "debug"), intent.getBooleanExtra("shuffled", false))
         }
         when (val a = intent.getStringExtra("action")) {
             null -> {}
