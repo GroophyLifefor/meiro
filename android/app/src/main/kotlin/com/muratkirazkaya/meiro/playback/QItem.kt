@@ -40,7 +40,7 @@ data class QItem(
     fun providers(): Set<String> = (sources + refs.keys + provider()).toSet()
 
     companion object {
-        /** `ytm:<videoId>` or `sc:<page url>` (the debug entry form), optionally `|title|artist|m:ss`. */
+        /** `ytm:<videoId>` or `sc:<page url>` (the debug entry form), optionally `|title|artist|m:ss|cover url`. */
         fun parse(spec: String): QItem? {
             val parts = spec.split('|')
             val head = parts[0].trim()
@@ -50,7 +50,7 @@ data class QItem(
                 else -> return null
             }
             if (key.isEmpty()) return null
-            return QItem(source, key, parts.getOrNull(1).orEmpty(), parts.getOrNull(2).orEmpty(), parts.getOrNull(3).orEmpty())
+            return QItem(source, key, parts.getOrNull(1).orEmpty(), parts.getOrNull(2).orEmpty(), parts.getOrNull(3).orEmpty(), thumbnail = parts.getOrNull(4).orEmpty())
         }
     }
 }

@@ -1,6 +1,10 @@
 package com.muratkirazkaya.meiro.playback
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Handler
@@ -15,14 +19,17 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
-import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import com.muratkirazkaya.meiro.data.Source
+import kotlin.random.Random
 
 /** What the UI shows of playback: the mini player, the full player and its up-next list. */
 data class PlayerUi(
@@ -37,6 +44,8 @@ data class PlayerUi(
     val shuffle: Boolean = false,
     val repeat: RepeatMode = RepeatMode.Off,
     val autoPlay: Boolean = false,
+    /** The audio has been looked for longer than [PlaybackEngine.PREP_VEIL_MS]: only then the player shows its veil and rings. */
+    val prep: Boolean = false,
 ) {
     val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 }
@@ -78,8 +87,8 @@ fun interface AudioHooks {
 @OptIn(UnstableApi::class)
 class PlaybackEngine(
     private val context: Context,
-    val player: ExoPlayer,
-    private val resolver: AudioResolver,
+    val player: Player,
+    private val resolver: TrackResolver,
     store: PlayStore,
     device: String,
     private val scope: CoroutineScope,
@@ -97,8 +106,15 @@ class PlaybackEngine(
     private val reachable: suspend () -> Boolean = { true },
     /** A notice for the listener (the desktop's `a.notice`): a track passed over because it did not play. */
     private val notice: (String) -> Unit = {},
+    /** Where the queue is kept for the next run (null: nowhere), and the thread it is written on. */
+    private val queueStore: QueueStore? = null,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** The queue's shuffle draws from this (tests pass a seeded one). */
+    private val random: Random = Random.Default,
+    /** The session's view of the track or of the next/previous commands changed: the service tells its controllers. */
+    private val onSession: () -> Unit = {},
 ) {
-    val queue = Queue()
+    val queue = Queue(random)
     var repeat = RepeatMode.Off; private set
     /** Shuffle (`a.shuffle`): the queue was arranged behind the track playing, and is put back when turned off. */
     var shuffle = false; private set
@@ -113,7 +129,17 @@ class PlaybackEngine(
     private var totalMs = 0L
     private var generation = 0
     private var loading = false
+    /** What the listener wants: playing or paused. It survives loading, so a pause during the prep is still a pause after it. */
     private var playIntent = false
+    /** Where the track will start (a seek while its audio is found, or the place a restored queue was left at); null: its start. */
+    private var pending: Long? = null
+    /** A source switch: the old audio of the same track plays on until the new one is ready. */
+    private var holdOld = false
+    private var loadingSince = 0L
+    private var lastSessionSig: List<Any?> = emptyList()
+    private var lastSaveSig: List<Any?> = emptyList()
+    private var lastSaveAt = 0L
+    private val saves = Channel<QueueSnapshot>(Channel.CONFLATED)
     private var errorText: String? = null
     private var awaitingAudio = false
     private var startJob: Job? = null
@@ -152,9 +178,15 @@ class PlaybackEngine(
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            if (!loading) playIntent = playWhenReady
+            // While the audio is found the player is held paused by the engine, so its own changes mean nothing, except
+            // the system's (headphones out, focus gone): those are the listener's own decision to stop.
+            val system = reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY ||
+                reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
+            if (!loading || (holdOld && system)) playIntent = playWhenReady
             publish()
         }
+
+        override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) { publish() }
 
         override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
             // A seek jumps the position: what it jumps over was not heard.
@@ -177,22 +209,41 @@ class PlaybackEngine(
         }
     }
 
+    /**
+     * Headphones pulled out while the audio is found: the player is held paused then, so ExoPlayer cannot say it; the
+     * track must still come up paused (a source switch keeps playing in ExoPlayer, which handles it itself).
+     */
+    private val noisy = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (loading && !holdOld && playIntent) { log("headphones out while preparing, staying paused"); playIntent = false; publish() }
+        }
+    }
+
     init {
         player.addListener(listener)
         runCatching { net?.registerDefaultNetworkCallback(netCallback, main) }
+        runCatching { androidx.core.content.ContextCompat.registerReceiver(context, noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), androidx.core.content.ContextCompat.RECEIVER_EXPORTED) } // a protected system broadcast: only the system can send it
+            .onFailure { log("noisy receiver: $it") }
+        if (queueStore != null) scope.launch(io) { for (s in saves) queueStore.save(s) }
         scope.launch { while (isActive) { tick(); delay(Watch.POLL_MS) } }
     }
 
     // ---- commands ------------------------------------------------------------------------------------------
 
-    /** Plays [items] from [index]: the queue becomes exactly these tracks (`playTracks`). */
-    fun playQueue(items: List<QItem>, index: Int = 0, source: String = "") {
+    /**
+     * Plays [items] from [index]: the queue becomes exactly these tracks (`playTracks`). With [shuffled] ("Karıştır") it
+     * starts at a random track of the list in its own order and turns shuffle mode on, so the list order is kept for
+     * turning it off again.
+     */
+    fun playQueue(items: List<QItem>, index: Int = 0, source: String = "", shuffled: Boolean = false) {
         if (items.isEmpty()) return
-        val i = index.coerceIn(0, items.size - 1)
+        if (shuffled) shuffle = true
+        val i = if (shuffled) random.nextInt(items.size) else index.coerceIn(0, items.size - 1)
         queue.replace(items[i], items, i, source)
         upNext.suggested.clear()
         upNext.reset(if (items[i].provider() == Source.YTM) items[i].key else "")
         if (shuffle) queue.shuffleQueue()
+        log("queue: ${items.size} tracks from \"$source\", started at ${if (shuffled) "random place $i of the list" else "place $i"}, shuffle ${if (shuffle) "on" else "off"}")
         skipped = 0
         startTrack(queue.at(queue.index))
     }
@@ -285,8 +336,8 @@ class PlaybackEngine(
         val key = c.refFor(source) ?: return false
         val updated = c.copy(source = source, key = key, refs = c.refs + (c.provider() to c.key))
         queue.replaceAt(queue.index, updated)
-        log("source: ${c.provider()}:${c.key} -> $source:$key at ${player.currentPosition} ms")
-        startTrack(updated, startAt = player.currentPosition, sameTrack = true)
+        log("source: ${c.provider()}:${c.key} -> $source:$key at ${positionNow()} ms")
+        startTrack(updated, sameTrack = true)
         return true
     }
 
@@ -317,7 +368,7 @@ class PlaybackEngine(
         if (autoPlay && upNextAvailable && current?.provider() == Source.YTM) {
             upNext.waiting = true
             startJob?.cancel(); generation++
-            loading = false; awaitingAudio = false
+            loading = false; awaitingAudio = false; holdOld = false; pending = null
             player.stop(); player.clearMediaItems()
             log("queue ended, waiting for up next")
             ensureUpNext()
@@ -329,15 +380,23 @@ class PlaybackEngine(
 
     fun play() {
         val c = current ?: return
-        if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
-            if (!loading) { skipped = 0; startTrack(c) }
+        if (loading) {
+            // The audio is on its way: only the wish changes, the track starts as the wish is when it is found.
+            playIntent = true
+            if (holdOld) player.play()
+        } else if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+            skipped = 0; startTrack(c, startAt = pending)
+            return
         } else { playIntent = true; player.play() }
         publish()
     }
 
     fun pause() { playIntent = false; player.pause(); publish() }
 
-    fun togglePlay() { if (playIntent) pause() else play() }
+    /** What the play button shows: playing, and not held back by a call or another app's sound (`playbackSuppressionReason`). */
+    private fun shownPlaying() = playIntent && player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
+
+    fun togglePlay() { if (shownPlaying()) pause() else play() }
 
     /** The next track of the queue, or the end of it (`advance`, chosen by the listener). */
     fun next() {
@@ -357,7 +416,7 @@ class PlaybackEngine(
     /** Restarts the track, or plays the one before it when the track has only just started (`previous`). */
     fun previous() {
         if (current == null) return
-        if (queue.index == 0 || player.currentPosition > 3000) { seekTo(0); return }
+        if (queue.index == 0 || positionNow() > 3000) { seekTo(0); return }
         skipped = 0
         startTrack(queue.moveTo(queue.index - 1))
     }
@@ -365,8 +424,21 @@ class PlaybackEngine(
     fun seekTo(ms: Long) {
         if (current == null) return
         recorder.breakWatch()
-        player.seekTo(ms.coerceAtLeast(0))
+        val at = ms.coerceAtLeast(0)
+        if (offPlayer()) {
+            // The track is not in the player yet (its audio is found, or a restored queue waits for play): the seek is kept
+            // and the track starts there.
+            pending = at
+            if (holdOld) player.seekTo(at)
+            publish()
+        } else player.seekTo(at)
     }
+
+    /** The track playing is not what the player holds: its audio is being found, or nothing was loaded yet. */
+    private fun offPlayer() = loading || player.mediaItemCount == 0
+
+    /** Where the track is: the pending start while it is off the player, else the player's position. */
+    private fun positionNow(): Long = if (offPlayer()) (pending ?: 0L) else player.currentPosition
 
     fun hasNext(): Boolean = current != null && queue.next(autoPlay, repeat) != null
     fun hasPrevious(): Boolean = current != null
@@ -378,7 +450,10 @@ class PlaybackEngine(
         if (released) return
         released = true
         recorder.finish(false)
+        if (current != null) queueStore?.save(snapshot()) // the last word, written here: the scope is going away
         startJob?.cancel(); preloadJob?.cancel()
+        runCatching { context.unregisterReceiver(noisy) }
+        saves.close()
         player.removeListener(listener)
         runCatching { net?.unregisterNetworkCallback(netCallback) }
         publishTo(null)
@@ -401,17 +476,27 @@ class PlaybackEngine(
      * Finds [item]'s audio and plays it from [startAt]. [sameTrack] is a provider switch of the track playing: its play
      * goes on (not filed, not begun again).
      */
-    private fun startTrack(item: QItem, startAt: Long = 0, sameTrack: Boolean = false) {
+    private fun startTrack(item: QItem, startAt: Long? = null, sameTrack: Boolean = false) {
         if (!sameTrack) recorder.finish(false) // a skip, or a new track: the play before it is filed as not finished
         val gen = ++generation
         upNext.waiting = false
-        current = item; totalMs = item.durationMs(); loading = true; playIntent = true
+        current = item; totalMs = item.durationMs(); loading = true
+        loadingSince = SystemClock.elapsedRealtime(); pending = startAt; holdOld = sameTrack
+        // A new track is asked for to play; a source switch keeps what the listener wanted of the track.
+        if (!sameTrack) playIntent = true
         errorText = null; recoveries = 0; awaitingAudio = !sameTrack
-        startedAt = SystemClock.elapsedRealtime()
+        startedAt = loadingSince
         removePreloaded(); preloadFailed = ""
         startJob?.cancel()
+        // The old track must not go on under the new title: it stops at once, and the session shows the new track now.
+        if (!sameTrack) {
+            if (player.playWhenReady) log("start: old audio paused at once, ${item.provider()}:${item.key} is being found")
+            player.pause()
+        }
         val hit = resolver.cached(item) != null
+        item.thumbnail.takeIf { it.isNotBlank() }?.let { t -> CoverUrl.hiRes(t).let { hi -> log("cover: player size ${if (hi != t) "$t -> $hi" else hi}") } }
         publish()
+        main.postDelayed({ if (gen == generation && loading) publish() }, PREP_VEIL_MS)
         resolvedNow = null
         startJob = scope.launch {
             val r = try { resolver.get(item) } catch (e: CancellationException) { throw e } catch (e: Throwable) {
@@ -424,10 +509,14 @@ class PlaybackEngine(
             if (r.durationMs > 0) totalMs = r.durationMs
             resolvedNow = r
             log("start: ${item.provider()}:${item.key} resolved in ${SystemClock.elapsedRealtime() - startedAt} ms (cache hit=$hit${if (r.local) ", local file" else ""})")
-            player.setMediaItem(mediaItem(item, r), startAt)
+            // The start is read now, not when the switch was asked for: the old audio went on playing meanwhile.
+            val at = pending ?: if (sameTrack) player.currentPosition else 0L
+            pending = null; holdOld = false
+            player.setMediaItem(mediaItem(item, r), at)
             player.prepare()
             loading = false
-            player.playWhenReady = true
+            player.playWhenReady = playIntent
+            log("start: ${item.key} handed to the player at $at ms, ${if (playIntent) "playing" else "paused (the listener paused while it was prepared)"}")
             publish()
         }
         ensureUpNext()
@@ -518,7 +607,7 @@ class PlaybackEngine(
         }
         val item = queue.moveTo(i)
         generation++
-        current = item; loading = false; playIntent = true; errorText = null; recoveries = 0; skipped = 0
+        current = item; loading = false; holdOld = false; pending = null; playIntent = true; errorText = null; recoveries = 0; skipped = 0
         totalMs = preloadedDurationMs.takeIf { it > 0 } ?: item.durationMs()
         awaitingAudio = true
         log("followed: ${item.provider()}:${item.key} took over${if (auto) " at the end of the last" else " on a skip"}, ${SystemClock.elapsedRealtime() - startedAt} ms after the request")
@@ -540,7 +629,7 @@ class PlaybackEngine(
     private fun stopAtQueueEnd() {
         upNext.waiting = false
         startJob?.cancel(); generation++
-        loading = false; playIntent = false; awaitingAudio = false
+        loading = false; playIntent = false; awaitingAudio = false; holdOld = false; pending = null
         player.stop(); player.clearMediaItems()
         log("queue ended")
         publish()
@@ -549,7 +638,7 @@ class PlaybackEngine(
     private fun fail(item: QItem, what: String, raw: String) {
         log("$what ${item.provider()}:${item.key}: $raw")
         errorText = PlayError.turkish(raw)
-        loading = false; playIntent = false
+        loading = false; playIntent = false; holdOld = false; pending = null
         player.stop(); player.clearMediaItems()
         recorder.finish(false)
         publish()
@@ -586,9 +675,10 @@ class PlaybackEngine(
         val paused = !player.playWhenReady
         log("recover: stream broke off ${item.provider()}:${item.key} at=${at} ms attempt=$attempt/$MAX_RECOVERIES: $failure")
         val gen = ++generation
-        loading = true
+        loading = true; loadingSince = SystemClock.elapsedRealtime(); holdOld = false; pending = at
         removePreloaded()
         startJob?.cancel()
+        main.postDelayed({ if (gen == generation && loading) publish() }, PREP_VEIL_MS)
         val t0 = SystemClock.elapsedRealtime()
         startJob = scope.launch {
             delay(attempt * RECOVERY_BACKOFF_MS)
@@ -603,12 +693,15 @@ class PlaybackEngine(
             if (gen != generation) return@launch
             if (r.durationMs > 0) totalMs = r.durationMs
             resolvedNow = r
-            player.setMediaItem(mediaItem(item, r), at)
+            val from = pending ?: at
+            pending = null
+            player.setMediaItem(mediaItem(item, r), from)
             player.prepare()
             loading = false
-            player.playWhenReady = !paused
-            playIntent = !paused
-            log("recover: ${item.key} resolved again in ${SystemClock.elapsedRealtime() - t0} ms, resuming at $at ms")
+            // The wish as it stands now: a pause during the second try is kept, a pause before it too.
+            playIntent = playIntent && !paused
+            player.playWhenReady = playIntent
+            log("recover: ${item.key} resolved again in ${SystemClock.elapsedRealtime() - t0} ms, resuming at $from ms")
             publish()
         }
         return true
@@ -639,6 +732,7 @@ class PlaybackEngine(
         else recorder.observe(SystemClock.elapsedRealtime(), pos)
         if (recoveries > 0 && pos > recoveredFrom + RECOVERY_HEALTHY_MS) recoveries = 0
         if (player.isPlaying) { syncPreload(pos); ensureUpNext() }
+        if (!loading && SystemClock.elapsedRealtime() - lastSaveAt >= SAVE_EVERY_MS) persist()
         publish(pos)
     }
 
@@ -647,11 +741,53 @@ class PlaybackEngine(
         publishTo(
             if (c == null) null
             else PlayerUi(
-                c, playIntent, if (loading) 0 else pos.coerceAtLeast(0), totalMs, loading, errorText,
+                c, shownPlaying(), (if (offPlayer()) pending ?: 0L else pos).coerceAtLeast(0), totalMs, loading, errorText,
                 QueueView(queue.items.toList(), queue.index, queue.recStart, upNext.suggested.toSet(), queue.source, upNext.error),
                 shuffle, repeat, autoPlay,
+                prep = loading && SystemClock.elapsedRealtime() - loadingSince >= PREP_VEIL_MS,
             ),
         )
+        // The session (notification, lock screen) follows the track and the next/previous commands at once.
+        val sig = listOf(c?.key, loading, c != null && hasNext(), c != null)
+        if (sig != lastSessionSig) { lastSessionSig = sig; onSession() }
+        val save = listOf(c?.key, queue.size, queue.index, queue.recStart, shuffle, repeat, playIntent)
+        if (c != null && save != lastSaveSig) { lastSaveSig = save; persist() }
+    }
+
+    /** What the session shows of the track while its audio is found and the player still holds the old one; null otherwise. */
+    fun sessionMetadata(): MediaMetadata? = if (loading) current?.let { metadata(it) } else null
+
+    // ---- the queue across process death --------------------------------------------------------------------
+
+    private fun snapshot(): QueueSnapshot {
+        val pos = if (offPlayer()) pending ?: 0L else player.currentPosition
+        return QueueSnapshot(
+            queue.items.toList(), queue.index, pos.coerceAtLeast(0), shuffle, repeat, queue.source, queue.recStart,
+            queue.generated.toSet(), upNext.suggested.toSet(), queue.playNext, queue.keptOrder(),
+        )
+    }
+
+    /** Hands the saved queue to the writer (the latest wins); it is written off the main thread. */
+    private fun persist() {
+        if (queueStore == null || released || current == null) return
+        lastSaveAt = SystemClock.elapsedRealtime()
+        saves.trySend(snapshot())
+    }
+
+    /**
+     * A cold start: the queue the last run left, with the track that was playing shown paused where it stopped. Nothing
+     * is resolved until the listener presses play. Does nothing when something already plays or is shown.
+     */
+    fun restore(s: QueueSnapshot?) {
+        if (s == null || current != null || s.items.isEmpty()) return
+        queue.load(s.items, s.index, s.source, s.recStart, s.generated, s.playNext, s.kept)
+        shuffle = s.shuffle; repeat = s.repeat
+        upNext.suggested.addAll(s.suggested)
+        val item = queue.at(queue.index)
+        upNext.reset(if (item.provider() == Source.YTM) item.key else "")
+        current = item; totalMs = item.durationMs(); pending = s.positionMs; playIntent = false
+        log("restore: ${queue.size} tracks, ${item.provider()}:${item.key} paused at ${s.positionMs} ms")
+        publish()
     }
 
     private fun rawError(e: PlaybackException): String {
@@ -672,6 +808,9 @@ class PlaybackEngine(
         const val RECOVERY_HEALTHY_MS = 10_000L
         const val END_OF_TRACK_LEAD_MS = 3_000L
         const val MAX_SKIPS = 3
+        /** The veil, the rings and "Hazırlanıyor…" wait this long: a found URL (most plays) never flashes them. */
+        const val PREP_VEIL_MS = 400L
+        const val SAVE_EVERY_MS = 5_000L
         /** The name of a queue a menu's "Sıradaki olarak çal" or "Kuyruğa ekle" started (the desktop's "Queue"). */
         const val ENQUEUE_SOURCE = "Kuyruk"
 
@@ -682,7 +821,7 @@ class PlaybackEngine(
         fun metadata(item: QItem): MediaMetadata = MediaMetadata.Builder()
             .setTitle(item.title.ifEmpty { item.key })
             .setArtist(item.artist.ifEmpty { null })
-            .apply { item.thumbnail.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.let { setArtworkUri(android.net.Uri.parse(it)) } }
+            .apply { item.thumbnail.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.let { setArtworkUri(android.net.Uri.parse(CoverUrl.hiRes(it))) } }
             .build()
 
         /** The snack for a track passed over: "“Yolla” geçildi: Bu şarkı artık yok" (the mock's `play` of a track that cannot play). */

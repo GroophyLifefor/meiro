@@ -73,6 +73,20 @@ class Queue(private val random: Random = Random.Default) {
         this.index = i
     }
 
+    /** The order the queue held before shuffle arranged it (empty when it was not arranged), for [QueueSnapshot]. */
+    fun keptOrder(): List<QItem> = shuffleKept.toList()
+
+    /** Puts back a saved queue (a cold start): [items] with the place [index], the generated boundary and set, the play-next mark. */
+    fun load(items: List<QItem>, index: Int, source: String, recStart: Int, generated: Set<String>, playNext: String, kept: List<QItem>) {
+        this.items = items.toMutableList()
+        this.index = index.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+        this.source = source
+        this.recStart = if (recStart in items.indices) recStart else -1
+        this.generated = generated.toMutableSet()
+        this.playNext = playNext
+        shuffleKept = kept.toMutableList()
+    }
+
     /** The end of what may play: the whole queue, or only the chosen tracks when auto-play is off. */
     fun limit(autoPlay: Boolean): Int = if (!autoPlay && recStart >= 0) recStart else items.size
 

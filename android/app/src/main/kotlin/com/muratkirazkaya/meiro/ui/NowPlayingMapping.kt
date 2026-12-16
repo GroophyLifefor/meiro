@@ -36,7 +36,7 @@ object NowPlayingMapping {
             // A track that did not play shows why in the artist's place (the mock's `playerr`, the desktop's `trackLine`).
             artist = p.error?.takeIf { !p.loading } ?: item.artist,
             context = p.queue.source,
-            cover = CoverSpec(item.thumbnail.takeIf { it.isNotBlank() }, hue(item.key)),
+            cover = CoverSpec(item.thumbnail.takeIf { it.isNotBlank() }?.let { com.muratkirazkaya.meiro.playback.CoverUrl.hiRes(it) }, hue(item.key)),
             link = when (linkState) { LinkState.MATCHED -> NpLink.Matched; LinkState.OTHER -> NpLink.Other; else -> NpLink.Unknown },
             // M6h: likes are YouTube Music's own (the desktop's heart): what the signed-in account said, else empty.
             liked = liked,
@@ -46,19 +46,21 @@ object NowPlayingMapping {
             positionMs = p.positionMs,
             durationMs = p.durationMs,
             playing = p.playing,
-            preparing = p.loading,
+            preparing = p.prep,
             shuffle = p.shuffle,
             repeat = p.repeat,
             background = background,
         )
     }
 
-    /** The up-next tab: the switch, "<list>'nden çalıyor · N sırada" and the queue with headings over generated runs. */
+    /** The up-next tab: the switch, "<list>'nden çalıyor · N sırada" and the track playing with those after it, headings over generated runs. */
     fun upNext(p: PlayerUi, linkState: (String, String) -> String?): UpNextUi {
         val q = p.queue
         val rows = ArrayList<QueueRow>()
         var group: SuggestionKind? = null
         for ((i, item) in q.items.withIndex()) {
+            // Only the track playing and what follows it (the mock's list): what was played is not listed.
+            if (i < q.index) continue
             val generated = q.recStart in 0..i
             if (generated) {
                 val g = if (item.queueKey() in q.suggested) SuggestionKind.Meiro else SuggestionKind.Ytm

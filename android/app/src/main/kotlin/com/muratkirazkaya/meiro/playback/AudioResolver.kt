@@ -25,6 +25,13 @@ import java.util.concurrent.atomic.AtomicLong
  */
 data class Resolved(val url: String, val durationMs: Long, val hls: Boolean, val local: Boolean = false)
 
+/** What the engine needs of a resolver: the audio of a track, what is already known of it, and forgetting it. */
+interface TrackResolver {
+    suspend fun get(item: QItem): Resolved
+    fun cached(item: QItem): Resolved?
+    fun forget(item: QItem)
+}
+
 /** A resolve that failed; [message] is the raw reason (yt-dlp's last ERROR line), for [PlayError.message]. */
 class ResolveException(message: String) : Exception(message)
 
@@ -38,7 +45,7 @@ class AudioResolver(
     private val context: Context, scope: CoroutineScope, private val log: (String) -> Unit = { Log.i(TAG, it) },
     /** `findAudio`'s first two places: the downloaded file, then the playback cache's (M5). */
     private val local: (QItem) -> java.io.File? = { null },
-) {
+) : TrackResolver {
     private val pids = AtomicLong()
 
     private val ytm = UrlCache<Resolved>(scope) { id -> resolveYtm(id) }
@@ -47,13 +54,13 @@ class AudioResolver(
     private fun cacheFor(item: QItem) = if (item.provider() == Source.SOUNDCLOUD) sc else ytm
 
     /** `findAudio`: the downloaded file, then the playback cache, then a resolve over the network. */
-    suspend fun get(item: QItem): Resolved = localFile(item) ?: cacheFor(item).get(item.key)
+    override suspend fun get(item: QItem): Resolved = localFile(item) ?: cacheFor(item).get(item.key)
 
     /** Only the network (a download or the cache's copy needs the stream URL, never the local file). */
     suspend fun network(item: QItem): Resolved = cacheFor(item).get(item.key)
 
     /** The URL already in the cache or a local file, if any (no resolve is started). */
-    fun cached(item: QItem): Resolved? = localFile(item) ?: cacheFor(item).cached(item.key)
+    override fun cached(item: QItem): Resolved? = localFile(item) ?: cacheFor(item).cached(item.key)
 
     private fun localFile(item: QItem): Resolved? {
         val f = try { local(item) } catch (e: Exception) { null } ?: return null
@@ -61,7 +68,7 @@ class AudioResolver(
     }
 
     /** Drops a track's URL so the next [get] resolves again (it stopped working, or the network changed). */
-    fun forget(item: QItem) = cacheFor(item).forget(item.key)
+    override fun forget(item: QItem) = cacheFor(item).forget(item.key)
 
     /** yt-dlp is set up once per process, shared with the SoundCloud search ([YtdlpSetup]). */
     private suspend fun ensureInit() = YtdlpSetup.ensure(context, log)

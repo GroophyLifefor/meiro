@@ -58,7 +58,7 @@ fun com.muratkirazkaya.meiro.playback.PlayerUi.toMini(): MiniState {
         active = active,
         progress = progress,
         playing = playing,
-        preparing = loading,
+        preparing = prep,
         error = error,
     )
 }
@@ -110,9 +110,11 @@ fun MiniPlayer(state: MiniState, modifier: Modifier = Modifier, onPlayPause: () 
                     }
                 }
             }
-            if (state.preparing) {
-                Box(Modifier.size(48.dp).inv("mini.playBtn", radiusDp = 24f), Alignment.Center) { Spinner("mini.play.spinner", 22, 3f, c.outlineVariant, c.primary) }
-            } else IconButton("mini.playBtn", "mini.play.icon", if (state.playing) MeiroIcons.Pause else MeiroIcons.Play, c.onSurface, onPlayPause)
+            // While the audio is found the button still works (it sets what the track does once found); a ring turns around it.
+            Box(contentAlignment = Alignment.Center) {
+                IconButton("mini.playBtn", "mini.play.icon", if (state.playing) MeiroIcons.Pause else MeiroIcons.Play, c.onSurface, onPlayPause)
+                if (state.preparing) Spinner("mini.play.spinner", 40, 2f, c.outlineVariant, c.primary)
+            }
             IconButton("mini.nextBtn", "mini.next.icon", MeiroIcons.Next, c.onSurface, onNext)
         }
         Box(

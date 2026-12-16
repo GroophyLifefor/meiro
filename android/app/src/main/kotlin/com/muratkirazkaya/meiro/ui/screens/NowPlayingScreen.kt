@@ -175,8 +175,9 @@ fun NowPlayingScreen(ui: NowPlayingUi, bars: SystemBars, actions: NowPlayingActi
                         .clickableNoIndication(actions.onToggle),
                     Alignment.Center,
                 ) {
-                    if (ui.preparing) Spinner("np.play.spinner", 22, 3f, Color(0xFFCCCCCC), Ink)
-                    else MIcon(if (ui.playing) MeiroIcons.Pause else MeiroIcons.Play, Ink, "np.play.icon", size = 36)
+                    // While the audio is found the button still works; a ring turns around its glyph.
+                    if (ui.preparing) Spinner("np.play.spinner", 56, 3f, Color(0xFFCCCCCC), Ink)
+                    MIcon(if (ui.playing) MeiroIcons.Pause else MeiroIcons.Play, Ink, "np.play.icon", size = 36)
                 }
                 IconButton("np.nextBtn", "np.next.icon", MeiroIcons.Next, White, actions.onNext, iconSize = 30)
                 IconButton(
@@ -252,7 +253,21 @@ private fun SourceButton(key: String, p: Provider, name: String, on: Boolean, av
 private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) {
     var widthPx by remember { mutableStateOf(1f) }
     var dragFraction by remember { mutableStateOf<Float?>(null) }
-    val played = dragFraction ?: if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    // After a drag or a tap the knob stays at the target until the player reports a position near it (or [SeekHold.MAX_MS]
+    // passed), so it does not jump back to the old position for the few frames the seek takes.
+    var heldMs by remember { mutableStateOf<Long?>(null) }
+    val latest = androidx.compose.runtime.rememberUpdatedState(positionMs)
+    androidx.compose.runtime.LaunchedEffect(heldMs) {
+        val target = heldMs ?: return@LaunchedEffect
+        val t0 = System.nanoTime()
+        while (heldMs != null) {
+            kotlinx.coroutines.delay(50)
+            if (SeekHold.released(target, latest.value, (System.nanoTime() - t0) / 1_000_000)) heldMs = null
+        }
+    }
+    fun seek(ms: Long) { heldMs = ms; onSeek(ms) }
+    val played = dragFraction ?: heldMs?.takeIf { durationMs > 0 }?.let { (it.toFloat() / durationMs).coerceIn(0f, 1f) }
+        ?: if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val pad = 24.dp
     Column(
         Modifier.fillMaxWidth()
@@ -262,13 +277,13 @@ private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) 
                 fun frac(x: Float) = ((x - left) / widthPx).coerceIn(0f, 1f)
                 detectHorizontalDragGestures(
                     onDragStart = { dragFraction = frac(it.x) },
-                    onDragEnd = { dragFraction?.let { f -> if (durationMs > 0) onSeek((f * durationMs).toLong()) }; dragFraction = null },
+                    onDragEnd = { dragFraction?.let { f -> if (durationMs > 0) seek((f * durationMs).toLong()) }; dragFraction = null },
                     onDragCancel = { dragFraction = null },
                 ) { change, _ -> dragFraction = frac(change.position.x) }
             }
             .pointerInput(durationMs) {
                 val left = pad.toPx()
-                detectTapGestures { o -> if (durationMs > 0) onSeek((((o.x - left) / widthPx).coerceIn(0f, 1f) * durationMs).toLong()) }
+                detectTapGestures { o -> if (durationMs > 0) seek((((o.x - left) / widthPx).coerceIn(0f, 1f) * durationMs).toLong()) }
             }
             .padding(start = pad, end = pad, top = 16.dp),
     ) {
@@ -285,12 +300,22 @@ private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) 
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp).alpha(0.8f)) {
-            val shown = if (dragFraction != null) (played * durationMs).toLong() else positionMs
+            val shown = if (dragFraction != null) (played * durationMs).toLong() else heldMs ?: positionMs
             MText(clockText(shown), MeiroType.NpTime, White, "np.seek.pos", maxLines = 1)
             Spacer(Modifier.weight(1f))
             MText(if (durationMs > 0) clockText(durationMs) else "", MeiroType.NpTime, White, "np.seek.dur", maxLines = 1)
         }
     }
+}
+
+/** When the seek bar's knob lets go of the place it was dropped at. */
+object SeekHold {
+    const val MAX_MS = 1000L
+    const val NEAR_MS = 1000L
+
+    /** The player reports a position within [NEAR_MS] of the [target], or [elapsedMs] reached [MAX_MS]. */
+    fun released(target: Long, position: Long, elapsedMs: Long): Boolean =
+        Math.abs(position - target) <= NEAR_MS || elapsedMs >= MAX_MS
 }
 
 /** `.lowtabs button`: 13/500 upper case, 12px padding, 85%. */

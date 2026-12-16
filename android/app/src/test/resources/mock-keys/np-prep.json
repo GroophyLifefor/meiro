@@ -148,8 +148,12 @@
    "key": "np.playBtn"
   },
   {
-   "path": "#box>div#np.np.open:nth-child(2)>div.ctrls:nth-child(7)>button.pp:nth-child(3)>span.spinner:nth-child(1)",
+   "path": "#box>div#np.np.open:nth-child(2)>div.ctrls:nth-child(7)>button.pp:nth-child(3)>span.spinner.ring:nth-child(1)",
    "key": "np.play.spinner"
+  },
+  {
+   "path": "#box>div#np.np.open:nth-child(2)>div.ctrls:nth-child(7)>button.pp:nth-child(3)>svg:nth-child(2)",
+   "key": "np.play.icon"
   },
   {
    "path": "#box>div#np.np.open:nth-child(2)>div.ctrls:nth-child(7)>button.ibtn.act:nth-child(4)",

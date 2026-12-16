@@ -10,7 +10,7 @@
   "dark"
  ],
  "note": "bbox is relative to the phone screen (#box), CSS px, rounded to 0.5. offscreen=true: below/right of a scroll container viewport (natural position at scrollTop 0). color/backgroundColor/borderColor/fill carry per-theme values.",
- "elementCount": 119,
+ "elementCount": 120,
  "elements": [
   {
    "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
@@ -5716,10 +5716,11 @@
    ]
   },
   {
-   "path": "#box>div#np.np.open:nth-child(2)>div.ctrls:nth-child(7)>button.pp:nth-child(3)>span.spinner:nth-child(1)",
+   "path": "#box>div#np.np.open:nth-child(2)>div.ctrls:nth-child(7)>button.pp:nth-child(3)>span.spinner.ring:nth-child(1)",
    "tag": "span",
    "classes": [
-    "spinner"
+    "spinner",
+    "ring"
    ],
    "kind": "leaf",
    "role": null,
@@ -5727,10 +5728,10 @@
    "text": null,
    "icon": null,
    "bbox": {
-    "x": 174,
-    "y": 649,
-    "w": 22,
-    "h": 22
+    "x": 157,
+    "y": 632,
+    "w": 56,
+    "h": 56
    },
    "offscreen": false,
    "clipped": false,
@@ -5760,6 +5761,57 @@
     "fill": {
      "light": "rgb(0, 0, 0)",
      "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div#np.np.open:nth-child(2)>div.ctrls:nth-child(7)>button.pp:nth-child(3)>svg:nth-child(2)",
+   "tag": "svg",
+   "classes": [],
+   "kind": "icon",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": "pause",
+   "bbox": {
+    "x": 167,
+    "y": 642,
+    "w": 36,
+    "h": 36
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(28, 27, 31)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(28, 27, 31)"
+    },
+    "fill": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(28, 27, 31)"
     }
    },
    "occluded": false,

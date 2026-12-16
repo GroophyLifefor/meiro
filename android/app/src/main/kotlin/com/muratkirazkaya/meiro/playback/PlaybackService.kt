@@ -6,6 +6,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -33,6 +34,7 @@ class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private var exo: ExoPlayer? = null
     @Volatile private var engine: PlaybackEngine? = null
+    private var queuePlayer: QueuePlayer? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
@@ -53,11 +55,14 @@ class PlaybackService : MediaSessionService() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         // The notification's small icon, which the lock screen's media controls show for the app (the mock's Meiro mark).
         setMediaNotificationProvider(androidx.media3.session.DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(com.muratkirazkaya.meiro.R.drawable.ic_notification_meiro) })
-        session = MediaSession.Builder(this, QueuePlayer(player)).setSessionActivity(open)
+        val qp = QueuePlayer(player)
+        queuePlayer = qp
+        session = MediaSession.Builder(this, qp).setSessionActivity(open)
             .setBitmapLoader(androidx.media3.session.CacheBitmapLoader(TrimmedArtLoader(androidx.media3.datasource.DataSourceBitmapLoader(this))))
             .build()
         scope.launch {
             val container = (application as MeiroApplication).container()
+            val store = FileQueueStore(queueFile(this@PlaybackService))
             val e = PlaybackEngine(
                 this@PlaybackService, player, AudioResolver(this@PlaybackService, scope, local = container::localAudio),
                 container.playStore(), container.engine.deviceName, scope, PlaybackHost::publish,
@@ -65,8 +70,12 @@ class PlaybackService : MediaSessionService() {
                 autoPlayInitially = container.autoPlay(), saveAutoPlay = container::saveAutoPlay,
                 audio = container.audioHooks, reachable = { com.muratkirazkaya.meiro.downloads.Online.reachable() },
                 notice = PlaybackHost::notice,
+                queueStore = store,
+                onSession = { queuePlayer?.refresh() },
             )
             engine = e
+            // The last run's queue shows in the mini player, paused (nothing is resolved until play).
+            e.restore(store.load())
             PlaybackHost.attach(e)
         }
     }
@@ -98,8 +107,24 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    /** What the system's controls see: a player with a next and a previous track whenever the queue has them. */
+    /**
+     * What the system's controls see: a player with a next and a previous track whenever the queue has them, and the
+     * track the engine is loading as soon as it is chosen (ExoPlayer still holds the old item until the audio is found).
+     */
     private inner class QueuePlayer(p: Player) : ForwardingPlayer(p) {
+        private val listeners = java.util.concurrent.CopyOnWriteArraySet<Player.Listener>()
+        override fun addListener(listener: Player.Listener) { listeners.add(listener); super.addListener(listener) }
+        override fun removeListener(listener: Player.Listener) { listeners.remove(listener); super.removeListener(listener) }
+
+        override fun getMediaMetadata(): MediaMetadata = engine?.sessionMetadata() ?: super.getMediaMetadata()
+
+        /** Tells the session that the commands or the metadata it reads from this player changed (the player itself cannot know). */
+        fun refresh() {
+            val commands = availableCommands
+            val metadata = mediaMetadata
+            for (l in listeners) { l.onAvailableCommandsChanged(commands); l.onMediaMetadataChanged(metadata) }
+        }
+
         override fun getAvailableCommands(): Player.Commands {
             val e = engine ?: return super.getAvailableCommands()
             val b = super.getAvailableCommands().buildUpon()
@@ -117,5 +142,10 @@ class PlaybackService : MediaSessionService() {
         override fun seekToPreviousMediaItem() { engine?.previous() ?: super.seekToPreviousMediaItem() }
         override fun play() { engine?.play() ?: super.play() }
         override fun pause() { engine?.pause() ?: super.pause() }
+    }
+
+    companion object {
+        /** The saved queue's file (`QueueStore`), and whether a cold start has anything to show. */
+        fun queueFile(context: android.content.Context) = java.io.File(context.filesDir, "queue.json")
     }
 }

@@ -659,13 +659,13 @@ private fun MixRoute(c: AppContainer, onBack: () -> Unit, onSnack: (String) -> U
     if (lib == null) { LaunchedEffect(Unit) { onBack() }; return }
     val playingKey = now?.item?.key
     val ui = remember(lib, playingKey, linkVersion) { val t = ZonedDateTime.now(); MixMapping.page(lib, c.links, playingKey, t.toLocalDate(), t.zone) }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, "Daily mix") }
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, "Daily mix", shuffled) }
     MixScreen(
         ui, playing = now?.playing == true,
         actions = DetailActions(
             onBack = onBack,
             onPlay = { play(0, lib.items.map { it.toQItem() }) },
-            onShuffle = { play(0, lib.items.map { it.toQItem() }.shuffled()) },
+            onShuffle = { play(0, lib.items.map { it.toQItem() }, shuffled = true) },
             onRow = { i -> lib.items.map { it.toQItem() }.let { q -> if (!openIfPlaying(q, i, openPlayer)) play(i, q) } },
             onMore = { i -> lib.items.getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem(), listId = lib.id)) } },
             onLink = { i -> lib.items.getOrNull(i)?.let { menus.link(LinkTarget.song(it.toQItem())) } },
@@ -734,13 +734,13 @@ private fun PlaylistRoute(c: AppContainer, id: String, onBack: () -> Unit, onSna
     val order = remember(lib, tools.query, tools.sort) { PlaylistView.order(lib.items, tools.query, tools.sort) }
     val shown = remember(lib, order) { order.map { lib.items[it] } }
     val ui = remember(lib, playingKey, order, linkVersion) { lib.toPlaylistUi(c.links, playingKey).let { u -> u.copy(rows = order.map { u.rows[it] }) } }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>) = PlaybackHost.playQueue(ctx, items, from, lib.name)
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, lib.name, shuffled)
     // The page plays what it shows, in the order it shows it.
     fun queue() = shown.map { it.toQItem() }
     PlaylistScreen(
         ui, playing = now?.playing == true, onBack = onBack,
         onPlay = { play(0, queue()) },
-        onShuffle = { play(0, queue().shuffled()) },
+        onShuffle = { play(0, queue(), shuffled = true) },
         onRow = { i -> queue().let { q -> if (!openIfPlaying(q, i, openPlayer)) play(i, q) } },
         onMore = { i -> shown.getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem(), listId = lib.id)) } },
         onListMenu = { menus.list(ListMenuTarget.own(lib)) },
@@ -801,11 +801,11 @@ private fun YtmListRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnac
     val shown = remember(lib, order) { lib?.let { l -> order.map { l.items[it] } }.orEmpty() }
     val ui = remember(lib, playingKey, linkVersion, order) { lib?.let { YtmMapping.playlistUi(it, c.links, playingKey).let { u -> u.copy(rows = order.map { u.rows[it] }) } } }
     fun queue() = shown.map { it.toQItem() }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, lib?.name.orEmpty()) }
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, lib?.name.orEmpty(), shuffled) }
     PlaylistScreen(
         ui, playing = now?.playing == true, onBack = onBack,
         onPlay = { play(0, queue()) },
-        onShuffle = { play(0, queue().shuffled()) },
+        onShuffle = { play(0, queue(), shuffled = true) },
         onRow = { i -> queue().let { q -> if (!openIfPlaying(q, i, openPlayer)) play(i, q) } },
         onMore = { i -> shown.getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem())) } },
         onListMenu = {
@@ -858,13 +858,13 @@ private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack:
     val data = remember(loaded, playingKey, version, linkVersion) {
         loaded?.page?.let { BrowseMapping.album(id, it, { src, key -> c.links.song(src, key)?.state }, playingKey) }
     }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>) = PlaybackHost.playQueue(ctx, items, from, data?.ui?.title.orEmpty())
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, data?.ui?.title.orEmpty(), shuffled)
     AlbumScreen(
         data?.ui, playing = now?.playing == true,
         actions = DetailActions(
             onBack = onBack,
             onPlay = { data?.let { if (it.tracks.isNotEmpty()) play(0, it.queue) } },
-            onShuffle = { data?.let { if (it.tracks.isNotEmpty()) play(0, it.queue.shuffled()) } },
+            onShuffle = { data?.let { if (it.tracks.isNotEmpty()) play(0, it.queue, shuffled = true) } },
             onRow = { i -> data?.let { if (!openIfPlaying(it.queue, i, openPlayer)) play(i, it.queue) } },
             onCopy = {
                 data?.let { d ->
@@ -904,13 +904,13 @@ private fun ArtistRoute(c: AppContainer, id: String, onBack: () -> Unit, onAlbum
     val data = remember(loaded, playingKey, version, linkVersion) {
         loaded?.page?.let { BrowseMapping.artist(id, it, { src, key -> c.links.song(src, key)?.state }, playingKey) }
     }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>) = PlaybackHost.playQueue(ctx, items, from, data?.ui?.name.orEmpty())
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, data?.ui?.name.orEmpty(), shuffled)
     ArtistScreen(
         data?.ui, playing = now?.playing == true,
         actions = DetailActions(
             onBack = onBack,
             onPlay = { data?.let { if (it.tracks.isNotEmpty()) play(0, it.queue) } },
-            onShuffle = { data?.let { if (it.tracks.isNotEmpty()) play(0, it.queue.shuffled()) } },
+            onShuffle = { data?.let { if (it.tracks.isNotEmpty()) play(0, it.queue, shuffled = true) } },
             onRow = { i -> data?.let { if (!openIfPlaying(it.queue, i, openPlayer)) play(i, it.queue) } },
             onAlbum = { i -> data?.albumIds?.getOrNull(i)?.let(onAlbum) },
             onArtist = { i -> data?.artistIds?.getOrNull(i)?.let(onArtist) },
@@ -945,13 +945,13 @@ private fun MbArtistRoute(c: AppContainer, mbid: String, onBack: () -> Unit, onA
     val data = remember(p, playingKey, version, linkVersion) {
         p?.takeIf { !it.loading && it.error.isEmpty() }?.let { MbArtistMapping.page(it, c.mbArtistName(mbid), { src, key -> c.links.song(src, key)?.state }, playingKey) }
     }
-    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, data?.ui?.name.orEmpty()) }
+    fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, data?.ui?.name.orEmpty(), shuffled) }
     ArtistScreen(
         data?.ui, playing = now?.playing == true,
         actions = DetailActions(
             onBack = onBack,
             onPlay = { data?.let { play(0, it.queue) } },
-            onShuffle = { data?.let { play(0, it.queue.shuffled()) } },
+            onShuffle = { data?.let { play(0, it.queue, shuffled = true) } },
             onRow = { i -> data?.let { d -> d.queueIndex(i).takeIf { it >= 0 }?.let { q -> if (!openIfPlaying(d.queue, q, openPlayer)) play(q, d.queue) } } },
             onArtist = { i -> data?.similarIds?.getOrNull(i)?.let(onArtist) },
             onRetry = { retry++ },
@@ -1007,7 +1007,7 @@ private fun PlayerRoute(
         com.muratkirazkaya.meiro.ui.screens.NowPlayingActions(
             onClose = onClose,
             onSeek = { PlaybackHost.seekTo(ctx, it) },
-            onToggle = { if (!p.loading) PlaybackHost.togglePlay(ctx) },
+            onToggle = { PlaybackHost.togglePlay(ctx) },
             onPrev = { PlaybackHost.previous(ctx) },
             onNext = { PlaybackHost.next(ctx) },
             onShuffle = { PlaybackHost.setShuffle(ctx, !p.shuffle) },

@@ -40,6 +40,10 @@ class MainActivity : ComponentActivity() {
                 ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        // A cold start with a queue from the last run: the playback service starts and shows its last track paused.
+        if (PlaybackHost.ui.value == null && com.muratkirazkaya.meiro.playback.FileQueueStore(com.muratkirazkaya.meiro.playback.PlaybackService.queueFile(this)).exists()) {
+            PlaybackHost.withEngine(this) {}
+        }
         setContent { MeiroApp(app) }
     }
 }
