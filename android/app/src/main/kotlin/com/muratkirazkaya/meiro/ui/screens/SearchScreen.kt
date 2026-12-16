@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.RowType
+import com.muratkirazkaya.meiro.ui.components.stableKeys
 import com.muratkirazkaya.meiro.ui.components.blocksTabSwipe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -120,7 +122,7 @@ fun SearchScreen(ui: SearchUi, playing: Boolean, actions: SearchActions, state: 
             if (!ui.results) {
                 if (ui.recent.isNotEmpty()) {
                     item(key = "recent.head") { SectionHead("Son aramalar", "recent.title", "Temizle", "recent.clearBtn", actions.onClearRecent) }
-                    itemsIndexed(ui.recent, key = { _, q -> "r/$q" }) { i, q ->
+                    itemsIndexed(ui.recent, key = { _, q -> "r/$q" }, contentType = { _, _ -> RowType.Recent }) { i, q ->
                         RecentRow("recent${i + 1}", q, { actions.onRecent(q) }, { actions.onForget(q) })
                     }
                 }
@@ -129,7 +131,10 @@ fun SearchScreen(ui: SearchUi, playing: Boolean, actions: SearchActions, state: 
             if (ui.ytmError != null) {
                 // The mock's `V.error`: the block, then SoundCloud's rows without a section title.
                 item(key = "ytmError") { com.muratkirazkaya.meiro.ui.components.EmptyState("YouTube Music cevap vermedi", ui.ytmError, "Tekrar dene", onButton = actions.onRetry, error = true) }
-                itemsIndexed(ui.songs, key = { i, s -> "s$i/${s.key}" }) { i, s -> SongRow("song${i + 1}", s, playing, { actions.onSong(i) }, onMore = { actions.onSongMore(i) }, onLink = { actions.onSongLink(i) }) }
+                val songKeys = stableKeys(ui.songs, "s/") { it.key }
+                itemsIndexed(ui.songs, key = { i, _ -> songKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, s ->
+                    SongRow("song${i + 1}", s, playing, { actions.onSong(i) }, modifier = Modifier.animateItem(), onMore = { actions.onSongMore(i) }, onLink = { actions.onSongLink(i) })
+                }
                 item(key = "end") { Spacer(Modifier.height(24.dp)) }
                 return@LazyColumn
             }
@@ -157,24 +162,32 @@ fun SearchScreen(ui: SearchUi, playing: Boolean, actions: SearchActions, state: 
             }
             if (ui.artists.isNotEmpty()) {
                 item(key = "artists.head") { SectionHead("Sanatçılar", "artists.title") }
-                itemsIndexed(ui.artists, key = { i, a -> "a$i/${a.key}" }) { i, a -> ArtistRow("artist${i + 1}", a, { actions.onArtist(i) }, { actions.onArtistLink(i) }) }
+                val artistKeys = stableKeys(ui.artists, "a/") { it.key }
+                itemsIndexed(ui.artists, key = { i, _ -> artistKeys[i] }, contentType = { _, _ -> RowType.Artist }) { i, a -> ArtistRow("artist${i + 1}", a, { actions.onArtist(i) }, { actions.onArtistLink(i) }) }
             }
             if (ui.songs.isNotEmpty()) {
                 // The offline note stands over its rows without a section title, as in the mock's offline state.
                 if (ui.note == null) item(key = "songs.head") { SectionHead("Şarkılar", "songs.title") }
-                itemsIndexed(ui.songs, key = { i, s -> "s$i/${s.key}" }) { i, s -> SongRow("song${i + 1}", s, playing, { actions.onSong(i) }, onMore = { actions.onSongMore(i) }, onLink = { actions.onSongLink(i) }) }
+                val songKeys = stableKeys(ui.songs, "s/") { it.key }
+                itemsIndexed(ui.songs, key = { i, _ -> songKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, s ->
+                    SongRow("song${i + 1}", s, playing, { actions.onSong(i) }, modifier = Modifier.animateItem(), onMore = { actions.onSongMore(i) }, onLink = { actions.onSongLink(i) })
+                }
             }
             if (ui.albums.isNotEmpty()) {
                 item(key = "albums.head") { SectionHead("Albümler", "albums.title") }
                 item(key = "albums") {
                     LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        itemsIndexed(ui.albums, key = { i, t -> "t$i/${t.key}" }) { i, t -> AlbumTile("album${i + 1}", t) { actions.onAlbum(i) } }
+                        val albumKeys = stableKeys(ui.albums, "t/") { it.key }
+                        itemsIndexed(ui.albums, key = { i, _ -> albumKeys[i] }, contentType = { _, _ -> RowType.Tile }) { i, t -> AlbumTile("album${i + 1}", t) { actions.onAlbum(i) } }
                     }
                 }
             }
             if (ui.lists.isNotEmpty()) {
                 item(key = "lists.head") { SectionHead("Listeler", "lists.title") }
-                itemsIndexed(ui.lists, key = { i, l -> "l$i/${l.id}" }) { i, l -> ListRow("list${i + 1}", l, { actions.onList(i) }, onMore = { actions.onListMore(i) }) }
+                val listKeys = stableKeys(ui.lists, "l/") { it.id }
+                itemsIndexed(ui.lists, key = { i, _ -> listKeys[i] }, contentType = { _, _ -> RowType.List }) { i, l ->
+                    ListRow("list${i + 1}", l, { actions.onList(i) }, modifier = Modifier.animateItem(), onMore = { actions.onListMore(i) })
+                }
             }
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
         }

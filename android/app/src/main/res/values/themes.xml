@@ -5,4 +5,18 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- The launch themes of a saved "Açık" or "Koyu" (MainActivity sets one before the window is made, so its first frame has the
+         surface of the choice and not the one of the system's day or night): the window and the bars' icons. "Sistem" keeps Theme.Meiro. -->
+    <style name="Theme.Meiro.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/meiro_surface_light</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="Theme.Meiro.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/meiro_surface_dark</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>

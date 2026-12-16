@@ -3,7 +3,6 @@ package com.muratkirazkaya.meiro
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -21,8 +20,10 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The saved theme choice is applied before the window exists and starts the first composition (no light frame before the dark one).
+        val boot = ThemeBoot.beforeCreate(this)
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        ThemeBoot.edgeToEdge(this, boot)
         val app = application as MeiroApplication
         // A sync every time the app comes to the foreground (and on start).
         lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -44,6 +45,11 @@ class MainActivity : ComponentActivity() {
         if (PlaybackHost.ui.value == null && com.muratkirazkaya.meiro.playback.FileQueueStore(com.muratkirazkaya.meiro.playback.PlaybackService.queueFile(this)).exists()) {
             PlaybackHost.withEngine(this) {}
         }
-        setContent { MeiroApp(app) }
+        // A debug build counts what recomposes and writes the counts to the log every 10 s (what recomposes for the player's clock: `meiro-recomp`).
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            com.muratkirazkaya.meiro.ui.components.Recompositions.enabled = true
+            lifecycleScope.launch { while (true) { kotlinx.coroutines.delay(10_000); android.util.Log.i("meiro-recomp", com.muratkirazkaya.meiro.ui.components.Recompositions.snapshot().toString()) } }
+        }
+        setContent { MeiroApp(app, boot) }
     }
 }

@@ -61,6 +61,8 @@ data class TrackMenuUi(
     val inList: Boolean = false,
     /** M6h: the account likes the track on YouTube Music (the filled heart). */
     val liked: Boolean = false,
+    /** Opened from a row of the queue (not the track playing): "Kuyruktan çıkar" takes it out of the queue (the mock's `st.menuQ`). */
+    val inQueue: Boolean = false,
 )
 
 class TrackMenuActions(
@@ -77,6 +79,7 @@ class TrackMenuActions(
     val onShare: () -> Unit = {},
     val onNoRecommend: () -> Unit = {},
     val onRemove: () -> Unit = {},
+    val onQueueRemove: () -> Unit = {},
 )
 
 /**
@@ -172,6 +175,7 @@ fun TrackMenuSheet(ui: TrackMenuUi, bars: SystemBars, actions: TrackMenuActions 
         }
         SheetDivider("menu.div1")
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            if (ui.inQueue) MenuItem("menu.qremove", MeiroIcons.Close, "Kuyruktan çıkar", actions.onQueueRemove)
             MenuItem("menu.next", MeiroIcons.Playnext, "Sıradaki olarak çal", actions.onPlayNext)
             MenuItem("menu.queue", MeiroIcons.Queue, "Kuyruğa ekle", actions.onQueue)
             MenuItem("menu.addto", MeiroIcons.Add, "Listeye ekle", actions.onAddTo)

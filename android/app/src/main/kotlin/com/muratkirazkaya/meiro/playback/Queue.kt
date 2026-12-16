@@ -24,6 +24,12 @@ data class QueueAdd(val position: Int, val key: String, val prevPlayNext: String
 data class ClearedUpcoming(val current: String, val tail: List<QItem>, val recOffset: Int, val playNext: String, val generated: Set<String>, val suggested: Set<String> = emptySet())
 
 /** The generated tracks a queue holds, the current one and those to come (`autoplayQueueLimit`). */
+/**
+ * A track [Queue.take] took out of the queue, with what [Queue.putBack] needs to put it where it stood: its place, the
+ * track playing then, and whether it was the play-next mark or a generated track.
+ */
+data class QueueRemoval(val index: Int, val item: QItem, val current: String, val playNext: Boolean, val generated: Boolean)
+
 const val AUTOPLAY_QUEUE_LIMIT = 100
 
 /** How far apart two uploads' lengths can be and still be the same song (`sameSongTolerance`). */
@@ -181,6 +187,35 @@ class Queue(private val random: Random = Random.Default) {
             if (i < recStart) recStart-- else generated.remove(id)
             if (recStart >= items.size) recStart = -1
         }
+        return true
+    }
+
+    /**
+     * [remove] for a track the user takes out (a swipe, "Kuyruktan çıkar"): the track [key] at [hint], or where that key
+     * stands now if the queue moved under the finger; never the one playing nor one already played. Hands back what
+     * [putBack] needs, or null when nothing was removed.
+     */
+    fun take(hint: Int, key: String): QueueRemoval? {
+        val i = if (items.getOrNull(hint)?.queueKey() == key) hint else items.indices.firstOrNull { it > index && items[it].queueKey() == key } ?: return null
+        if (i <= index) return null
+        val item = items[i]
+        val r = QueueRemoval(i, item, items[index].queueKey(), item.queueKey() == playNext, item.queueKey() in generated)
+        return if (remove(i)) r else null
+    }
+
+    /**
+     * Puts back what [take] removed (the snack's "Geri al"): at the place it had when the same track still plays, else
+     * right after the track playing now (a track that has played is not put before it). The play-next mark and the
+     * generated tracks' boundary follow. False when the track is in the queue again already.
+     */
+    fun putBack(r: QueueRemoval): Boolean {
+        if (items.isEmpty() || find(r.item.queueKey()) >= 0) return false
+        val at = if (r.index > index) r.index.coerceAtMost(items.size) else index + 1
+        items.add(at, r.item)
+        val key = r.item.queueKey()
+        if (r.generated) { generated.add(key); recStart = items.indexOfFirst { it.queueKey() in generated } }
+        else if (recStart >= 0 && at <= recStart) recStart++
+        if (r.playNext && playNext.isEmpty()) playNext = key
         return true
     }
 

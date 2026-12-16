@@ -1,5 +1,8 @@
 package com.muratkirazkaya.meiro.ui
 
+import com.muratkirazkaya.meiro.ui.components.markingNow
+import com.muratkirazkaya.meiro.ui.components.rememberDebounced
+import com.muratkirazkaya.meiro.ui.components.rememberBuilt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -98,16 +101,13 @@ import kotlinx.coroutines.launch
  * sign-in screen, from which "Hesapsız devam et" opens the shell without an account.
  */
 @Composable
-fun MeiroApp(app: MeiroApplication) {
+fun MeiroApp(app: MeiroApplication, boot: com.muratkirazkaya.meiro.ui.screens.ThemeChoice = com.muratkirazkaya.meiro.ui.screens.ThemeChoice.System) {
     val container by produceState<AppContainer?>(null) { value = app.container() }
     val c = container
-    // "Tema" (Sistem / Açık / Koyu): the system's setting unless one is chosen.
-    val theme = c?.prefs?.collectAsState()?.value?.theme
-    val dark = when (theme) {
-        com.muratkirazkaya.meiro.ui.screens.ThemeChoice.Light -> false
-        com.muratkirazkaya.meiro.ui.screens.ThemeChoice.Dark -> true
-        else -> androidx.compose.foundation.isSystemInDarkTheme()
-    }
+    // "Tema" (Sistem / Açık / Koyu): the system's setting unless one is chosen. Until the settings are loaded the choice the
+    // activity read before the window ([boot]) stands in, so the first frames are the chosen theme's and not the system's.
+    val theme = c?.prefs?.collectAsState()?.value?.theme ?: boot
+    val dark = com.muratkirazkaya.meiro.ThemeBoot.isDark(theme, androidx.compose.foundation.isSystemInDarkTheme())
     ThemedStatusBar(dark)
     // M6h: "Duvar kağıdından renk" (Android 12+) or the chosen swatch; the first swatch is the mock's own palette.
     val prefsNow = c?.prefs?.collectAsState()?.value
@@ -410,7 +410,8 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         val shown = remember { mutableStateOf<com.muratkirazkaya.meiro.playback.PlayerUi?>(null) }
         if (playing != null) shown.value = playing
         // The player follows a finger pulling it down (not from the seek bar, not with its sheet open); see [playerDrag].
-        PlayerPresence(playerSlide, npOpen && playing != null) {
+        // The player stays composed off the screen after its first open (a swipe up starts without a hitch); then it ignores the clock and the account.
+        PlayerPresence(playerSlide, npOpen && playing != null, keep = true) { live ->
             shown.value?.let { p ->
                 Box(
                     Modifier.fillMaxSize()
@@ -421,13 +422,15 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                         PlayerRoute(
                             c, p, bars, sheetTab, { sheetTab = it }, onClose = { sheetTab = null; npOpen = false }, onSnack = { snack(it) }, onSnackUndo = snackUndo,
                             pull = lyricsPull, nav = MenuNav(openArtist, openAlbum, closePlayer = { sheetTab = null; npOpen = false }), onContext = openContext,
-                            backdrop = backdrop,
+                            backdrop = backdrop, live = live,
                         )
                     }
                 }
             }
         }
         BackHandler(enabled = npOpen) { if (sheetTab != null) sheetTab = null else npOpen = false }
+        // The status and navigation bar icons turn light as the (dark) player passes half open, and back as it closes.
+        com.muratkirazkaya.meiro.ui.components.PlayerSystemBars(playerSlide, Meiro.dark)
         MenuLayer(c, menus, bars, MenuNav(openArtist, openAlbum, closePlayer = { sheetTab = null; npOpen = false }), snack = { snack(it) }, snackUndo = snackUndo)
         // M6b: the account sheet (every tab's avatar), the history menu and the question before clearing the history.
         if (accountOpen) BackHandler { accountOpen = false }
@@ -599,24 +602,28 @@ private fun HomeRoute(
     val playingKey = now?.item?.key
     val minute = clock.withSecond(0).withNano(0)
     val firstRead by c.firstRead.collectAsState()
-    val data = remember(version, historyVersion, linkVersion, playingKey, minute, email) {
-        HomeMapping.build(email, ZonedDateTime.now(), c.engine.history(), c.libraries.list(), c.links, c.engine.settings.dailyMixId, playingKey)
+    // The page is mapped off the main thread, for no track playing; the playing row is marked afterwards ([markingNow]).
+    val built = rememberBuilt(version, historyVersion, linkVersion, minute, email) {
+        val libs = c.libraries.list()
+        val history = c.engine.history()
+        HomeBuilt(HomeMapping.build(email, ZonedDateTime.now(), history, libs, c.links, c.engine.settings.dailyMixId, null), libs.isEmpty() && history.isEmpty())
     }
-    // The mock's `loading`: a new account's first read is on its way and nothing of it is here yet.
-    val empty = remember(version, historyVersion) { c.libraries.list().isEmpty() && c.engine.history().isEmpty() }
-    if (firstRead && empty) { HomeLoadingScreen(); return }
+    // The mock's `loading`: a new account's first read is on its way and nothing of it is here yet; the same skeleton shows until the page is built.
+    if (built == null || (firstRead && built.value.empty)) { HomeLoadingScreen(); return }
+    val data = built.value.data
     // M6g: signed in to YouTube Music, the liked songs join the quick picks and (online) the new releases shelf shows.
     val feed by c.ytmFeed.state.collectAsState()
     val online by com.muratkirazkaya.meiro.downloads.Online.state.collectAsState()
     LaunchedEffect(Unit) { c.ytmFeed.refresh() }
     val liked = feed?.library?.liked
     val picks = remember(data, liked) { YtmMapping.picks(data.ui.picks, liked) }
+    val resumeRows = remember(data, playingKey) { data.ui.resume.markingNow(playingKey) }
     val from = now?.queue?.context
     val mixHere = data.mixId != null && from?.matches(QueueContext.mix(data.mixId)) == true
     val releases = remember(feed, online) { if (feed != null && online) feed?.releases.orEmpty() else emptyList() }
     HomeScreen(
         data.ui.copy(
-            picks = picks.markingTilesPlaying(from), releases = releases.map { YtmMapping.releaseTile(it) }, mixPlaying = mixHere && now?.playing == true,
+            picks = picks.markingTilesPlaying(from), resume = resumeRows, releases = releases.map { YtmMapping.releaseTile(it) }, mixPlaying = mixHere && now?.playing == true,
         ),
         playing = now?.playing == true,
         actions = HomeActions(
@@ -723,12 +730,15 @@ private fun MixRoute(c: AppContainer, onBack: () -> Unit, onSnack: (String) -> U
     // The mix is gone (no mix stored any more): back to where it was opened from.
     if (lib == null) { LaunchedEffect(Unit) { onBack() }; return }
     val playingKey = now?.item?.key
-    val ui = remember(lib, playingKey, linkVersion) { val t = ZonedDateTime.now(); MixMapping.page(lib, c.links, playingKey, t.toLocalDate(), t.zone) }
+    val built = rememberBuilt(lib, linkVersion) { val t = ZonedDateTime.now(); MixMapping.page(lib, c.links, null, t.toLocalDate(), t.zone) }
+    val ui = remember(built, playingKey) { built?.value?.let { u -> u.copy(rows = u.rows.markingNow(playingKey)) } }
     val page = QueueContext.mix(lib.id)
     val here = now?.queue?.context?.matches(page) == true
     fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, page, shuffled) }
+    // Nothing to draw until the page is built (a frame or two).
+    val shownUi = ui ?: return
     MixScreen(
-        ui, playing = now?.playing == true, heroPlaying = here && now?.playing == true,
+        shownUi, playing = now?.playing == true, heroPlaying = here && now?.playing == true,
         actions = DetailActions(
             onBack = onBack,
             onPlay = { heroPlay(ctx, here) { play(0, lib.items.map { it.toQItem() }) } },
@@ -798,14 +808,20 @@ private fun PlaylistRoute(c: AppContainer, id: String, onBack: () -> Unit, onSna
     val playingKey = now?.item?.key
     val tools = remember(id) { PlaylistToolsState() }
     BackHandler(enabled = tools.searching) { tools.searching = false; tools.query = "" }
-    val order = remember(lib, tools.query, tools.sort) { PlaylistView.order(lib.items, tools.query, tools.sort) }
-    val shown = remember(lib, order) { order.map { lib.items[it] } }
-    val ui = remember(lib, playingKey, order, linkVersion) { lib.toPlaylistUi(c.links, playingKey).let { u -> u.copy(rows = order.map { u.rows[it] }) } }
+    // The search filters when the typing pauses; the rows are searched, ordered and mapped off the main thread, for no track
+    // playing, and the playing row is marked afterwards. The page plays what it shows, in the order it shows it ([PlaylistBuilt.queue]).
+    val searched = rememberDebounced(tools.query)
+    val built = rememberBuilt(lib, searched, tools.sort, linkVersion) {
+        val order = PlaylistView.order(lib.items, searched, tools.sort)
+        val shown = order.map { lib.items[it] }
+        PlaylistBuilt(lib.toPlaylistUi(c.links, null).let { u -> u.copy(rows = order.map { u.rows[it] }) }, shown, shown.map { it.toQItem() })
+    }?.value
+    val ui = remember(built, playingKey) { built?.ui?.let { u -> u.copy(rows = u.rows.markingNow(playingKey)) } }
+    val shown = built?.items.orEmpty()
     val page = QueueContext.playlist(id, lib.name)
     val here = now?.queue?.context?.matches(page) == true
     fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, page, shuffled)
-    // The page plays what it shows, in the order it shows it.
-    fun queue() = shown.map { it.toQItem() }
+    fun queue() = built?.queue.orEmpty()
     PlaylistScreen(
         ui, playing = now?.playing == true, onBack = onBack, heroPlaying = here && now?.playing == true,
         onPlay = { heroPlay(ctx, here) { play(0, queue()) } },
@@ -819,6 +835,12 @@ private fun PlaylistRoute(c: AppContainer, id: String, onBack: () -> Unit, onSna
         toolActions = tools.actions(menus),
     )
 }
+
+/** A playlist page as built off the main thread: what it shows, the tracks behind its rows and the queue they play. */
+private class PlaylistBuilt(val ui: com.muratkirazkaya.meiro.ui.screens.PlaylistUi, val items: List<com.muratkirazkaya.meiro.data.Item>, val queue: List<com.muratkirazkaya.meiro.playback.QItem>)
+
+/** The home page as built off the main thread, and whether there is nothing at all behind it (no list and no play). */
+private class HomeBuilt(val data: HomeData, val empty: Boolean)
 
 /**
  * M6h: a playlist page's search and order, held while the page is open (the desktop opens every playlist page
@@ -866,10 +888,17 @@ private fun YtmListRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnac
     val playingKey = now?.item?.key
     val tools = remember(id) { PlaylistToolsState() }
     BackHandler(enabled = tools.searching) { tools.searching = false; tools.query = "" }
-    val order = remember(lib, tools.query, tools.sort) { lib?.let { PlaylistView.order(it.items, tools.query, tools.sort) }.orEmpty() }
-    val shown = remember(lib, order) { lib?.let { l -> order.map { l.items[it] } }.orEmpty() }
-    val ui = remember(lib, playingKey, linkVersion, order) { lib?.let { YtmMapping.playlistUi(it, c.links, playingKey).let { u -> u.copy(rows = order.map { u.rows[it] }) } } }
-    fun queue() = shown.map { it.toQItem() }
+    val searched = rememberDebounced(tools.query)
+    val built = rememberBuilt(lib, searched, tools.sort, linkVersion) {
+        lib?.let { l ->
+            val order = PlaylistView.order(l.items, searched, tools.sort)
+            val shown = order.map { l.items[it] }
+            PlaylistBuilt(YtmMapping.playlistUi(l, c.links, null).let { u -> u.copy(rows = order.map { u.rows[it] }) }, shown, shown.map { it.toQItem() })
+        }
+    }?.value
+    val ui = remember(built, playingKey) { built?.ui?.let { u -> u.copy(rows = u.rows.markingNow(playingKey)) } }
+    val shown = built?.items.orEmpty()
+    fun queue() = built?.queue.orEmpty()
     val page = QueueContext.ytmList(id, lib?.name.orEmpty())
     val here = now?.queue?.context?.matches(page) == true
     fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, page, shuffled) }
@@ -926,14 +955,16 @@ private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack:
     val loaded = rememberBrowsePage(c, id, retry)
     val linkVersion by c.linker.version.collectAsState()
     val playingKey = now?.item?.key
-    val data = remember(loaded, playingKey, version, linkVersion) {
-        loaded?.page?.let { BrowseMapping.album(id, it, { src, key -> c.links.song(src, key)?.state }, playingKey) }
-    }
+    // Mapped off the main thread for no track playing; the playing row is marked afterwards.
+    val data = rememberBuilt(loaded, version, linkVersion) {
+        loaded?.page?.let { BrowseMapping.album(id, it, { src, key -> c.links.song(src, key)?.state }, null) }
+    }?.value
+    val shownUi = remember(data, playingKey) { data?.ui?.let { u -> u.copy(rows = u.rows.markingNow(playingKey)) } }
     val page = QueueContext.album(id, data?.ui?.title.orEmpty())
     val here = now?.queue?.context?.matches(page) == true
     fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, page, shuffled)
     AlbumScreen(
-        data?.ui, playing = now?.playing == true, heroPlaying = here && now?.playing == true,
+        shownUi, playing = now?.playing == true, heroPlaying = here && now?.playing == true,
         actions = DetailActions(
             onBack = onBack,
             onPlay = { data?.let { if (it.tracks.isNotEmpty()) heroPlay(ctx, here) { play(0, it.queue) } } },
@@ -974,14 +1005,15 @@ private fun ArtistRoute(c: AppContainer, id: String, onBack: () -> Unit, onAlbum
     val loaded = rememberBrowsePage(c, id, retry)
     val linkVersion by c.linker.version.collectAsState()
     val playingKey = now?.item?.key
-    val data = remember(loaded, playingKey, version, linkVersion) {
-        loaded?.page?.let { BrowseMapping.artist(id, it, { src, key -> c.links.song(src, key)?.state }, playingKey) }
-    }
+    val data = rememberBuilt(loaded, version, linkVersion) {
+        loaded?.page?.let { BrowseMapping.artist(id, it, { src, key -> c.links.song(src, key)?.state }, null) }
+    }?.value
+    val shownUi = remember(data, playingKey) { data?.ui?.let { u -> u.copy(popular = u.popular.markingNow(playingKey)) } }
     val page = QueueContext.artist(id, data?.ui?.name.orEmpty())
     val here = now?.queue?.context?.matches(page) == true
     fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, page, shuffled)
     ArtistScreen(
-        data?.ui, playing = now?.playing == true, heroPlaying = here && now?.playing == true,
+        shownUi, playing = now?.playing == true, heroPlaying = here && now?.playing == true,
         actions = DetailActions(
             onBack = onBack,
             onPlay = { data?.let { if (it.tracks.isNotEmpty()) heroPlay(ctx, here) { play(0, it.queue) } } },
@@ -1057,32 +1089,33 @@ private fun PlayerRoute(
     pull: SheetPull, nav: MenuNav, onContext: (QueueContext) -> Unit,
     /** The cover's colours behind the player, read by the shell for the track that plays. */
     backdrop: androidx.compose.runtime.State<androidx.compose.ui.graphics.Brush>,
+    /** On the screen (or on its way): false while the player waits composed off the screen, when it follows neither the clock nor the account. */
+    live: Boolean = true,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val menus = LocalMenus.current
+    com.muratkirazkaya.meiro.ui.components.RecompositionProbe("player.route")
     val version by c.libraries.version.collectAsState()
-    // The clock is read here, not by the shell: only the open player redraws for it.
-    val clock by PlaybackHost.position.collectAsState()
-    val p = remember(p0, clock) { p0.copy(positionMs = clock) }
-    LightStatusBarIcons()
+    // The clock (every 250 ms) is handed down as a State and read by the seek bar, its time labels and the lyrics alone: this
+    // function, the player screen and the queue are not recomposed for it. [p0] is the player's state with the position zeroed.
+    val position = PlaybackHost.position.collectAsState()
+    val clock = if (live) position else remember { androidx.compose.runtime.mutableLongStateOf(0L) as androidx.compose.runtime.State<Long> }
+    val p = p0
     val linkVersion by c.linker.version.collectAsState()
-    val linkOf: (String, String) -> String? = remember(version, linkVersion) {
-        val libs = c.libraries.list();
-        { src: String, key: String ->
-            c.links.song(src, key)?.state?.takeIf { it.isNotEmpty() }
-                ?: libs.asSequence().flatMap { it.items }.firstOrNull { it.activeRef() == (src to key) }?.state
-        }
-    }
+    // The links of the rows: one map per version of the lists and the links, read on the first lookup.
+    val linkIndex = remember(version, linkVersion) { LinkIndex({ c.libraries.list() }) { src, key -> c.links.song(src, key)?.state } }
+    val linkOf: (String, String) -> String? = remember(linkIndex) { linkIndex::state }
     // M6h: the heart is the account's YouTube Music like of the track's video; signed out it stays empty and does nothing.
     val likes by c.ytmLikes.state.collectAsState()
     val ytmSession by c.ytmAccount.session.collectAsState()
     val videoId = p.item.refFor(com.muratkirazkaya.meiro.data.Source.YTM)
-    LaunchedEffect(videoId, ytmSession) { c.ytmLikes.learn(videoId) }
-    val ui = NowPlayingMapping.player(p, linkOf(p.item.provider(), p.item.key), null, liked = videoId != null && likes[videoId] == com.muratkirazkaya.meiro.youtube.LikeStatus.Liked)
+    LaunchedEffect(videoId, ytmSession, live) { if (live) c.ytmLikes.learn(videoId) }
+    val liked = videoId != null && likes[videoId] == com.muratkirazkaya.meiro.youtube.LikeStatus.Liked
+    val ui = remember(p, linkIndex, liked) { NowPlayingMapping.player(p, linkOf(p.item.provider(), p.item.key), null, liked = liked) }
     com.muratkirazkaya.meiro.ui.screens.NowPlayingScreen(
         ui, bars,
-        backdrop = backdrop,
+        backdrop = backdrop, clock = clock,
         actions = com.muratkirazkaya.meiro.ui.screens.NowPlayingActions(
             onClose = onClose,
             onSeek = { PlaybackHost.seekTo(ctx, it) },
@@ -1136,8 +1169,9 @@ private fun PlayerRoute(
         val static by c.staticLyrics.collectAsState()
         val lyrics = remember(key, lyricsState, static) { NowPlayingMapping.lyrics(key, lyricsState, static) }
         val (related, relatedQueue) = remember(key, relatedState, version, linkVersion) { NowPlayingMapping.related(key, relatedState, key, linkOf) }
+        val upNext = remember(p, linkIndex) { NowPlayingMapping.upNext(p, linkOf) }
         com.muratkirazkaya.meiro.ui.screens.UpNextSheet(
-            NowPlayingMapping.upNext(p, linkOf), p.playing, bars,
+            upNext, p.playing, bars,
             com.muratkirazkaya.meiro.ui.screens.UpNextActions(
                 onClose = { onSheet(null) },
                 onAutoPlay = { PlaybackHost.setAutoPlay(ctx, it) },
@@ -1155,26 +1189,21 @@ private fun PlayerRoute(
                 // The desktop's related rows (`directQueue`, source "Related"): the related list becomes the queue from
                 // that track. The playing track's row does nothing (the player is already open).
                 onRelated = { i -> if (relatedQueue.getOrNull(i)?.key != key) PlaybackHost.playQueue(ctx, relatedQueue, i, QueueContext.related()) },
-                onRowMore = { i -> p.queue.items.getOrNull(i)?.let { menus.track(MenuTarget(it)) } },
+                // A queue row's menu offers "Kuyruktan çıkar" (not for the track playing).
+                onRowMore = { i -> p.queue.items.getOrNull(i)?.let { menus.track(MenuTarget(it, queueIndex = if (i > p.queue.index) i else -1)) } },
+                onRemove = { i ->
+                    p.queue.items.getOrNull(i)?.let { item ->
+                        PlaybackHost.removeQueueItem(ctx, i, item.queueKey()) { r ->
+                            if (r != null) onSnackUndo("Kuyruktan çıkarıldı", SnackUndo({ PlaybackHost.restoreQueueItem(ctx, r) }))
+                        }
+                    }
+                },
                 onRelatedMore = { i -> relatedQueue.getOrNull(i)?.let { menus.track(MenuTarget(it)) } },
                 onRowLink = { i -> p.queue.items.getOrNull(i)?.let { menus.link(LinkTarget.song(it)) } },
                 onRelatedLink = { i -> relatedQueue.getOrNull(i)?.let { menus.link(LinkTarget.song(it)) } },
             ),
-            tab = shownTab, lyrics = lyrics, related = related, positionMs = p.positionMs,
+            tab = shownTab, lyrics = lyrics, related = related, clock = clock,
         )
-    }
-}
-
-/** Light status bar icons while the full player (dark, whatever the theme) is shown; the theme's own afterwards. */
-@Composable
-private fun LightStatusBarIcons() {
-    val view = androidx.compose.ui.platform.LocalView.current
-    val dark = Meiro.colors == com.muratkirazkaya.meiro.ui.theme.DarkMeiroColors
-    androidx.compose.runtime.DisposableEffect(view, dark) {
-        val window = (view.context as? android.app.Activity)?.window
-        val ctl = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
-        ctl?.isAppearanceLightStatusBars = false
-        onDispose { ctl?.isAppearanceLightStatusBars = !dark }
     }
 }
 
@@ -1199,16 +1228,21 @@ private fun HistoryRoute(c: AppContainer, signedIn: Boolean, onBack: () -> Unit,
     var clock by remember { mutableStateOf(ZonedDateTime.now()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); clock = ZonedDateTime.now() } }
     val playingKey = now?.item?.key
-    val ui = remember(historyVersion, version, linkVersion, playingKey, filter, query, searching, clock.toLocalDate(), signedIn) {
-        HistoryMapping.build(c.engine.history(), filter, query, searching, ZonedDateTime.now(), c.engine.deviceName, c.libraries.list(), c.links, playingKey, signedIn)
-    }
+    // Off the main thread; the search filters when the typing pauses. The field shows what is typed at once ([HistoryUi.query]
+    // and `searching` are the immediate ones). The play in progress is part of a row's note, so a new track maps the page again.
+    val searched = rememberDebounced(query)
+    val built = rememberBuilt(historyVersion, version, linkVersion, playingKey, filter, searched, clock.toLocalDate(), signedIn) {
+        HistoryMapping.build(c.engine.history(), filter, searched, false, ZonedDateTime.now(), c.engine.deviceName, c.libraries.list(), c.links, playingKey, signedIn)
+    }?.value
+    val ui = remember(built, query, searching) { built?.copy(query = query, searching = searching) }
     // A device chip whose device has no plays left (after clearing) falls back to every play.
-    if (ui.chips.none { it.key == filter }) filter = HistoryMapping.ALL
-    val plays = remember(ui) { ui.lines.filterIsInstance<HistoryLine.Play>().map { it.item } }
+    if (built != null && built.chips.none { it.key == filter }) filter = HistoryMapping.ALL
+    val plays = remember(built) { built?.lines?.filterIsInstance<HistoryLine.Play>()?.map { it.item }.orEmpty() }
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val shownUi = ui ?: return
     com.muratkirazkaya.meiro.ui.screens.HistoryScreen(
-        ui, playing = now?.playing == true,
+        shownUi, playing = now?.playing == true,
         actions = com.muratkirazkaya.meiro.ui.screens.HistoryActions(
             onBack = onBack,
             onSearch = { searching = !searching; query = "" },

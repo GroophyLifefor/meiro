@@ -20,9 +20,14 @@ import com.muratkirazkaya.meiro.R
 
 val LocalMeiroColors = staticCompositionLocalOf { LightMeiroColors }
 
+/** Whether the theme in use is the dark one (a swatch has a light and a dark set, so the colours alone do not say). */
+val LocalDarkTheme = staticCompositionLocalOf { false }
+
 object Meiro {
     val colors: MeiroColors
         @Composable @ReadOnlyComposable get() = LocalMeiroColors.current
+    val dark: Boolean
+        @Composable @ReadOnlyComposable get() = LocalDarkTheme.current
 }
 
 /** Light or dark colour set; follows the system setting unless forced (tests force it). */
@@ -31,6 +36,7 @@ fun MeiroTheme(darkTheme: Boolean = isSystemInDarkTheme(), colors: MeiroColors? 
     CompositionLocalProvider(
         // M6h: [colors] is the wallpaper's or a swatch's (SeedColors); null is the mock's own palette.
         LocalMeiroColors provides (colors ?: if (darkTheme) DarkMeiroColors else LightMeiroColors),
+        LocalDarkTheme provides darkTheme,
         content = content,
     )
 }

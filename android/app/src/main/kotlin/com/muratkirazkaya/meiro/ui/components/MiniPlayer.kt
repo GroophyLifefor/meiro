@@ -1,5 +1,8 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import com.muratkirazkaya.meiro.ui.components.RecompositionProbe
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -80,6 +83,7 @@ fun MiniPlayer(
     onPrev: () -> Unit = {},
 ) {
     val c = Meiro.colors
+    RecompositionProbe("mini")
     Box(
         // A sideways swipe follows the finger and skips to the next or the previous track.
         modifier.fillMaxWidth().height(64.dp).skipSwipe(true) { dir -> if (dir > 0) onNext() else onPrev() }
@@ -130,7 +134,12 @@ fun MiniPlayer(
                 .clip(RoundedCornerShape(1.dp)).background(c.outlineVariant),
         ) {
             Box(
-                Modifier.fillMaxWidth((liveProgress?.value ?: state.progress).coerceIn(0f, 1f)).fillMaxHeight()
+                // The bar's length is read while the box is measured: the clock moves it without recomposing the mini player.
+                Modifier.layout { m, k ->
+                    val w = (k.maxWidth * (liveProgress?.value ?: state.progress).coerceIn(0f, 1f)).roundToInt()
+                    val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(w, k.maxHeight))
+                    layout(p.width, p.height) { p.place(0, 0) }
+                }
                     .inv("mini.bar.fill", bg = c.primary, radiusDp = 1f)
                     .clip(RoundedCornerShape(1.dp)).background(c.primary),
             )

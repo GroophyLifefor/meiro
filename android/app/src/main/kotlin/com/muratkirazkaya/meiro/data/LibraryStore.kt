@@ -17,21 +17,29 @@ data class RemovedItem(val item: Item, val position: Int)
  * Every change stamps the time it was made on the list and the tracks it touched, and a track or a list taken
  * away leaves a tombstone (kept 90 days). A list's UpdatedAt moves only on list-level changes (made, renamed,
  * cover): its tracks are records of their own. State is in memory and handed to [Persistence] after each change.
- * Thread safe: every method holds the store's lock.
+ * Thread safe: changes hold the store's lock (one at a time, each writing what it changed before the next starts); reads take
+ * no lock. They read an immutable snapshot that every change publishes before it writes, so the UI never waits for a write
+ * (the database rewrite of a big library takes a while) and always sees whole lists, never a half-made change.
  */
 class LibraryStore(
     private val persistence: Persistence = MemoryPersistence(),
     private val clock: Clock = Clock.System,
 ) {
+    /** The writers' lock: a change (and its write to [persistence]) at a time. Readers never take it. */
     private val lock = Any()
     private var libs: MutableList<Library> = mutableListOf()
     private var deleted: MutableList<DeletedList> = mutableListOf()
+
+    /** What every reader sees: the lists and the removals as of the last change, never changed after it is made. */
+    private class Snapshot(val libs: List<Library>, val deleted: List<DeletedList>)
+    @Volatile private var snapshot = Snapshot(emptyList(), emptyList())
 
     init {
         val file = persistence.loadLibraries()
         libs = file.libraries.toMutableList()
         deleted = file.deleted.toMutableList()
         settle(clock.now())
+        snapshot = Snapshot(libs.toList(), deleted.toList())
     }
 
     /** Gives what an older file lacks the time it can be read as, and lets go of removals older than 90 days. */
@@ -54,8 +62,11 @@ class LibraryStore(
     /** Counts every change saved (made here or applied from the server); the UI re-reads the lists when it moves. */
     val version: StateFlow<Int> = _version
 
+    /** Publishes the change to the readers, writes it, then tells the UI to read again. Called with the lock held. */
     private fun save() {
-        persistence.saveLibraries(LibraryFile(libs.toList(), deleted.toList()))
+        val s = Snapshot(libs.toList(), deleted.toList())
+        snapshot = s
+        persistence.saveLibraries(LibraryFile(s.libs, s.deleted))
         _version.value += 1
     }
 
@@ -68,12 +79,12 @@ class LibraryStore(
     }
 
     /** The lists, oldest first. */
-    fun list(): List<Library> = synchronized(lock) { libs.toList() }
+    fun list(): List<Library> = snapshot.libs
 
     /** The lists taken away that the server has yet to be told of, oldest first. */
-    fun deleted(): List<DeletedList> = synchronized(lock) { deleted.toList() }
+    fun deleted(): List<DeletedList> = snapshot.deleted
 
-    fun get(id: String): Library? = synchronized(lock) { libs.firstOrNull { it.id == id } }
+    fun get(id: String): Library? = snapshot.libs.firstOrNull { it.id == id }
 
     fun create(name: String): Library = synchronized(lock) {
         val n = name.trim()

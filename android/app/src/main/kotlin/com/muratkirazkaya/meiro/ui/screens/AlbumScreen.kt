@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.RowType
+import com.muratkirazkaya.meiro.ui.components.stableKeys
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -101,8 +103,9 @@ fun AlbumScreen(
                     IconButton("hero.shareBtn", "hero.share.icon", MeiroIcons.Share, c.onSurfaceVariant, actions.onShare)
                 }
             }
-            itemsIndexed(ui.rows, key = { i, r -> "$i/${r.key}" }) { i, r ->
-                SongRow("song${i + 1}", r, playing, { actions.onRow(i) }, num = ui.nums.getOrElse(i) { "${i + 1}" }, onMore = { actions.onMore(i) }, onLink = { actions.onLink(i) })
+            val rowKeys = stableKeys(ui.rows) { it.key }
+            itemsIndexed(ui.rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
+                SongRow("song${i + 1}", r, playing, { actions.onRow(i) }, modifier = Modifier.animateItem(), num = ui.nums.getOrElse(i) { "${i + 1}" }, onMore = { actions.onMore(i) }, onLink = { actions.onLink(i) })
             }
             item {
                 MText(ALBUM_NOTE, MeiroType.Note, c.onSurfaceVariant, "note", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))

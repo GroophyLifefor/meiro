@@ -276,7 +276,8 @@ fun Modifier.tabSwipe(enabled: Boolean, guard: TabSwipeGuard, onSwipe: (dir: Int
 val LocalRowPlayNext = staticCompositionLocalOf<((more: () -> Unit) -> Unit)?> { null }
 
 /**
- * A song row swiped left: it follows the finger and shows "Sıradaki" with the play-next glyph in the room it leaves
+ * A song row swiped left: it follows the finger and shows [label] ("Sıradaki", with the play-next glyph, or "Kuyruktan çıkar"
+ * with the bin on the queue's rows: [icon]) in the room it leaves
  * (the mock's `.swipeact`, 14px 500, 24dp glyph, 8dp gap, 20dp from the right). The glyph and the text grow from 60% and
  * fade in as the row nears the commit point ([Gestures.ROW_COMMIT] of its width); there the room flips from the surface
  * container to the primary container, with a tick of haptic feedback (and another when the finger comes back). Past
@@ -285,7 +286,7 @@ val LocalRowPlayNext = staticCompositionLocalOf<((more: () -> Unit) -> Unit)?> {
  * is left to the list and the tab swipe. Null [onCommit]: nothing.
  */
 @Composable
-fun Modifier.rowSwipe(onCommit: (() -> Unit)?): Modifier {
+fun Modifier.rowSwipe(onCommit: (() -> Unit)?, label: String = "Sıradaki", icon: androidx.compose.ui.graphics.vector.ImageVector = MeiroIcons.Playnext): Modifier {
     if (onCommit == null) return this
     val commit by rememberUpdatedState(onCommit)
     val c = Meiro.colors
@@ -293,7 +294,7 @@ fun Modifier.rowSwipe(onCommit: (() -> Unit)?): Modifier {
     val haptic = LocalHapticFeedback.current
     var offset by remember { mutableFloatStateOf(0f) }
     val back = remember { arrayOfNulls<Job>(1) }
-    val glyph = rememberVectorPainter(MeiroIcons.Playnext)
+    val glyph = rememberVectorPainter(icon)
     val measurer = rememberTextMeasurer()
     val style = MeiroType.ButtonLabel.toStyle(c.onPrimaryContainer)
     return this
@@ -344,7 +345,7 @@ fun Modifier.rowSwipe(onCommit: (() -> Unit)?): Modifier {
             val left = size.width - shown
             clipRect(left = left) {
                 drawRect(bg, topLeft = Offset(left, 0f), size = Size(shown, size.height))
-                val text = measurer.measure("Sıradaki", style)
+                val text = measurer.measure(label, style)
                 val g = 24.dp.toPx()
                 val gap = 8.dp.toPx()
                 val textX = size.width - 20.dp.toPx() - text.size.width

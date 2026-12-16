@@ -310,6 +310,19 @@ class PlaybackEngine(
         if (queue.undoAdd(add)) { log("queue: undo add ${add.key}, ${queue.size} tracks"); queueChanged() }
     }
 
+    /** Takes the track [key] at place [index] out of the queue (a swipe or "Kuyruktan çıkar"); returns what [restoreQueueItem] needs, null when nothing was removed. */
+    fun removeQueueItem(index: Int, key: String): QueueRemoval? {
+        val r = queue.take(index, key) ?: return null
+        log("queue: removed ${r.item.provider()}:${r.item.key} at ${r.index}, ${queue.size} tracks")
+        queueChanged()
+        return r
+    }
+
+    /** The snack's "Geri al" after [removeQueueItem]: the track comes back where it stood. */
+    fun restoreQueueItem(r: QueueRemoval) {
+        if (queue.putBack(r)) { log("queue: restored ${r.item.provider()}:${r.item.key}, ${queue.size} tracks"); queueChanged() }
+    }
+
     /** `clearUpcoming`: drops every track after the one playing, the generated ones included. Returns what it dropped (null: nothing). */
     fun clearUpcoming(): ClearedUpcoming? {
         val cleared = queue.takeUpcoming()?.copy(suggested = upNext.suggested.toSet()) ?: return null

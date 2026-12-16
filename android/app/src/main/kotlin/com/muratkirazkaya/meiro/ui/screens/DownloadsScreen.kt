@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.RowType
+import com.muratkirazkaya.meiro.ui.components.stableKeys
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,12 +96,13 @@ fun DownloadsScreen(ui: DownloadsUi, playing: Boolean, actions: DownloadsActions
             item(key = "meter") { Meter(ui.meter) }
             if (ui.pending.isNotEmpty()) {
                 item(key = "pending.head") { SectionHead("İniyor", "pending.title", "Hepsini durdur", "pending.stopBtn", actions.onStopAll) }
-                itemsIndexed(ui.pending, key = { _, r -> "p/" + r.id }) { i, r -> PendingRow("batch${i + 1}", r) { actions.onStop(r.id) } }
+                itemsIndexed(ui.pending, key = { _, r -> "p/" + r.id }, contentType = { _, _ -> RowType.Pending }) { i, r -> PendingRow("batch${i + 1}", r) { actions.onStop(r.id) } }
             }
             if (ui.rows.isNotEmpty()) {
                 item(key = "songs.head") { SectionHead("Şarkılar", "songs.title", "Sırala", "songs.sortBtn", actions.onSort) }
-                itemsIndexed(ui.rows, key = { _, r -> "s/" + r.key }) { i, r ->
-                    SongRow("song${i + 1}", r, playing, { actions.onRow(i) }, onMore = { actions.onMore(i) }, onLink = { actions.onLink(i) })
+                val rowKeys = stableKeys(ui.rows, "s/") { it.key }
+                itemsIndexed(ui.rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
+                    SongRow("song${i + 1}", r, playing, { actions.onRow(i) }, modifier = Modifier.animateItem(), onMore = { actions.onMore(i) }, onLink = { actions.onLink(i) })
                 }
             }
             item(key = "note") {

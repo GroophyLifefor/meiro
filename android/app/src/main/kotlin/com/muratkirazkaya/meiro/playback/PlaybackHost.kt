@@ -91,6 +91,8 @@ object PlaybackHost {
     fun playFromQueue(context: Context, index: Int) = withEngine(context) { it.playFromQueue(index) }
     fun moveQueueItem(context: Context, from: Int, to: Int) = withEngine(context) { it.moveQueueItem(from, to) }
     /** "Temizle" of the queue; [onCleared] gets what it dropped (null: nothing followed), for [restoreUpcoming]. */
+    fun removeQueueItem(context: Context, index: Int, key: String, onRemoved: (QueueRemoval?) -> Unit = {}) = withEngine(context) { onRemoved(it.removeQueueItem(index, key)) }
+    fun restoreQueueItem(context: Context, removal: QueueRemoval) = withEngine(context) { it.restoreQueueItem(removal) }
     fun clearUpcoming(context: Context, onCleared: (ClearedUpcoming?) -> Unit = {}) = withEngine(context) { onCleared(it.clearUpcoming()) }
     fun restoreUpcoming(context: Context, cleared: ClearedUpcoming) = withEngine(context) { it.restoreUpcoming(cleared) }
     /**

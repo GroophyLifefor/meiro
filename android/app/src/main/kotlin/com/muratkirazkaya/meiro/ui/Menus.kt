@@ -190,6 +190,13 @@ fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, sna
                     TrackMenuMapping.shareLink(item)?.let { share(ctx, item.title, it) }
                     m.track = null
                 },
+                // Opened from a queue row: the track leaves the queue, and "Geri al" puts it back where it stood.
+                onQueueRemove = {
+                    m.track = null
+                    PlaybackHost.removeQueueItem(ctx, t.queueIndex, item.queueKey()) { r ->
+                        if (r != null) snackUndo("Kuyruktan çıkarıldı", SnackUndo({ PlaybackHost.restoreQueueItem(ctx, r) }))
+                    }
+                },
                 onRemove = {
                     val listId = t.listId
                     val lib = libs.firstOrNull { it.id == listId }

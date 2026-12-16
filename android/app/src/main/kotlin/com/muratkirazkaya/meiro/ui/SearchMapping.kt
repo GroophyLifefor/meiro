@@ -147,6 +147,7 @@ object SearchMapping {
             link = when (state) { LinkState.MATCHED -> LinkBadge.None; LinkState.OTHER -> LinkBadge.Other; else -> LinkBadge.Unknown },
             now = playingKey != null && (playingKey == videoId || playingKey == scUrl()),
             preview = !ytm && sc && ms in 29_000..31_000,
+            alt = scUrl().takeIf { it.isNotEmpty() && it != key() }.orEmpty(),
         )
     }
 

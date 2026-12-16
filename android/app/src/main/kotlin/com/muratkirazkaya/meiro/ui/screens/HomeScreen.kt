@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.RowType
+import com.muratkirazkaya.meiro.ui.components.stableKeys
 import com.muratkirazkaya.meiro.ui.components.blocksTabSwipe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -115,19 +117,24 @@ fun HomeScreen(ui: HomeUi, playing: Boolean, actions: HomeActions, state: LazyLi
                 item(key = "picks.head") { SectionHead("Hızlı seçimler", "quick.title") }
                 item(key = "picks") {
                     LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        itemsIndexed(ui.picks, key = { i, t -> "p$i/${t.key}" }) { i, t -> AlbumTile("pick${i + 1}", t, playing) { actions.onPick(i) } }
+                        val pickKeys = stableKeys(ui.picks, "p/") { it.key }
+                        itemsIndexed(ui.picks, key = { i, _ -> pickKeys[i] }, contentType = { _, _ -> RowType.Tile }) { i, t -> AlbumTile("pick${i + 1}", t, playing) { actions.onPick(i) } }
                     }
                 }
             }
             if (ui.resume.isNotEmpty()) {
                 item(key = "resume.head") { SectionHead("Kaldığın yerden", "resume.title", "Geçmiş", "resume.historyBtn", actions.onHistory) }
-                itemsIndexed(ui.resume, key = { i, s -> "r$i/${s.key}" }) { i, s -> SongRow("resume${i + 1}", s, playing, { actions.onResume(i) }, onMore = { actions.onResumeMore(i) }, onLink = { actions.onResumeLink(i) }) }
+                val resumeKeys = stableKeys(ui.resume, "r/") { it.key }
+                itemsIndexed(ui.resume, key = { i, _ -> resumeKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, s ->
+                    SongRow("resume${i + 1}", s, playing, { actions.onResume(i) }, modifier = Modifier.animateItem(), onMore = { actions.onResumeMore(i) }, onLink = { actions.onResumeLink(i) })
+                }
             }
             if (ui.releases.isNotEmpty()) {
                 item(key = "releases.head") { SectionHead("YouTube Music: Yeni çıkanlar", "fresh.title", "Tümü", "fresh.allBtn", actions.onReleases) }
                 item(key = "releases") {
                     LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        itemsIndexed(ui.releases, key = { i, t -> "n$i/${t.key}" }) { i, t -> AlbumTile("rel${i + 1}", t) { actions.onRelease(i) } }
+                        val releaseKeys = stableKeys(ui.releases, "n/") { it.key }
+                        itemsIndexed(ui.releases, key = { i, _ -> releaseKeys[i] }, contentType = { _, _ -> RowType.Tile }) { i, t -> AlbumTile("rel${i + 1}", t) { actions.onRelease(i) } }
                     }
                 }
             }

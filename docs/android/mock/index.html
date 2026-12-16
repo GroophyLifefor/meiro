@@ -150,6 +150,9 @@
   .row .t .why{display:block; font-size:12px; line-height:16px; color:var(--primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .row .num{width:24px; text-align:center; color:var(--on-surface-variant); flex:none}
   .row .drag{width:24px; height:24px; fill:var(--on-surface-variant); flex:none}
+  /* a queue row held by its handle (the touch area around the 24px glyph is 48px): lifted (shadow, 3% larger); the rows it passes make room */
+  .row.lift{z-index:3; background:var(--surface-container-high); box-shadow:0 8px 20px rgba(0,0,0,.28); transition:none}
+  .row.room{transition:transform .15s cubic-bezier(.2,0,0,1)}
   .src{display:inline-flex; align-items:center; gap:2px; flex:none}
   .src svg{width:14px; height:14px}
   .src .dim{opacity:.35}
@@ -562,7 +565,7 @@ const LYR = ['Gece çöktü, şehir sustu', 'Farlar yanıyor yol boyunca', 'Bir 
 
 const st = {
   tab:'home', stack:[], now:'s10', playing:true, preparing:false, online:true, ytm:true, signedIn:true,
-  npOpen:false, npTab:null, src:{}, liked:{s10:true}, qTab:'upnext', libTab:'meiro', search:'', searchDone:false,
+  npOpen:false, npTab:null, src:{}, liked:{s10:true}, qTab:'upnext', q:['s10','s9','s5'], menuQ:'', undoFn:null, libTab:'meiro', search:'', searchDone:false,
   filter:'Hepsi', histFilter:'Hepsi', mbSel:0, statsPeriod:'month', sheetKind:null, err:'',
   // The list the queue plays from (null: none chosen yet): 'gece', 'daily', 'album', 'artist', 'history', or a tab's own page. The hero play button of that
   // page shows pause, the Library row and the Home tile of the list are marked, and the player's "Çalınıyor" line opens it.
@@ -587,14 +590,14 @@ function songRow(id, o){
   o = o || {};
   const s = DB[id], now = st.now === id;
   const left = o.num ? '<span class="num">' + o.num + '</span>' : (o.drag ? I('drag', 'drag') : '');
-  return '<div class="row' + (now ? ' now' : '') + '" data-act="play" data-id="' + id + '">' + left +
+  return '<div class="row' + (now ? ' now' : '') + '" data-act="play" data-id="' + id + '"' + (o.q ? ' data-q="1"' : '') + '>' + left +
     '<div class="cv" style="' + cov(s.h) + '">' + (now && st.playing ? '<span class="eq"><i></i><i></i><i></i></span>' : '') + '</div>' +
     '<div class="t"><b>' + s.t + '</b><span class="meta">' + srcIcons(id) +
     (s.dl ? I('done', 'dl') : '') + '<span class="txt">' + (o.sub || s.a + ' · ' + s.d) + '</span></span>' +
     (o.why ? '<span class="why">' + o.why + '</span>' : '') +
     (o.note ? '<span class="why muted">' + o.note + '</span>' : '') + '</div>' +
     (s.preview ? '<span class="chip">önizleme</span>' : '') +
-    stateChip(id) + '<button class="ibtn" data-act="menu" data-id="' + id + '" aria-label="Seçenekler">' + I('more') + '</button></div>';
+    stateChip(id) + '<button class="ibtn" data-act="menu" data-id="' + id + '"' + (o.q ? ' data-q="1"' : '') + ' aria-label="Seçenekler">' + I('more') + '</button></div>';
 }
 function tile(name, by, src, h, act, now){
   return '<div class="tile' + (now ? ' now' : '') + '" data-act="' + (act || 'open-playlist') + '"><div class="art" style="' + cov(h, 80) + '"><span class="badge">' + LOGO[src] + '</span>' +
@@ -965,6 +968,8 @@ SHEET.histmenu = () => '<div class="shead"><h3>Dinleme geçmişi</h3></div><div 
 SHEET.menu = id => {
   const s = DB[id];
   return '<div class="shead"><div class="cv" style="' + cov(s.h) + '"></div><div class="t"><b>' + s.t + '</b><span>' + s.a + '</span></div><button class="ibtn" data-act="like-in">' + I(st.liked[id] ? 'heartf' : 'heart') + '</button></div><div class="div"></div><div class="sbody">' +
+    // Opened from a row of the queue: the row can be taken out of it (with Geri al, back in its place).
+    (st.menuQ === id ? '<button class="mi" data-act="q-remove" data-id="' + id + '">' + I('close') + 'Kuyruktan çıkar</button>' : '') +
     '<button class="mi" data-act="snack" data-undo="1" data-m="Sıradaki olarak eklendi">' + I('playnext') + 'Sıradaki olarak çal</button>' +
     '<button class="mi" data-act="snack" data-undo="1" data-m="Kuyruğun sonuna eklendi">' + I('queue') + 'Kuyruğa ekle</button>' +
     '<button class="mi" data-act="sheet" data-k="addto" data-id="' + id + '">' + I('add') + 'Listeye ekle</button>' +
@@ -1005,7 +1010,7 @@ SHEET.qsheet = () => {
   if (t === 'upnext'){
     body = '<div class="qhead"><div class="k"><b>Otomatik devam</b><span>Kuyruk bitince benzer müzik ekle</span></div><span class="sw on"></span></div>' +
       '<div class="qhead"><div class="k"><span>Gece Sürüşü\'nden çalıyor · 2 sırada</span></div><button class="btn text" data-act="snack-keep" data-m="Kuyruk temizlendi">Temizle</button></div>' +
-      songRow('s10', {drag:true}) + songRow('s9', {drag:true}) + songRow('s5', {drag:true}) +
+      st.q.map(id => songRow(id, {drag:true, q:true})).join('') +
       '<div class="qlabel">Önerilenler <span class="tag">Meiro: zevkine göre</span></div>' + songRow('s11', {drag:true, why:'Fikret Kızılok dinleyenler de dinliyor'}) +
       '<div class="qlabel">Önerilenler <span class="tag yt">YouTube Music</span></div>' + songRow('s12', {drag:true}) + songRow('s6', {drag:true});
   } else if (t === 'lyrics' && st.lyr === 'loading'){
@@ -1050,8 +1055,9 @@ function renderLock(){
    message shown again starts both over (the fade too). The mock only draws it: "Geri al" closes the snack. The buttons
    are 48px tall (the bar stays 48px: they use its padding). */
 let snackT;
-function snack(m, undo){
+function snack(m, undo, fn){
   const s = $('snack');
+  st.undoFn = fn || null;
   s.innerHTML = m + (undo ? '<button data-act="undo-snack">Geri al</button>' : '<button data-act="hide-snack">Tamam</button>');
   s.style.transition = 'none'; s.classList.remove('open'); void s.offsetWidth; s.style.transition = '';
   s.classList.add('open'); clearTimeout(snackT); snackT = setTimeout(() => s.classList.remove('open'), undo ? 4000 : 2600);
@@ -1080,6 +1086,15 @@ function navSlide(dir, change){
 /* A tab opens at its own first page, whatever was open: the bottom bar's tap and the tab swipe. */
 function openTab(t){ st.tab = t; st.stack = []; st.searchDone = false; current = t; render(); $('content').scrollTop = 0; }
 
+// Takes a track out of the queue (the row's menu, or a swipe left); "Geri al" puts it back at its place.
+function qRemove(id){
+  const at = st.q.indexOf(id);
+  if (at < 0) return;
+  st.q.splice(at, 1);
+  if (st.sheetKind === 'qsheet') $('sheet').innerHTML = '<div class="handle"></div>' + SHEET.qsheet();
+  snack('Kuyruktan çıkarıldı', true, () => { st.q.splice(Math.min(at, st.q.length), 0, id); if (st.sheetKind === 'qsheet') $('sheet').innerHTML = '<div class="handle"></div>' + SHEET.qsheet(); });
+}
+
 /* ---------- dokunma hareketleri (touch gestures) ----------
    Three drags, by finger or mouse (pointer events), with the app's numbers (ui/components/Gestures.kt). Which one a
    touch is decided once it has moved 8 px, by the axis it moved most along. At rest none of them draws anything.
@@ -1090,9 +1105,13 @@ function openTab(t){ st.tab = t; st.stack = []; st.searchDone = false; current =
      the one before (Ana sayfa, Ara, Kütüphane, İndirilenler; nothing past the ends), past 25% of the width or with a
      flick; it opens the tab as its tap does and the new tab slides in from that side in 200 ms. Not from a shelf, the
      chips, a field or the seek bar. A song row swiped left is the row's, not the tab's.
-   - Song row (with ⋮; not the queue's rows with the drag glyph, not a download on its way): swiped left it shows
-     "Sıradaki" in the room it leaves. Let go past 40% of its width or flicked left, it does what "Sıradaki olarak çal"
-     does; then (or under that) it slides back with the sheet's curve.
+   - Song row (with ⋮, not a download on its way): swiped left it shows "Sıradaki" in the room it leaves. Let go past
+     40% of its width or flicked left, it does what "Sıradaki olarak çal" does; then (or under that) it slides back with
+     the sheet's curve. A queue row (the sheet's "Sıradakiler") shows "Kuyruktan çıkar" instead and takes the track out of
+     the queue, with Geri al putting it back at its place.
+   - Queue row held by its drag glyph (touch area 48px): it lifts (shadow, 3% larger) and follows the finger, the rows it
+     passes step aside by one row, near the list's top or bottom edge the list scrolls by itself (faster the nearer the
+     finger); let go, the track stands where the row was over.
    - Full player: follows a drag down (not from the seek bar, not with a sheet open); let go past 35% of its height or
      flicked down faster than 350 dp/s it closes (a flick decides by its direction, whatever the distance), else it slides back with its own .32s curve.
    - Lyrics: a drag up on the open full player (not from the seek bar, nothing open over it) raises the lyrics sheet under the
@@ -1144,16 +1163,18 @@ document.addEventListener('pointerdown', e => {
   const g = {id: e.pointerId, x0: e.clientX, y0: e.clientY, samples: [{t: e.timeStamp, x: e.clientX, y: e.clientY}], kind: null};
   if (open && sheet.contains(t)) { g.body = t.closest('.sbody'); g.sheet = !g.body || g.body.scrollTop <= 0; }
   const row = t.closest('.row');
-  if (row && row.dataset.act === 'play' && row.querySelector('[data-act="menu"]') && !row.querySelector('.drag')) g.row = row;
+  if (row && row.dataset.act === 'play' && row.querySelector('[data-act="menu"]')) g.row = row;
   // A row held still for GEST.LONG ms opens its ⋮ menu (the app's long press, with a haptic tick).
   if (row && row.dataset.act === 'play' && row.querySelector('[data-act="menu"]') && !t.closest('.ibtn')) g.longRow = row;
+  // The queue's drag glyph picks its row up.
+  if (row && row.dataset.q && t.closest('.drag')) { g.qdrag = row; g.longRow = null; g.row = null; g.y0 = e.clientY; g.y = e.clientY; }
   // The mini player and the full player's cover follow a sideways finger and skip to the next or the previous track.
   const sk = !open && (t.closest('.mini') || (st.npOpen && t.closest('.np .art')));
   if (sk) g.skipEl = sk;
   if (!open && st.npOpen && $('np').contains(t) && !t.closest('.seek')) g.np = true;
   if (!open && !st.npOpen && t.closest('.mini')) g.mini = true;
   g.tab = !open && !st.npOpen && !st.stack.length && !$('lock').classList.contains('open') && $('content').contains(t) && !t.closest('.shelf, .chips, .seek');
-  if (g.sheet || g.row || g.tab || g.np || g.mini || g.longRow) { gst = g; if (g.longRow) g.timer = setTimeout(gLong, GEST.LONG); }
+  if (g.sheet || g.row || g.tab || g.np || g.mini || g.longRow || g.qdrag) { gst = g; if (g.longRow) g.timer = setTimeout(gLong, GEST.LONG); }
 }, true);
 document.addEventListener('pointermove', e => {
   const g = gst;
@@ -1168,7 +1189,8 @@ document.addEventListener('pointermove', e => {
     // A tab swipe is sideways only when the finger went more than twice as far across as down; else the list's own scroll keeps the touch.
     const x2 = Math.abs(dx) > 2 * Math.abs(dy);
     // In a list at its top only a pull down is the sheet's; a push up scrolls the list.
-    if (!x && g.sheet && (dy > 0 || !g.body)) g.kind = 'sheet';
+    if (g.qdrag) { if (x) { gst = null; return; } g.kind = 'qdrag'; }
+    else if (!x && g.sheet && (dy > 0 || !g.body)) g.kind = 'sheet';
     else if (!x && g.np && dy > 0) g.kind = 'np';
     else if (!x && g.np && dy < 0) g.kind = 'lyr';
     else if (!x && g.mini && dy < 0) g.kind = 'mini';
@@ -1188,9 +1210,16 @@ document.addEventListener('pointermove', e => {
       g.el = sh; g.h = sh.offsetHeight; sh.style.transition = $('scrim').style.transition = 'none';
     }
     if (g.kind === 'skip') { g.el = g.skipEl; g.el.style.transition = 'none'; }
+    if (g.kind === 'qdrag') {
+      g.el = g.qdrag; g.body = g.el.closest('.sbody'); g.rows = [...g.body.querySelectorAll('.row[data-q]')];
+      g.i0 = g.rows.indexOf(g.el); g.slot = g.i0; g.h = g.el.offsetHeight; g.scr0 = g.body.scrollTop;
+      g.el.classList.add('lift'); g.rows.forEach(r => { if (r !== g.el) r.classList.add('room'); });
+      g.raf = requestAnimationFrame(function tick(){ qScroll(g); g.raf = requestAnimationFrame(tick); });
+    }
     if (g.kind === 'row') {
       g.el = g.row; g.el.style.transition = 'none';
-      g.act = document.createElement('div'); g.act.className = 'swipeact'; g.act.innerHTML = '<span>' + I('playnext') + 'Sıradaki</span>';
+      g.act = document.createElement('div'); g.act.className = 'swipeact';
+      g.act.innerHTML = g.row.dataset.q ? '<span>' + I('del') + 'Kuyruktan çıkar</span>' : '<span>' + I('playnext') + 'Sıradaki</span>';
       g.el.appendChild(g.act);
     }
   }
@@ -1207,7 +1236,25 @@ document.addEventListener('pointermove', e => {
     g.act.classList.toggle('go', p >= 1);
   }
   if (g.kind === 'tab') g.off = dx;
+  if (g.kind === 'qdrag') { g.y = e.clientY; qPlace(g); }
 });
+// The held queue row follows the finger (also while the list scrolls under it); the rows between its place and the slot it
+// is over step aside by one row.
+function qPlace(g){
+  const off = g.y - g.y0 + (g.body.scrollTop - g.scr0);
+  g.el.style.transform = 'translateY(' + off + 'px) scale(1.03)';
+  g.slot = Math.max(0, Math.min(g.rows.length - 1, g.i0 + Math.round(off / g.h)));
+  g.rows.forEach((r, i) => {
+    if (r === g.el) return;
+    r.style.transform = g.i0 < g.slot && i > g.i0 && i <= g.slot ? 'translateY(' + -g.h + 'px)' : g.i0 > g.slot && i < g.i0 && i >= g.slot ? 'translateY(' + g.h + 'px)' : '';
+  });
+}
+// Near the list's top or bottom edge the list scrolls by itself, faster the nearer the finger is.
+function qScroll(g){
+  const r = g.body.getBoundingClientRect(), z = 56;
+  const v = g.y < r.top + z ? -(r.top + z - g.y) / z : g.y > r.bottom - z ? (g.y - (r.bottom - z)) / z : 0;
+  if (v) { g.body.scrollTop += Math.round(Math.max(-1, Math.min(1, v)) * 12); qPlace(g); }
+}
 function gEnd(e){
   const g = gst;
   if (!g || e.pointerId !== g.id) return;
@@ -1246,7 +1293,15 @@ function gEnd(e){
     g.el.style.transform = ''; g.act.style.width = '0';
     const el = g.el, act = g.act;
     setTimeout(() => { act.remove(); el.style.transition = ''; }, 300);
-    if (go) snack('Sıradaki olarak eklendi', true);
+    if (go && g.row.dataset.q) qRemove(g.row.dataset.id);
+    else if (go) snack('Sıradaki olarak eklendi', true);
+  }
+  if (g.kind === 'qdrag') {
+    cancelAnimationFrame(g.raf);
+    if (!cancel && g.slot !== g.i0) { const x = st.q.splice(g.i0, 1)[0]; st.q.splice(g.slot, 0, x); }
+    const top = g.body.scrollTop;
+    $('sheet').innerHTML = '<div class="handle"></div>' + SHEET.qsheet();
+    $('sheet').querySelector('.sbody').scrollTop = top;
   }
   if (g.kind === 'skip') {
     const dir = g.off < 0 ? 1 : -1, w = g.el.offsetWidth, was = g.skipEl.className.split(' ')[0] === 'mini' ? '.mini' : '.np .art';
@@ -1373,7 +1428,7 @@ document.addEventListener('click', e => {
     case 'close-np': st.npOpen = false; render(); break;
     case 'src': if (DB[st.now].srcs.includes(el.dataset.src)) { st.src[st.now] = el.dataset.src; st.preparing = true; render(); setTimeout(() => { st.preparing = false; render(); }, 1200); } else snack(NAMES[el.dataset.src] + '\'da bu şarkı bulunamadı'); break;
     case 'like': case 'like-in': st.liked[st.now] = !st.liked[st.now]; render(); if (a === 'like-in') closeSheet(); break;
-    case 'menu': openSheet('menu', id); break;
+    case 'menu': st.menuQ = el.dataset.q ? id : ''; openSheet('menu', id); break;
     case 'link': openSheet('link', id); break;
     case 'sheet': openSheet(el.dataset.k, id); break;
     case 'account': openSheet('account'); break;
@@ -1388,7 +1443,8 @@ document.addEventListener('click', e => {
     case 'snack': closeSheet(); snack(el.dataset.m, !!el.dataset.undo); break;
     // The queue's "Temizle" keeps its sheet open and offers the undo.
     case 'snack-keep': snack(el.dataset.m, true); break;
-    case 'hide-snack': case 'undo-snack': clearTimeout(snackT); $('snack').classList.remove('open'); break;
+    case 'hide-snack': case 'undo-snack': clearTimeout(snackT); $('snack').classList.remove('open'); if (a === 'undo-snack' && st.undoFn) st.undoFn(); st.undoFn = null; break;
+    case 'q-remove': qRemove(id); openSheet('qsheet'); break;
     case 'libtab': st.libTab = el.dataset.t; render(); break;
     case 'filter': st.filter = el.dataset.f; render(); break;
     case 'hfilter': st.histFilter = el.dataset.f; render(); break;

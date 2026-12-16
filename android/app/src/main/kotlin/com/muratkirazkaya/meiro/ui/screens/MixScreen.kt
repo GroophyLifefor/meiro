@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.RowType
+import com.muratkirazkaya.meiro.ui.components.stableKeys
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,8 +74,9 @@ fun MixScreen(
                 // `.note` (6dp 16dp margins) with the page's own margin-bottom of 8px.
                 MText(MIX_NOTE, MeiroType.Note, c.onSurfaceVariant, "note", Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp))
             }
-            itemsIndexed(ui.rows, key = { i, r -> "$i/${r.key}" }) { i, r ->
-                SongRow("song${i + 1}", r, playing, { actions.onRow(i) }, onMore = { actions.onMore(i) }, onLink = { actions.onLink(i) })
+            val rowKeys = stableKeys(ui.rows) { it.key }
+            itemsIndexed(ui.rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
+                SongRow("song${i + 1}", r, playing, { actions.onRow(i) }, modifier = Modifier.animateItem(), onMore = { actions.onMore(i) }, onLink = { actions.onLink(i) })
             }
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
         }

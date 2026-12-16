@@ -142,7 +142,10 @@ fun NowPlayingScreen(
     ui: NowPlayingUi, bars: SystemBars, actions: NowPlayingActions = NowPlayingActions(),
     /** The cover's colours, kept and faded between tracks by the shell (read while drawing); null: [NowPlayingUi.background] or the hue gradient. */
     backdrop: State<Brush>? = null,
+    /** The player's clock (every 250 ms), read by the seek bar and its time labels alone; the screen itself does not follow it. Null: [NowPlayingUi.positionMs]. */
+    clock: State<Long>? = null,
 ) {
+    com.muratkirazkaya.meiro.ui.components.RecompositionProbe("np.screen")
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     BoxWithConstraints(Modifier.fillMaxSize().clickableNoIndication {}) {
         // The mock's 326px cover is 48px narrower than the screen; on a phone shorter than the mock's 824 it gives way too.
@@ -191,7 +194,7 @@ fun NowPlayingScreen(
                 SourceButton("np.src.ytm", Provider.Ytm, "YouTube Music", ui.active == Provider.Ytm, ui.ytm) { actions.onSource(Provider.Ytm) }
                 SourceButton("np.src.sc", Provider.Sc, "SoundCloud", ui.active == Provider.Sc, ui.sc) { actions.onSource(Provider.Sc) }
             }
-            SeekBar(ui.positionMs, ui.durationMs, actions.onSeek)
+            SeekBar(clock, ui.positionMs, ui.durationMs, actions.onSeek)
             Row(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
                 Arrangement.SpaceBetween, Alignment.CenterVertically,
@@ -278,7 +281,9 @@ private fun SourceButton(key: String, p: Provider, name: String, on: Boolean, av
  * anywhere over it moves the knob, and letting go seeks there.
  */
 @Composable
-private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) {
+private fun SeekBar(clock: State<Long>?, still: Long, durationMs: Long, onSeek: (Long) -> Unit) {
+    com.muratkirazkaya.meiro.ui.components.RecompositionProbe("np.seek")
+    val positionMs = clock?.value ?: still
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var widthPx by remember { mutableStateOf(1f) }
     var dragFraction by remember { mutableStateOf<Float?>(null) }

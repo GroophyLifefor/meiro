@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.RowType
+import com.muratkirazkaya.meiro.ui.components.stableKeys
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -125,14 +127,18 @@ fun PlaylistScreen(
                     SortButton(tools.sortLabel, toolActions.onSort)
                 }
             }
-            itemsIndexed(ui.rows, key = { i, r -> "$i/${r.key}" }) { i, r -> SongRow("song${i + 1}", r, playing, { onRow(i) }, onMore = { onMore(i) }, onLink = { onLink(i) }) }
+            val rowKeys = stableKeys(ui.rows) { it.key }
+            itemsIndexed(ui.rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
+                SongRow("song${i + 1}", r, playing, { onRow(i) }, modifier = Modifier.animateItem(), onMore = { onMore(i) }, onLink = { onLink(i) })
+            }
             if (ui.similar.isNotEmpty() && tools.query.isBlank()) {
                 item {
                     Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp)) {
                         MText("Benzer şarkılar", MeiroType.SectionTitle, c.onSurface, "similar.title")
                     }
                 }
-                itemsIndexed(ui.similar, key = { i, r -> "s$i/${r.key}" }) { i, r -> SongRow("similar${i + 1}", r, playing, {}) }
+                val similarKeys = stableKeys(ui.similar, "similar/") { it.key }
+                itemsIndexed(ui.similar, key = { i, _ -> similarKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r -> SongRow("similar${i + 1}", r, playing, {}) }
             }
             item { Spacer(Modifier.height(24.dp)) }
         }

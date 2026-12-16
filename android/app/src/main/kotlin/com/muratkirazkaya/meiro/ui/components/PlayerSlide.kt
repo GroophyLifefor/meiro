@@ -23,6 +23,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 
 /**
@@ -47,7 +48,11 @@ const val PLAYER_SETTLE_THRESHOLD = 0.0004f
  * curve (.32s) to open or closed whenever [open] changes or a finger lets go, from wherever it is.
  */
 @Composable
-fun PlayerPresence(slide: PlayerSlide, open: Boolean, content: @Composable () -> Unit) {
+fun PlayerPresence(slide: PlayerSlide, open: Boolean, keep: Boolean = false, content: @Composable (live: Boolean) -> Unit) {
+    // With [keep] the player stays composed (off the screen, out of the semantics tree) from its first open on, so a swipe up
+    // does not wait for the first composition. [content] is told whether the player is on screen or being moved.
+    var opened by remember { mutableStateOf(open) }
+    if (open) opened = true
     // `releases` counts the let goes: a touch that ends before the next frame still starts its settle.
     LaunchedEffect(open, slide.dragging, slide.releases) {
         if (slide.dragging) return@LaunchedEffect
@@ -59,9 +64,13 @@ fun PlayerPresence(slide: PlayerSlide, open: Boolean, content: @Composable () ->
         else animate(slide.closed, target, animationSpec = Motion.playerSpec()) { x, _ -> slide.closed = x }
     }
     Box(Modifier.fillMaxSize().onSizeChanged { slide.height = it.height.toFloat() }) {
-        if (open || slide.closed < 1f || slide.dragging) {
+        val shown = open || slide.closed < 1f || slide.dragging
+        if (shown || (keep && opened)) {
             // The spring may run a hair past open: never lift the player above the top edge.
-            Box(Modifier.fillMaxSize().graphicsLayer { translationY = slide.closed.coerceAtLeast(0f) * size.height }) { content() }
+            Box(
+                Modifier.fillMaxSize().graphicsLayer { translationY = slide.closed.coerceAtLeast(0f) * size.height }
+                    .then(if (shown) Modifier else Modifier.clearAndSetSemantics {}),
+            ) { content(shown) }
         }
     }
 }

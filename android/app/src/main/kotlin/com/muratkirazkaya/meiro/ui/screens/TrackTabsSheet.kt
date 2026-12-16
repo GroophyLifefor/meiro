@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.RowType
+import com.muratkirazkaya.meiro.ui.components.stableKeys
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -121,12 +123,13 @@ private const val LYRIC_FADE_MS = 200
  * put while the lines scroll.
  */
 @Composable
-fun LyricsTab(ui: LyricsUi, positionMs: Long, actions: UpNextActions, modifier: Modifier = Modifier, playing: Boolean = false) {
+fun LyricsTab(ui: LyricsUi, positionMs: Long, actions: UpNextActions, modifier: Modifier = Modifier, playing: Boolean = false, clock: State<Long>? = null) {
     val c = Meiro.colors
+    com.muratkirazkaya.meiro.ui.components.RecompositionProbe("lyrics.tab")
     val times = ui.times
     // Other lyrics, or the other view of them, start from the top: their lines are not the ones scrolled past.
     val state = remember(ui.lines, times == null) { LazyListState() }
-    val live = rememberLivePosition(positionMs, playing)
+    val live = rememberLivePosition(clock?.value ?: positionMs, playing)
     val now by remember(times) { derivedStateOf { if (times != null) lyricLineAt(times, live.value) else -1 } }
     // The listener's hand is on the list (a drag of theirs: our own scrolls are not drags), and for [LYRIC_HOLD_MS] after it lifts: it stays put.
     var away by remember(times) { mutableStateOf(false) }
@@ -228,6 +231,9 @@ fun RelatedTab(ui: RelatedUi, playing: Boolean, actions: UpNextActions, modifier
     LazyColumn(modifier.fillMaxWidth(), state = state) {
         item("note") { MText(RELATED_NOTE, MeiroType.Note, c.onSurfaceVariant, "q.rel.note", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) }
         ui.message?.let { m -> item("message") { MText(m, MeiroType.Note, c.onSurfaceVariant, "q.rel.message", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) } }
-        itemsIndexed(ui.rows, key = { i, r -> "$i:${r.key}" }) { i, r -> SongRow("q.rel${i + 1}", r, playing, { actions.onRelated(i) }, onMore = { actions.onRelatedMore(i) }, onLink = { actions.onRelatedLink(i) }) }
+        val rowKeys = stableKeys(ui.rows) { it.key }
+        itemsIndexed(ui.rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
+            SongRow("q.rel${i + 1}", r, playing, { actions.onRelated(i) }, modifier = Modifier.animateItem(), onMore = { actions.onRelatedMore(i) }, onLink = { actions.onRelatedLink(i) })
+        }
     }
 }

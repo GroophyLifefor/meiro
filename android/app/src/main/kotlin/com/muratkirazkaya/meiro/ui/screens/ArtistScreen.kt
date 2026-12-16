@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.RowType
+import com.muratkirazkaya.meiro.ui.components.stableKeys
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -75,7 +77,10 @@ fun ArtistScreen(
             }
             if (ui.popular.isNotEmpty()) {
                 item { SectionHead("Popüler", "popular.title") }
-                itemsIndexed(ui.popular, key = { i, r -> "p$i/${r.key}" }) { i, r -> SongRow("song${i + 1}", r, playing, { actions.onRow(i) }, onMore = { actions.onMore(i) }, onLink = { actions.onLink(i) }) }
+                val popularKeys = stableKeys(ui.popular, "p/") { it.key }
+                itemsIndexed(ui.popular, key = { i, _ -> popularKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
+                    SongRow("song${i + 1}", r, playing, { actions.onRow(i) }, modifier = Modifier.animateItem(), onMore = { actions.onMore(i) }, onLink = { actions.onLink(i) })
+                }
             }
             if (ui.albums.isNotEmpty()) {
                 item { SectionHead("Albümler", "albums.title") }
@@ -94,6 +99,7 @@ fun ArtistScreen(
 @Composable
 private fun Shelf(p: String, tiles: List<TileData>, onTile: (Int) -> Unit) {
     LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        itemsIndexed(tiles, key = { i, t -> "$i/${t.key}" }) { i, t -> AlbumTile("$p${i + 1}", t) { onTile(i) } }
+        val tileKeys = stableKeys(tiles) { it.key }
+        itemsIndexed(tiles, key = { i, _ -> tileKeys[i] }, contentType = { _, _ -> RowType.Tile }) { i, t -> AlbumTile("$p${i + 1}", t) { onTile(i) } }
     }
 }

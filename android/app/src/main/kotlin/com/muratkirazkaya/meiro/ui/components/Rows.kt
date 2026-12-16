@@ -1,5 +1,6 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -71,6 +72,7 @@ val MixBrush: Brush = Brush.linearGradient(listOf(Color(0xFF5B3FB0), Color(0xFFA
 @Composable
 fun Cover(spec: CoverSpec, radius: Dp, key: String?, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
     val shape = RoundedCornerShape(radius)
+    RecompositionProbe("cover")
     // A null key draws a cover the mock's inventory does not list (the art of a shelf tile).
     Box(modifier.then(if (key != null) Modifier.inv(key, radiusDp = radius.value) else Modifier).clip(shape).background(spec.brush ?: coverBrush(spec.hue, spec.spread))) {
         if (!spec.url.isNullOrBlank()) {
@@ -157,7 +159,25 @@ data class SongRowData(
     val dim: Boolean = false,
     /** The ⋮ button; an artist page's recording with nothing to play has none (the mock's `naRow`, M6d). */
     val menu: Boolean = true,
-)
+    /** A second key that also marks the row as playing: the SoundCloud address of a track that plays from YouTube Music (else ""). */
+    val alt: String = "",
+) {
+    /** Whether the player's track [playingKey] is this row's track. */
+    fun isPlaying(playingKey: String?): Boolean = playingKey != null && (key == playingKey || (alt.isNotEmpty() && alt == playingKey))
+}
+
+/**
+ * The rows with the one the player plays marked ([SongRowData.now]) and the others not. A page is mapped once with no track
+ * playing and this puts the mark on, which touches no row's mapping; the same list comes back when nothing changes.
+ */
+fun List<SongRowData>.markingNow(playingKey: String?): List<SongRowData> {
+    var changed = false
+    val out = map { r ->
+        val now = r.isPlaying(playingKey)
+        if (now != r.now) { changed = true; r.copy(now = now) } else r
+    }
+    return if (changed) out else this
+}
 
 /**
  * The mock's `songRow`: cover, title, source logos (the one it plays from at full strength), the "downloaded" mark,
@@ -174,26 +194,40 @@ fun SongRow(
     onMore: () -> Unit = {},
     /** The MusicBrainz link button (shown for an `unknown` or `other` track): the link sheet. */
     onLink: () -> Unit = {},
+    /** The queue's rows (the ones with a drag handle): swiped left a row takes its track out of the queue ("Kuyruktan çıkar"). */
+    onSwipeRemove: (() -> Unit)? = null,
 ) {
     val c = Meiro.colors
-    // A row with ⋮ swiped left plays its track next (the mock's row swipe); not the queue's rows, which have a drag handle.
+    RecompositionProbe("row")
+    // A row with ⋮ swiped left plays its track next (the mock's row swipe); a queue row (it has a drag handle) takes its track out of the queue.
     val playNext = LocalRowPlayNext.current
+    val swipe = when {
+        dragHandle != null -> if (onSwipeRemove != null) RowSwipe("Kuyruktan çıkar", MeiroIcons.Del, onSwipeRemove) else null
+        playNext != null && row.menu -> RowSwipe("Sıradaki", MeiroIcons.Playnext) { playNext(onMore) }
+        else -> null
+    }
     Row(
-        modifier.rowSwipe(if (playNext != null && row.menu && dragHandle == null) ({ playNext(onMore) }) else null)
+        modifier.rowSwipe(swipe?.commit, swipe?.label ?: "Sıradaki", swipe?.icon ?: MeiroIcons.Playnext)
             .fillMaxWidth().heightIn(min = 64.dp).then(if (row.dim) Modifier.alpha(0.55f) else Modifier)
             .then(if (row.now) Modifier.background(c.primary.copy(alpha = 0.12f)) else Modifier)
             // `.row:active`, and a long press opens the row's ⋮ menu (a row without one has no long press).
             .pressClickable(c.surfaceContainer, onLongClick = if (row.menu) onMore else null, onClick = onClick)
-            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            // A queue row's 48dp drag handle takes 12dp of the 16dp start padding; the glyph stays where the mock draws it.
+            .padding(start = if (dragHandle != null) 4.dp else 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The mock's `.num` (an album's track number): 24dp wide, centred.
         if (num != null) MText(num, MeiroType.Body, c.onSurfaceVariant, "$p.num", Modifier.width(24.dp), maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        if (dragHandle != null) MIcon(MeiroIcons.Drag, c.onSurfaceVariant, "$p.drag", dragHandle)
         // The mock's inventory lists the equaliser (not the cover under it) for the playing row.
         val eq = row.now && playing
-        Cover(row.cover, 8.dp, if (eq) "$p.cv" else "$p.cover", Modifier.size(48.dp)) { if (eq) Equaliser("$p.eq") }
+        if (dragHandle != null) {
+            // The handle's touch area is 48dp square (the 24dp glyph in its middle) and ends where the cover begins (4 + 48 = 16 + 24 + 12).
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).then(dragHandle), Alignment.Center) { MIcon(MeiroIcons.Drag, c.onSurfaceVariant, "$p.drag") }
+                Cover(row.cover, 8.dp, if (eq) "$p.cv" else "$p.cover", Modifier.size(48.dp)) { if (eq) Equaliser("$p.eq") }
+            }
+        } else Cover(row.cover, 8.dp, if (eq) "$p.cv" else "$p.cover", Modifier.size(48.dp)) { if (eq) Equaliser("$p.eq") }
         Column(Modifier.weight(1f)) {
             MText(row.title, MeiroType.ListTitle, if (row.now) c.primary else c.onSurface, "$p.title", Modifier.fillMaxWidth(), maxLines = 1)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -215,6 +249,9 @@ fun SongRow(
         if (row.menu) IconButton("$p.moreBtn", "$p.more.icon", MeiroIcons.More, c.onSurfaceVariant, onMore)
     }
 }
+
+/** What a swiped song row does: the room's [label] and [icon], and [commit] past the commit point. */
+private class RowSwipe(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val commit: () -> Unit)
 
 /** The mock's `.linkbtn`: 32dp circle, 1dp outline (dashed and 70% for `other`), an 18dp link glyph; opens the link sheet. */
 @Composable
@@ -251,18 +288,20 @@ private fun PreviewChip(key: String) {
 /** The mock's `.eq`: 45% black over the cover, three 3dp white bars that grow and shrink (6..16dp, 1 s, 0.2 s apart). */
 @Composable
 internal fun Equaliser(key: String) {
+    RecompositionProbe("eq")
     val t = rememberInfiniteTransition(label = "eq")
     Row(
         Modifier.fillMaxSize().inv(key, bg = Color.Black.copy(alpha = 0.45f), radiusDp = 8f).background(Color.Black.copy(alpha = 0.45f)),
         Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
         for (i in 0..2) {
-            val h by t.animateFloat(
+            // The bar is 16dp tall and scaled to 6..16dp from its middle while drawing: the animation changes a layer, not the composition.
+            val h = t.animateFloat(
                 6f, 16f,
                 infiniteRepeatable(tween(500, delayMillis = 0, easing = LinearEasing), RepeatMode.Reverse, androidx.compose.animation.core.StartOffset(i * 200)),
                 label = "eq$i",
             )
-            Box(Modifier.width(3.dp).height(h.dp).clip(RoundedCornerShape(2.dp)).background(Color.White))
+            Box(Modifier.width(3.dp).height(16.dp).graphicsLayer { scaleY = h.value / 16f }.clip(RoundedCornerShape(2.dp)).background(Color.White))
         }
     }
 }
@@ -273,12 +312,12 @@ internal fun MiniEqualiser() {
     val t = rememberInfiniteTransition(label = "eqmini")
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         for (i in 0..2) {
-            val h by t.animateFloat(
+            val h = t.animateFloat(
                 4f, 10f,
                 infiniteRepeatable(tween(500, delayMillis = 0, easing = LinearEasing), RepeatMode.Reverse, androidx.compose.animation.core.StartOffset(i * 200)),
                 label = "eqm$i",
             )
-            Box(Modifier.width(2.dp).height(h.dp).clip(RoundedCornerShape(1.dp)).background(Color.White))
+            Box(Modifier.width(2.dp).height(10.dp).graphicsLayer { scaleY = h.value / 10f }.clip(RoundedCornerShape(1.dp)).background(Color.White))
         }
     }
 }

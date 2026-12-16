@@ -20,7 +20,7 @@ import com.muratkirazkaya.meiro.youtube.TargetKind
  * there without a search), the list it was opened from (a row of one of the user's lists, which can then take it out),
  * and the cover of the album page it was opened on.
  */
-data class MenuTarget(val item: QItem, val listId: String? = null, val albumArt: String = "")
+data class MenuTarget(val item: QItem, val listId: String? = null, val albumArt: String = "", val queueIndex: Int = -1)
 
 /** The track menu, the add-to sheet and the list menu built from the store and the queue's tracks. */
 object TrackMenuMapping {
@@ -44,6 +44,7 @@ object TrackMenuMapping {
             link = linkText(linkState), sources = sources,
             album = i.albumId.isNotEmpty() || i.album.isNotBlank(),
             inList = t.listId != null,
+            inQueue = t.queueIndex >= 0,
         )
     }
 

@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.RowType
+import com.muratkirazkaya.meiro.ui.components.stableKeys
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -81,13 +83,15 @@ fun HistoryScreen(ui: HistoryUi, playing: Boolean, actions: HistoryActions = His
             }
             var day = 0
             var play = 0
+            // The inventory names of the rows (`day1`, `song1`, ...) follow their place; the list's keys follow the row (a day's title, a track).
             val keys = ui.lines.map { l -> if (l is HistoryLine.Day) "day${++day}" else "song${++play}" }
-            itemsIndexed(ui.lines, key = { i, _ -> keys[i] }) { i, line ->
+            val listKeys = stableKeys(ui.lines) { l -> if (l is HistoryLine.Day) "day/${l.title}" else "play/${(l as HistoryLine.Play).row.key}" }
+            itemsIndexed(ui.lines, key = { i, _ -> listKeys[i] }, contentType = { _, l -> if (l is HistoryLine.Day) RowType.Day else RowType.Song }) { i, line ->
                 when (line) {
                     is HistoryLine.Day -> DayHead(keys[i], line.title, line.sub)
                     is HistoryLine.Play -> {
                         val n = keys[i].removePrefix("song").toInt() - 1
-                        SongRow(keys[i], line.row, playing, { actions.onRow(n) }, onMore = { actions.onMore(n) }, onLink = { actions.onLink(n) })
+                        SongRow(keys[i], line.row, playing, { actions.onRow(n) }, modifier = Modifier.animateItem(), onMore = { actions.onMore(n) }, onLink = { actions.onLink(n) })
                     }
                 }
             }
