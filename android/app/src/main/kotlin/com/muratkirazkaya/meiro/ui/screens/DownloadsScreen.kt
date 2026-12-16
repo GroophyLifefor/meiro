@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -235,7 +237,8 @@ private fun FailedRow(p: String, r: FailedRowUi, onRetry: () -> Unit, onDismiss:
             MText(r.title, MeiroType.ListTitle, c.onSurface, "$p.title", Modifier.fillMaxWidth(), maxLines = 1)
             MText(r.meta, MeiroType.ListMeta, c.onSurfaceVariant, "$p.meta", maxLines = 1)
         }
-        TextButton("$p.retryBtn", "Tekrar dene", onRetry)
+        // An icon button, so the reason has room to be read ("Tekrar dene" is its description).
+        IconButton("$p.retryBtn", "$p.retry.icon", MeiroIcons.Sync, c.onSurfaceVariant, onRetry, modifier = Modifier.semantics { contentDescription = "Tekrar dene" })
         IconButton("$p.closeBtn", "$p.close.icon", MeiroIcons.Close, c.onSurfaceVariant, onDismiss)
     }
 }

@@ -244,7 +244,7 @@ class ListMenuActions(
 @Composable
 fun ListMenuSheet(ui: ListMenuUi, bars: SystemBars, actions: ListMenuActions = ListMenuActions()) {
     val c = Meiro.colors
-    MenuSheetFrame("lmenu", bars, actions.onDismiss) {
+    MenuSheetFrame("lmenu", bars, actions.onDismiss, scrimKey = true) {
         SheetTitleHead("lmenu", if (ui.mix) "Daily mix" else "Liste")
         SheetDivider("lmenu.div")
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {

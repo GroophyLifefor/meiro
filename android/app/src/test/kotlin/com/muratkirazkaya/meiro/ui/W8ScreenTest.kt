@@ -27,6 +27,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.runtime.getValue
@@ -197,7 +198,7 @@ class W8ScreenTest {
         }
         rule.onNodeWithText("İndirilemedi").assertIsDisplayed()
         rule.onNodeWithText("Şimdi indir").performClick()
-        rule.onNodeWithText("Tekrar dene").performClick()
+        rule.onNodeWithContentDescription("Tekrar dene").performClick()
         rule.onNodeWithText("Hepsini dene").performClick()
         rule.onNodeWithText("Sırala · ada göre").performClick()
         assertEquals(listOf("now:b1", "retry:0", "all", "sort"), calls)

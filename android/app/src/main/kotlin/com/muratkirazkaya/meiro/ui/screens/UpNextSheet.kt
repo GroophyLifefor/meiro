@@ -53,6 +53,10 @@ import androidx.compose.ui.unit.IntOffset
 import com.muratkirazkaya.meiro.ui.components.Motion
 import com.muratkirazkaya.meiro.ui.components.RowType
 import com.muratkirazkaya.meiro.ui.components.stableKeys
+import com.muratkirazkaya.meiro.ui.components.HeldRow
+import com.muratkirazkaya.meiro.ui.components.dragModifier
+import com.muratkirazkaya.meiro.ui.components.rememberReorder
+import com.muratkirazkaya.meiro.ui.components.reorderModifier
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.coroutines.coroutineContext
@@ -174,176 +178,26 @@ private fun QTab(key: String, label: String, on: Boolean, modifier: Modifier, on
     ) { MText(label, MeiroType.QTab, if (on) c.onSecondaryContainer else c.onSurfaceVariant, "$key.label", maxLines = 1) }
 }
 
-/**
- * What a drag of a queue row holds, read while drawing (the finger moves 60 times a second and recomposes nothing). The held
- * row is drawn by the list's overlay, [top] + [fingerDy] px from the list's top, whatever the list does under it (it
- * scrolls by itself near the edges, and the row's own place in the list may leave the screen); the rows it passes step
- * aside by one row's height ([rowPx]) between its place and [slot]. After a let go [keysAtDrop] is the list the move was
- * asked against: the drag ends the moment the list is another one (the move arrived) or after [SETTLE_WAIT_MS].
- */
-@Stable
-class QueueDrag {
-    var heldKey by mutableStateOf<String?>(null)
-    /** The held row's top, in the list's own coordinates, where it was picked up. */
-    var top by mutableFloatStateOf(0f)
-    /** How far the finger has moved since the pick-up. */
-    var fingerDy by mutableFloatStateOf(0f)
-    var slot by mutableIntStateOf(-1)
-    var rowPx by mutableFloatStateOf(0f)
-    var keysAtDrop by mutableStateOf<List<String>?>(null)
-
-    fun begin(key: String, from: Int, top: Float, rowPx: Float) { heldKey = key; this.top = top; fingerDy = 0f; slot = from; this.rowPx = rowPx; keysAtDrop = null }
-    fun end() { heldKey = null; fingerDy = 0f; slot = -1; keysAtDrop = null }
-
-    /** Where the held row's middle is, in the list's coordinates. */
-    fun centre(): Float = top + fingerDy + rowPx / 2f
-
-    /** Whether the drag still shapes the list: a held row, and the list it was let go on is still the list. */
-    fun active(keys: List<String>): Boolean = heldKey != null && (keysAtDrop == null || keysAtDrop == keys)
-
-    /** How far the row at list place [i] steps aside for the held row at [from] going to [slot]: one row's height up or down. */
-    fun shift(i: Int, from: Int): Float = when {
-        from < 0 || i == from -> 0f
-        from < slot && i > from && i <= slot -> -rowPx
-        from > slot && i < from && i >= slot -> rowPx
-        else -> 0f
-    }
-
-    companion object { const val SETTLE_WAIT_MS = 800L }
-}
-
-/** The list place (a song row) a row's middle at [centre] is over, or [fallback] when no song row is in view. */
-internal fun queueSlotAt(visible: List<LazyListItemInfo>, keys: List<String>, rows: List<QueueRow>, centre: Float, fallback: Int): Int {
-    val songs = visible.mapNotNull { v -> keys.indexOf(v.key as? String ?: "").takeIf { it >= 0 && rows[it] is QueueRow.Song }?.let { v to it } }
-    if (songs.isEmpty()) return fallback
-    songs.firstOrNull { (v, _) -> centre >= v.offset && centre < v.offset + v.size }?.let { return it.second }
-    // Past the first or the last visible song row: the end of what is visible in that direction.
-    return if (centre < songs.first().first.offset) songs.first().second else songs.last().second
-}
-
-/** A frame, as an animation the tests may stop (the same way as [rememberLivePosition]). */
-private suspend fun awaitDragFrame() {
-    val policy = coroutineContext[InfiniteAnimationPolicy]
-    if (policy == null) withFrameNanos { } else policy.onInfiniteOperation { withFrameNanos { } }
-}
-
-/** The mock's `.row.lift`: 3% larger and a shadow under the held row. */
-private const val LIFT_SCALE = 0.03f
-private val LIFT_ELEVATION = 8.dp
-/** The list scrolls by itself while the held row's middle is this near its top or bottom edge, up to [AUTO_SCROLL_STEP] a frame. */
-private val AUTO_SCROLL_ZONE = 56.dp
-private val AUTO_SCROLL_STEP = 12.dp
-/** The drag handle: 48dp square, from 4dp of the row's left edge (the glyph, 24dp, 16dp from it as the mock draws it). */
-private val HANDLE_LEFT = 4.dp
-private val HANDLE_SIZE = 48.dp
-
 @Composable
 private fun QueueList(ui: UpNextUi, playing: Boolean, actions: UpNextActions, state: LazyListState, modifier: Modifier) {
     val c = Meiro.colors
     com.muratkirazkaya.meiro.ui.components.RecompositionProbe("upnext.queue")
-    val drag = remember { QueueDrag() }
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
-    val density = androidx.compose.ui.platform.LocalDensity.current
     // List keys (a track keeps its key as rows around it move, so a removal, an undo and a move animate), and the inventory
     // keys of the rows (the n-th track row is `q.song<n>`, the n-th heading `q.label<n>`).
     var labels = 0
     var songs = 0
     val names = ui.rows.map { r -> when (r) { is QueueRow.Song -> "q.song${++songs}"; is QueueRow.Label -> "q.label${++labels}" } }
     val keys = stableKeys(ui.rows) { r -> when (r) { is QueueRow.Song -> "s/${r.row.key}"; is QueueRow.Label -> "l/${r.kind}" } }
-    val latestKeys by rememberUpdatedState(keys)
     val latestRows by rememberUpdatedState(ui.rows)
     val latestMove by rememberUpdatedState(actions.onMove)
-    val active = drag.active(keys)
-    val held = if (active) keys.indexOf(drag.heldKey) else -1
-    // The held row's move arrived (the list is another one now), or never will: the drag is over.
-    LaunchedEffect(drag.heldKey, drag.keysAtDrop, keys) {
-        val at = drag.keysAtDrop ?: return@LaunchedEffect
-        if (at != keys) { drag.end(); return@LaunchedEffect }
-        delay(QueueDrag.SETTLE_WAIT_MS)
-        drag.end()
-    }
-    // While a row is held: the slot it is over follows it (and the list under it), and near the edge of the list the list scrolls
-    // by itself, so a row can be taken further than what is in view.
-    LaunchedEffect(drag.heldKey, drag.keysAtDrop) {
-        if (drag.heldKey == null || drag.keysAtDrop != null) return@LaunchedEffect
-        val zone = with(density) { AUTO_SCROLL_ZONE.toPx() }
-        val step = with(density) { AUTO_SCROLL_STEP.toPx() }
-        while (true) {
-            awaitDragFrame()
-            val info = state.layoutInfo
-            val centre = drag.centre()
-            val top = info.viewportStartOffset + zone
-            val bottom = info.viewportEndOffset - zone
-            val v = when { centre < top -> -(top - centre) / zone; centre > bottom -> (centre - bottom) / zone; else -> 0f }.coerceIn(-1f, 1f)
-            if (v != 0f) state.scrollBy(v * step)
-            val now = queueSlotAt(state.layoutInfo.visibleItemsInfo, latestKeys, latestRows, centre, drag.slot)
-            if (now != drag.slot) { drag.slot = now; haptic.performHapticFeedback(Haptics.Slot) }
-        }
-    }
-    // The finger's drag, taken for the whole list before the rows see it (so it goes on when the held row's own place leaves
-    // the screen): it starts on a row's drag handle (48dp square) and moves vertically; anything else is left to the rows and the list.
-    val dragModifier = Modifier.pointerInput(Unit) {
-        val slop = viewConfiguration.touchSlop
-        val left = HANDLE_LEFT.toPx(); val size = HANDLE_SIZE.toPx()
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            if (drag.heldKey != null) return@awaitEachGesture
-            val rows = latestRows; val ks = latestKeys
-            val item = state.layoutInfo.visibleItemsInfo.firstOrNull { v ->
-                val mid = v.offset + v.size / 2f
-                down.position.y >= mid - size / 2f && down.position.y <= mid + size / 2f && down.position.y >= v.offset && down.position.y < v.offset + v.size &&
-                    rows.getOrNull(ks.indexOf(v.key as? String ?: ""))?.let { it is QueueRow.Song } == true
-            } ?: return@awaitEachGesture
-            if (down.position.x < left || down.position.x > left + size) return@awaitEachGesture
-            val key = item.key as String
-            var dx = 0f; var dy = 0f
-            var mine = false
-            // The touch slop is not part of the row's move (the row starts under the finger as it was, and follows from there).
-            var slopShare = 0f
-            while (true) {
-                val ev = awaitPointerEvent(PointerEventPass.Initial)
-                val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                if (!ch.pressed) break
-                val d = ch.positionChangeIgnoreConsumed()
-                dx += d.x; dy += d.y
-                if (!mine) when (dragAxis(dx, dy, slop)) {
-                    null -> continue
-                    Axis.X -> return@awaitEachGesture
-                    Axis.Y -> {
-                        val at = latestKeys.indexOf(key)
-                        val info = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return@awaitEachGesture
-                        if (at < 0) return@awaitEachGesture
-                        mine = true
-                        slopShare = if (dy >= 0f) slop else -slop
-                        drag.begin(key, at, info.offset.toFloat(), info.size.toFloat())
-                        haptic.performHapticFeedback(Haptics.PickUp)
-                    }
-                }
-                ch.consume()
-                if (drag.keysAtDrop != null) continue
-                drag.fingerDy = dy - slopShare
-                val now = queueSlotAt(state.layoutInfo.visibleItemsInfo, latestKeys, latestRows, drag.centre(), drag.slot)
-                if (now != drag.slot) { drag.slot = now; haptic.performHapticFeedback(Haptics.Slot) }
-            }
-            if (!mine) return@awaitEachGesture
-            // Let go (or cancelled): the held row glides to the place it was let go over, then the move is asked for; the
-            // list goes on as it is until the move arrives, so nothing jumps.
-            val rowsNow = latestRows; val ksNow = latestKeys
-            val from = ksNow.indexOf(key); val to = drag.slot
-            val a = rowsNow.getOrNull(from) as? QueueRow.Song
-            val b = rowsNow.getOrNull(to) as? QueueRow.Song
-            if (a == null || b == null || a.index == b.index) { drag.end(); return@awaitEachGesture }
-            val goal = (state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == ksNow[to] }?.offset?.toFloat() ?: (drag.top + drag.fingerDy)) - drag.top
-            drag.keysAtDrop = ksNow
-            scope.launch {
-                animate(drag.fingerDy, goal, 0f, Motion.settleSpec()) { x, _ -> drag.fingerDy = x }
-                latestMove(a.index, b.index)
-            }
-        }
+    // The shared drag of rows ([rememberReorder]): a song row may be held and dropped on, a heading may not.
+    val drag = rememberReorder(state, keys, movable = { latestRows.getOrNull(it) is QueueRow.Song }) { from, to ->
+        val a = latestRows.getOrNull(from) as? QueueRow.Song
+        val b = latestRows.getOrNull(to) as? QueueRow.Song
+        if (a != null && b != null && a.index != b.index) latestMove(a.index, b.index)
     }
     Box(modifier.fillMaxWidth()) {
-        LazyColumn(Modifier.fillMaxSize().then(dragModifier), state = state) {
+        LazyColumn(Modifier.fillMaxSize().then(drag.dragModifier()), state = state) {
             item("auto") {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -364,18 +218,7 @@ private fun QueueList(ui: UpNextUi, playing: Boolean, actions: UpNextActions, st
                 }
             }
             itemsIndexed(ui.rows, key = { i, _ -> keys[i] }, contentType = { _, r -> if (r is QueueRow.Song) RowType.Song else RowType.Label }) { i, r ->
-                // While a row is held or has just been let go, rows do not glide to a place on their own: the drag moves them.
-                val place: FiniteAnimationSpec<IntOffset>? = if (drag.heldKey != null) null else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold)
-                val shift = remember { Animatable(0f) }
-                val shiftTo = if (active) drag.shift(i, held) else 0f
-                LaunchedEffect(shiftTo, active) { if (active) shift.animateTo(shiftTo, tween(SHIFT_MS)) else shift.snapTo(0f) }
-                val isHeld = active && i == held
-                // The held row's own place keeps its room but is not drawn: the overlay below is the row in the hand.
-                val rowModifier = Modifier.animateItem(placementSpec = place)
-                    .graphicsLayer {
-                        translationY = if (isHeld) 0f else if (active) shift.value else 0f
-                        alpha = if (isHeld) 0f else 1f
-                    }
+                val rowModifier = reorderModifier(drag, i)
                 when (r) {
                     is QueueRow.Label -> QLabel(names[i], r.kind, rowModifier)
                     is QueueRow.Song -> SongRow(
@@ -389,27 +232,12 @@ private fun QueueList(ui: UpNextUi, playing: Boolean, actions: UpNextActions, st
             }
         }
         // The row in the hand: lifted (3% larger, a shadow) and drawn where the finger has taken it, over the list.
-        val heldRow = (latestRows.getOrNull(held) as? QueueRow.Song)?.takeIf { active }
-        if (heldRow != null) {
-            val lift = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { lift.animateTo(1f, tween(LIFT_MS)) }
-            SongRow(
-                "q.held", heldRow.row, playing, {},
-                modifier = Modifier.offset { androidx.compose.ui.unit.IntOffset(0, (drag.top + drag.fingerDy).roundToInt()) }
-                    .graphicsLayer {
-                        val k = 1f + LIFT_SCALE * lift.value
-                        scaleX = k; scaleY = k
-                        shadowElevation = LIFT_ELEVATION.toPx() * lift.value
-                    }
-                    .background(c.surfaceContainerHigh),
-                dragHandle = Modifier,
-            )
+        HeldRow(drag) { held, mod ->
+            (latestRows.getOrNull(held) as? QueueRow.Song)?.let { SongRow("q.held", it.row, playing, {}, modifier = mod, dragHandle = Modifier) }
         }
     }
 }
 
-private const val SHIFT_MS = 150
-private const val LIFT_MS = 120
 
 /** `.sw` of "Otomatik devam": the shared switch, with this sheet's own inventory keys. */
 @Composable

@@ -2,6 +2,10 @@ package com.muratkirazkaya.meiro.ui.screens
 
 import com.muratkirazkaya.meiro.ui.components.RowType
 import com.muratkirazkaya.meiro.ui.components.stableKeys
+import com.muratkirazkaya.meiro.ui.components.HeldRow
+import com.muratkirazkaya.meiro.ui.components.dragModifier
+import com.muratkirazkaya.meiro.ui.components.rememberReorder
+import com.muratkirazkaya.meiro.ui.components.reorderModifier
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,9 +62,9 @@ data class PlaylistUi(
 /**
  * M6h: the page's search bar and order (mock `plsearch`, `plsort`). [rows][PlaylistUi.rows] are given already searched
  * and ordered; [sortLabel] is the sort button's text; [share] false leaves the share button inert (a Meiro list has no
- * public link).
+ * public link). [editing] is "Sırayı düzenle" (mock `pledit`): a drag handle on every row, "Bitti" where the sort button was.
  */
-data class PlaylistTools(val searching: Boolean = false, val query: String = "", val sortLabel: String = "Ekleme sırası", val share: Boolean = false)
+data class PlaylistTools(val searching: Boolean = false, val query: String = "", val sortLabel: String = "Ekleme sırası", val share: Boolean = false, val editing: Boolean = false, val canEdit: Boolean = true)
 
 class PlaylistToolActions(
     /** The top bar's search button and the bar's ×: the bar opens, or closes and the whole list is back. */
@@ -70,13 +74,16 @@ class PlaylistToolActions(
     val onSort: () -> Unit = {},
     /** The hero's share button (a YouTube Music list: Android's share sheet with its link). */
     val onShare: () -> Unit = {},
+    /** The hero's edit button ("Sırayı düzenle") and "Bitti": the order edit opens, or closes and saves. */
+    val onEdit: () -> Unit = {},
+    /** A drag moved the row at the first place of the shown rows to the second (editing only). */
+    val onMove: (Int, Int) -> Unit = { _, _ -> },
 )
 
 /**
  * Mock screens `playlist`, `plsearch` and `plsort`: top bar (back, search and ⋮; no avatar), the search bar while it is
  * open, the hero (cover, name, kind line, five actions), the summary row with the sort button, the tracks, and
- * "Benzer şarkılar" with its tracks when there are any (not while a search is typed). "Sırayı düzenle" is inert (the
- * desktop cannot move a list's songs), and share on a Meiro list (no public link); ⋮ opens the list menu, a track's ⋮
+ * "Benzer şarkılar" with its tracks when there are any (not while a search is typed). share on a Meiro list is inert (no public link); ⋮ opens the list menu, a track's ⋮
  * the track menu, its link button the link sheet.
  */
 @Composable
@@ -126,23 +133,27 @@ fun PlaylistScreen(
         }
         // The search bar opens above the hero: the list goes back to its top so it shows.
         androidx.compose.runtime.LaunchedEffect(tools.searching) { if (tools.searching) state.scrollToItem(0) }
-        LazyColumn(Modifier.fillMaxSize(), state) {
+        val rowKeys = stableKeys(ui.rows) { it.key }
+        // "Sırayı düzenle": the shared drag of rows (also the queue's); every row is a place to hold and to drop on, nothing else is.
+        val drag = rememberReorder(state, rowKeys, onMove = { from, to -> toolActions.onMove(from, to) })
+        Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().then(if (tools.editing) drag.dragModifier() else Modifier), state) {
             if (tools.searching) item(key = "search") {
                 SearchField(tools.query, toolActions.onQuery, {}, toolActions.onSearch, placeholder = "Listede ara", keyPrefix = "plsearch", alwaysClose = true, autoFocus = true)
             }
-            item { Hero(ui, onPlay, onShuffle, onDownload, if (tools.share) toolActions.onShare else ({}), heroPlaying) }
+            item { Hero(ui, onPlay, onShuffle, onDownload, if (tools.share) toolActions.onShare else ({}), heroPlaying, if (tools.canEdit) toolActions.onEdit else null) }
             item {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
                 ) {
                     MText(ui.summary, MeiroType.HeroKind, c.onSurfaceVariant, "tools.summary", Modifier.weight(1f))
-                    SortButton(tools.sortLabel, toolActions.onSort)
+                    if (tools.editing) DoneButton(toolActions.onEdit) else SortButton(tools.sortLabel, toolActions.onSort)
                 }
             }
-            val rowKeys = stableKeys(ui.rows) { it.key }
             itemsIndexed(ui.rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
-                SongRow("song${i + 1}", r, playing, { onRow(i) }, modifier = Modifier.animateItem(), onMore = { onMore(i) }, onLink = { onLink(i) })
+                if (tools.editing) SongRow("song${i + 1}", r, playing, { onRow(i) }, modifier = reorderModifier(drag, i), onMore = { onMore(i) }, onLink = { onLink(i) }, dragHandle = Modifier)
+                else SongRow("song${i + 1}", r, playing, { onRow(i) }, modifier = Modifier.animateItem(), onMore = { onMore(i) }, onLink = { onLink(i) })
             }
             if (loadingMore) item(key = "more.load") {
                 Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), Alignment.Center) {
@@ -160,19 +171,31 @@ fun PlaylistScreen(
             }
             item { Spacer(Modifier.height(24.dp)) }
         }
+        if (tools.editing) HeldRow(drag) { held, mod -> ui.rows.getOrNull(held)?.let { SongRow("held", it, playing, {}, modifier = mod, dragHandle = Modifier) } }
+        }
     }
 }
 
 @Composable
-private fun Hero(ui: PlaylistUi, onPlay: () -> Unit, onShuffle: () -> Unit, onDownload: () -> Unit = {}, onShare: () -> Unit = {}, playing: Boolean = false) {
+private fun Hero(ui: PlaylistUi, onPlay: () -> Unit, onShuffle: () -> Unit, onDownload: () -> Unit = {}, onShare: () -> Unit = {}, playing: Boolean = false, onEdit: (() -> Unit)? = null) {
     val c = Meiro.colors
     DetailHero(ui.cover, ui.title, ui.kind, ui.provider) {
         IconButton("hero.downloadBtn", "hero.download.icon", MeiroIcons.Download, c.onSurfaceVariant, onDownload)
         IconButton("hero.shuffleBtn", "hero.shuffle.icon", MeiroIcons.Shuffle, c.onSurfaceVariant, onShuffle)
         HeroPlayButton(onPlay, playing = playing)
-        IconButton("hero.editBtn", "hero.edit.icon", MeiroIcons.Edit, c.onSurfaceVariant)
+        if (onEdit != null) IconButton("hero.editBtn", "hero.edit.icon", MeiroIcons.Edit, c.onSurfaceVariant, onEdit)
         IconButton("hero.shareBtn", "hero.share.icon", MeiroIcons.Share, c.onSurfaceVariant, onShare)
     }
+}
+
+/** The mock's `.btn.text` "Bitti", where the sort button was while the order is edited. */
+@Composable
+private fun DoneButton(onClick: () -> Unit) {
+    val c = Meiro.colors
+    Box(
+        Modifier.heightIn(min = 40.dp).inv("tools.done", radiusDp = 20f).clip(RoundedCornerShape(20.dp)).clickableNoIndication(onClick).padding(horizontal = 12.dp),
+        Alignment.Center,
+    ) { MText("Bitti", MeiroType.ButtonLabel, c.primary, "tools.done.label", maxLines = 1) }
 }
 
 /** The mock's `.btn.text` "Ekleme sırası": the order the page shows ([label]); a tap opens the order sheet. */

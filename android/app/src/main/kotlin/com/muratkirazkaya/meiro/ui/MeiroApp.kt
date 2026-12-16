@@ -1026,12 +1026,22 @@ private fun PlaylistRoute(c: AppContainer, id: String, onBack: () -> Unit, onSna
         val shown = order.map { lib.items[it] }
         PlaylistBuilt(lib.toPlaylistUi(c.links, null).let { u -> u.copy(rows = order.map { u.rows[it] }) }, shown, shown.map { it.toQItem() })
     }?.value
-    val ui = remember(built, playingKey) { built?.ui?.let { u -> u.copy(rows = u.rows.markingNow(playingKey)) } }
-    val shown = built?.items.orEmpty()
+    // "Sırayı düzenle": the rows in the order being edited (the keys of [PlaylistToolsState.order]); Bitti saves it.
+    val view = remember(built, tools.order) { built?.inOrder(tools.order) }
+    val ui = remember(view, playingKey) { view?.ui?.let { u -> u.copy(rows = u.rows.markingNow(playingKey)) } }
+    val shown = view?.items.orEmpty()
+    val scope = rememberCoroutineScope()
+    fun finishEdit() {
+        val keys = tools.order
+        tools.editing = false
+        // The rows keep the new order until the write is in the list (they would flash the old one otherwise).
+        scope.launch { if (keys != null) c.reorderList(id, keys); tools.order = null }
+    }
+    BackHandler(enabled = tools.editing) { finishEdit() }
     val page = QueueContext.playlist(id, lib.name)
     val here = now?.queue?.context?.matches(page) == true
     fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) = PlaybackHost.playQueue(ctx, items, from, page, shuffled)
-    fun queue() = built?.queue.orEmpty()
+    fun queue() = view?.queue.orEmpty()
     PlaylistScreen(
         ui, playing = now?.playing == true, onBack = onBack, heroPlaying = here && now?.playing == true,
         onPlay = { heroPlay(ctx, here) { play(0, queue()) } },
@@ -1042,13 +1052,24 @@ private fun PlaylistRoute(c: AppContainer, id: String, onBack: () -> Unit, onSna
         onLink = { i -> shown.getOrNull(i)?.let { menus.link(LinkTarget.song(it.toQItem())) } },
         onDownload = { onSnack(downloadAll(c, lib.items.map { it.toQItem() }, lib.name, lib.cover)) },
         tools = tools.ui(share = false),
-        toolActions = tools.actions(menus),
+        toolActions = tools.actions(menus,
+            onEdit = { if (tools.editing) finishEdit() else tools.startEditing(lib.items.map { it.key }) },
+            onMove = { from, to -> tools.order = shown.map { it.key }.toMutableList().also { k -> if (from in k.indices && to in k.indices) k.add(to, k.removeAt(from)) } },
+        ),
         seed = lib.heroSeed(),
     )
 }
 
 /** A playlist page as built off the main thread: what it shows, the tracks behind its rows and the queue they play. */
-private class PlaylistBuilt(val ui: com.muratkirazkaya.meiro.ui.screens.PlaylistUi, val items: List<com.muratkirazkaya.meiro.data.Item>, val queue: List<com.muratkirazkaya.meiro.playback.QItem>)
+private class PlaylistBuilt(val ui: com.muratkirazkaya.meiro.ui.screens.PlaylistUi, val items: List<com.muratkirazkaya.meiro.data.Item>, val queue: List<com.muratkirazkaya.meiro.playback.QItem>) {
+    /** The same page with its tracks in the order of [keys] (a track the keys lack follows the named ones); this page when [keys] is null. */
+    fun inOrder(keys: List<String>?): PlaylistBuilt {
+        if (keys == null) return this
+        val named = keys.mapNotNull { k -> items.indexOfFirst { it.key == k }.takeIf { it >= 0 } }.distinct()
+        val at = named + items.indices.filter { it !in named }
+        return PlaylistBuilt(ui.copy(rows = at.map { ui.rows[it] }), at.map { items[it] }, at.map { queue[it] })
+    }
+}
 
 /** The home page as built off the main thread, and whether there is nothing at all behind it (no list and no play). */
 private class HomeBuilt(val data: HomeData, val empty: Boolean)
@@ -1061,27 +1082,37 @@ internal class PlaylistToolsState {
     var searching by mutableStateOf(false)
     var query by mutableStateOf("")
     var sort by mutableStateOf(PlSort())
+    /** "Sırayı düzenle" is open, and the keys of the list's tracks in the order being made (null when it is not). */
+    var editing by mutableStateOf(false)
+    var order by mutableStateOf<List<String>?>(null)
+
+    /** The edit opens on the list's own order (a search or a sort would hide what a move means). */
+    fun startEditing(keys: List<String>) { searching = false; query = ""; sort = PlSort(); order = keys; editing = true }
 
     companion object {
         /** The page's search and order survive the activity being recreated (a theme change) and the process being killed. */
         val Saver = androidx.compose.runtime.saveable.Saver<PlaylistToolsState, List<Any>>(
-            save = { listOf(it.searching, it.query, it.sort.field.name, it.sort.desc) },
+            save = { listOf(it.searching, it.query, it.sort.field.name, it.sort.desc, it.editing, ArrayList(it.order.orEmpty()), it.order != null) },
             restore = { v ->
                 PlaylistToolsState().also {
                     it.searching = v[0] as Boolean; it.query = v[1] as String
                     it.sort = PlSort(PlSortField.entries.firstOrNull { f -> f.name == v[2] } ?: PlSortField.Original, v[3] as Boolean)
+                    it.editing = v.getOrNull(4) as? Boolean ?: false
+                    @Suppress("UNCHECKED_CAST") if (v.getOrNull(6) == true) it.order = (v[5] as List<String>)
                 }
             },
         )
     }
 
-    fun ui(share: Boolean) = com.muratkirazkaya.meiro.ui.screens.PlaylistTools(searching, query, sort.label, share)
+    fun ui(share: Boolean, canEdit: Boolean = true) = com.muratkirazkaya.meiro.ui.screens.PlaylistTools(searching, query, sort.label, share, editing, canEdit)
 
-    fun actions(menus: MenuOpeners, onShare: () -> Unit = {}) = com.muratkirazkaya.meiro.ui.screens.PlaylistToolActions(
-        onSearch = { searching = !searching; query = "" },
+    fun actions(menus: MenuOpeners, onShare: () -> Unit = {}, onEdit: () -> Unit = {}, onMove: (Int, Int) -> Unit = { _, _ -> }) = com.muratkirazkaya.meiro.ui.screens.PlaylistToolActions(
+        onSearch = { if (!editing) { searching = !searching; query = "" } },
         onQuery = { query = it },
         onSort = { menus.sort(SortTarget(sort) { f -> sort = sort.choose(f) }) },
         onShare = onShare,
+        onEdit = onEdit,
+        onMove = onMove,
     )
 }
 
@@ -1149,9 +1180,9 @@ private fun YtmListRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnac
         errorOffline = loaded?.failure?.offline == true,
         seed = seed, loadingMore = loaded?.more == true,
         onRetry = { retry++ },
-        tools = tools.ui(share = lib != null),
+        tools = tools.ui(share = lib != null, canEdit = false),
         // M6h: the desktop's "Copy link" (`BrowseURL` of the list's page), through Android's share sheet.
-        toolActions = tools.actions(menus) { lib?.let { l -> share(ctx, l.name, browseUrl(if (id.startsWith("VL")) id else "VL$id")) } },
+        toolActions = tools.actions(menus, onShare = { lib?.let { l -> share(ctx, l.name, browseUrl(if (id.startsWith("VL")) id else "VL$id")) } }),
     )
 }
 

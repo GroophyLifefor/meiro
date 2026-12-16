@@ -729,7 +729,7 @@ V.downloads = () => {
     '<div class="h-sec"><h2>İniyor</h2><button class="more">Hepsini durdur</button></div>' +
     '<div class="row"><div class="cv" style="' + cov(270) + '"></div><div class="t"><b>Daily mix</b><span class="meta"><span class="txt">12 / 30 şarkı · Wi-Fi bekleniyor</span></span><div class="prog"><i style="width:40%"></i></div><button class="btn text" style="margin-left:-12px; margin-top:2px" data-act="snack" data-m="İndirme şimdi sürüyor">Şimdi indir</button></div><button class="ibtn">' + I('close') + '</button></div>' +
     (st.dlFail ? '<div class="h-sec"><h2>İndirilemedi</h2><button class="more" data-act="snack" data-m="Yeniden deneniyor">Hepsini dene</button></div>' +
-      [['s9','Nilüfer · indirilemedi'],['s11','Gülay · indirilemedi']].map(f => '<div class="row"><div class="cv" style="' + cov(DB[f[0]].h) + '"></div><div class="t"><b>' + DB[f[0]].t + '</b><span class="meta"><span class="txt">' + f[1] + '</span></span></div><button class="btn text" data-act="snack" data-m="Yeniden deneniyor">Tekrar dene</button><button class="ibtn">' + I('close') + '</button></div>').join('') : '') +
+      [['s9','Nilüfer · indirilemedi'],['s11','Gülay · indirilemedi']].map(f => '<div class="row"><div class="cv" style="' + cov(DB[f[0]].h) + '"></div><div class="t"><b>' + DB[f[0]].t + '</b><span class="meta"><span class="txt">' + f[1] + '</span></span></div><button class="ibtn" data-act="snack" data-m="Yeniden deneniyor" aria-label="Tekrar dene">' + I('sync') + '</button><button class="ibtn" aria-label="Kaldır">' + I('close') + '</button></div>').join('') : '') +
     '<div class="h-sec"><h2>Şarkılar</h2><button class="more">Sırala · en yeni</button></div>' +
     songRow('s5', {sub:'Milky Chance · 9,1 MB'}) + songRow('s9', {sub:'Nilüfer · 6,8 MB'}) + songRow('s4', {sub:'Kavinsky · 8,2 MB'}) +
     '<div class="note">İndirilenler önbellek temizliğinden etkilenmez. Çevrimdışıyken çalma önce buradan başlar.</div><div style="height:24px"></div>';
@@ -748,7 +748,7 @@ function plRows(ids){
   return st.plDesc ? r.reverse() : r;
 }
 V.playlist = () => {
-  // "Sırayı düzenle" shows a drag handle on every row (the queue's): a row dragged to another place saves the order. On a
+  // "Sırayı düzenle" opens on the list's own order (search and sort are reset) and shows a drag handle on every row (the queue's): a row dragged to another place is kept, "Bitti" saves the order. On a
   // YouTube Music list the app's share opens Android's share sheet with its link.
   return topbar('Gece Sürüşü', {back:true, noAvatar:true, fade:true, right:'<button class="ibtn" data-act="psearch" aria-label="Listede ara">' + I('search') + '</button><button class="ibtn" data-act="listmenu">' + I('more') + '</button>'}) +
     (st.plSearch ? '<label class="searchbar">' + I('search') + '<input id="pq" placeholder="Listede ara" value="' + (st.plQ || '') + '"><button class="ibtn" data-act="psearch" aria-label="Kapat">' + I('close') + '</button></label>' : '') +
@@ -1561,7 +1561,7 @@ document.addEventListener('click', e => {
       else { st.held.push(n); st.recent = [n].concat(st.recent.filter(x => x !== n)); snack('“' + n + '” listesine eklendi', true, () => { st.held = st.held.filter(x => x !== n); }, null, 'Değiştir'); }
       break;
     }
-    case 'pl-edit': st.plEdit = !st.plEdit; render(); break;
+    case 'pl-edit': st.plEdit = !st.plEdit; if (st.plEdit) { st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false; } render(); break;
     case 'libsort': st.libSort = +el.dataset.f; closeSheet(); render(); break;
     case 'plsort': { const f = +el.dataset.f; if (st.plSort === f) st.plDesc = !st.plDesc; else st.plSort = f; closeSheet(); render(); break; }
     // Android's share sheet with the album's YouTube Music link (the desktop's "Copy link"); nothing to show here.

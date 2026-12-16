@@ -214,6 +214,26 @@ class LibraryStore(
     }
 
     /**
+     * Puts the tracks of a list in the order of [keys] (a track's key, first to last; "Sırayı düzenle"). A track [keys] does
+     * not name keeps its relative place after the named ones. Each track whose place changed is stamped now, so the server
+     * (which keeps a track's `position` with its record) hears the new order. False when nothing moved.
+     */
+    fun reorder(id: String, keys: List<String>): Boolean = synchronized(lock) {
+        val i = at(id)
+        val lib = libs[i]
+        val byKey = lib.items.groupBy { it.key }
+        val named = keys.distinct().flatMap { byKey[it].orEmpty() }
+        val order = named + lib.items.filter { item -> named.none { it === item } }
+        if (order.size != lib.items.size) throw LibraryException("library: the order does not match the list")
+        val now = clock.now()
+        val items = order.mapIndexed { place, item -> if (lib.items[place] === item) item else item.copy(updatedAt = now) }
+        if (items.indices.all { lib.items[it] === items[it] }) return false
+        libs[i] = lib.copy(items = items)
+        save()
+        true
+    }
+
+    /**
      * Makes [source] the one a track in a list plays from. The server knows a track by the provider it plays from,
      * so a switch is a removal of the track as it was and an addition as it is. True if the list held the track.
      */

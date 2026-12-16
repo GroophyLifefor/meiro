@@ -28,6 +28,24 @@ class LibraryStoreTest {
         assertTrue(again[0].items[0].key == "vid-1" && again[0].items[0].title == "Song")
     }
 
+    // W8b: "Sırayı düzenle" > "Bitti"
+    @Test fun reorderPutsTheTracksInTheGivenOrderAndStampsTheOnesThatMoved() {
+        val clock = ManualClock(); val persistence = MemoryPersistence()
+        val s = LibraryStore(persistence, clock); val lib = s.create("List")
+        addTracks(s, lib.id, "a", "b", "c", "d")
+        clock.advance(Duration.ofHours(1))
+        val stamp = clock.now()
+        assertTrue(s.reorder(lib.id, listOf("c", "a", "b", "d")))
+        val items = s.get(lib.id)!!.items
+        assertEquals(listOf("c", "a", "b", "d"), keys(items))
+        assertEquals("the ones that changed place are stamped now (the server keeps a track's place with its record)", listOf(stamp, stamp, stamp), items.take(3).map { it.updatedAt })
+        assertTrue("the one that stayed is left alone", items[3].updatedAt.isBefore(stamp))
+        assertEquals("written to the store", listOf("c", "a", "b", "d"), keys(LibraryStore(persistence, clock).get(lib.id)!!.items))
+        assertFalse("the same order again moves nothing", s.reorder(lib.id, listOf("c", "a", "b", "d")))
+        assertTrue(s.reorder(lib.id, listOf("b")))
+        assertEquals("a track the order does not name follows the named ones, in its own order", listOf("b", "c", "a", "d"), keys(s.get(lib.id)!!.items))
+    }
+
     // TestRefusesTheSameTrackTwice
     @Test fun refusesTheSameTrackTwice() {
         val s = LibraryStore(); val lib = s.create("List")

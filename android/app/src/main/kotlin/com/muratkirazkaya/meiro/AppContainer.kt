@@ -489,6 +489,14 @@ class AppContainer(private val context: Context) {
         back
     }
 
+    /** "Sırayı düzenle" > "Bitti": the list's tracks in the order of [keys], written locally and pushed in the background. True when the order changed. */
+    suspend fun reorderList(id: String, keys: List<String>): Boolean = withContext(Dispatchers.IO) {
+        val changed = libraries.reorder(id, keys)
+        Log.i(TAG, "list: reordered id=$id changed=$changed first=${keys.firstOrNull().orEmpty()}")
+        if (changed) pushLists("reorder")
+        changed
+    }
+
     suspend fun renameList(id: String, name: String) = withContext(Dispatchers.IO) {
         libraries.rename(id, name)
         Log.i(TAG, "list: renamed id=$id to $name")

@@ -10,7 +10,7 @@
   "dark"
  ],
  "note": "bbox is relative to the phone screen (#box), CSS px, rounded to 0.5. offscreen=true: below/right of a scroll container viewport (natural position at scrollTop 0). color/backgroundColor/borderColor/fill carry per-theme values.",
- "elementCount": 94,
+ "elementCount": 96,
  "elements": [
   {
    "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
@@ -1718,7 +1718,7 @@
    "bbox": {
     "x": 76,
     "y": 477,
-    "w": 117,
+    "w": 170,
     "h": 22
    },
    "offscreen": false,
@@ -1771,7 +1771,7 @@
    "bbox": {
     "x": 76,
     "y": 499,
-    "w": 117,
+    "w": 120.5,
     "h": 18
    },
    "offscreen": false,
@@ -1811,51 +1811,101 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(6)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(6)>button.ibtn:nth-child(3)",
    "tag": "button",
    "classes": [
-    "btn",
-    "text"
+    "ibtn"
    ],
    "kind": "control",
    "role": null,
-   "ariaLabel": null,
-   "text": "Tekrar dene",
+   "ariaLabel": "Tekrar dene",
+   "text": null,
    "icon": null,
    "bbox": {
-    "x": 205,
-    "y": 477,
-    "w": 101,
-    "h": 40
+    "x": 258,
+    "y": 473,
+    "w": 48,
+    "h": 48
    },
    "offscreen": false,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
     "fontSize": "14px",
-    "fontWeight": "500",
+    "fontWeight": "400",
     "lineHeight": "20px",
     "letterSpacing": "normal",
-    "borderRadius": "20px",
+    "borderRadius": "50%",
     "opacity": "1",
     "borderWidth": "0px",
     "textAlign": "center",
     "textTransform": "none",
     "color": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
     },
     "backgroundColor": {
      "light": "rgba(0, 0, 0, 0)",
      "dark": "rgba(0, 0, 0, 0)"
     },
     "borderColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
     },
     "fill": {
      "light": "rgb(0, 0, 0)",
      "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(6)>button.ibtn:nth-child(3)>svg:nth-child(1)",
+   "tag": "svg",
+   "classes": [],
+   "kind": "icon",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": "sync",
+   "bbox": {
+    "x": 270,
+    "y": 485,
+    "w": 24,
+    "h": 24
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
     }
    },
    "occluded": false,
@@ -1872,7 +1922,7 @@
    ],
    "kind": "control",
    "role": null,
-   "ariaLabel": null,
+   "ariaLabel": "Kaldır",
    "text": null,
    "icon": null,
    "bbox": {
@@ -2033,7 +2083,7 @@
    "bbox": {
     "x": 76,
     "y": 541,
-    "w": 117,
+    "w": 170,
     "h": 22
    },
    "offscreen": false,
@@ -2126,51 +2176,101 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(7)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(7)>button.ibtn:nth-child(3)",
    "tag": "button",
    "classes": [
-    "btn",
-    "text"
+    "ibtn"
    ],
    "kind": "control",
    "role": null,
-   "ariaLabel": null,
-   "text": "Tekrar dene",
+   "ariaLabel": "Tekrar dene",
+   "text": null,
    "icon": null,
    "bbox": {
-    "x": 205,
-    "y": 541,
-    "w": 101,
-    "h": 40
+    "x": 258,
+    "y": 537,
+    "w": 48,
+    "h": 48
    },
    "offscreen": false,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
     "fontSize": "14px",
-    "fontWeight": "500",
+    "fontWeight": "400",
     "lineHeight": "20px",
     "letterSpacing": "normal",
-    "borderRadius": "20px",
+    "borderRadius": "50%",
     "opacity": "1",
     "borderWidth": "0px",
     "textAlign": "center",
     "textTransform": "none",
     "color": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
     },
     "backgroundColor": {
      "light": "rgba(0, 0, 0, 0)",
      "dark": "rgba(0, 0, 0, 0)"
     },
     "borderColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
     },
     "fill": {
      "light": "rgb(0, 0, 0)",
      "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(7)>button.ibtn:nth-child(3)>svg:nth-child(1)",
+   "tag": "svg",
+   "classes": [],
+   "kind": "icon",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": "sync",
+   "bbox": {
+    "x": 270,
+    "y": 549,
+    "w": 24,
+    "h": 24
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
     }
    },
    "occluded": false,
@@ -2187,7 +2287,7 @@
    ],
    "kind": "control",
    "role": null,
-   "ariaLabel": null,
+   "ariaLabel": "Kaldır",
    "text": null,
    "icon": null,
    "bbox": {
@@ -4887,28 +4987,5 @@
    ]
   }
  ],
- "clippedText": [
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(6)>div.t:nth-child(2)>span.meta:nth-child(2)>span.txt:nth-child(1)",
-   "text": "Nilüfer · indirilemedi",
-   "reason": "ellipsis",
-   "overflowPx": 3,
-   "axis": "x",
-   "themes": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(7)>div.t:nth-child(2)>b:nth-child(1)",
-   "text": "Cesaretin Var mı Aşka",
-   "reason": "ellipsis",
-   "overflowPx": 46,
-   "axis": "x",
-   "themes": [
-    "light",
-    "dark"
-   ]
-  }
- ]
+ "clippedText": []
 }
