@@ -321,6 +321,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
             mini = playing?.toMini(),
             onPlayPause = { PlaybackHost.togglePlay(ctx) },
             onNext = { PlaybackHost.next(ctx) },
+            onPrev = { PlaybackHost.previous(ctx) },
             onOpenPlayer = openPlayer,
             miniProgress = PlaybackHost.progress.collectAsState(),
             // The mock's `mini` swipe: the full player rises under the finger; the same two numbers open it.
@@ -391,6 +392,20 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
             }
             NewListSheet(newName, { newName = it }, { sheet = false }, create, bars)
         }
+        // The player's background: the cover's colours, read here for the track that plays so the player opens with them and
+        // a new track fades to its own ("Rengi kapaktan al" off: the mock's hue gradient).
+        val coverColor = c.prefs.collectAsState().value.coverColor
+        val backdrop = com.muratkirazkaya.meiro.ui.components.rememberCoverBackdrop(
+            playing?.item?.thumbnail?.takeIf { it.isNotBlank() && coverColor }, Math.floorMod(playing?.item?.key.orEmpty().hashCode(), 360),
+        )
+        // The next track's cover is fetched at the player's size while this one plays, so a skip has it ready.
+        val nextCover = playing?.let { it.queue.items.getOrNull(it.queue.index + 1)?.thumbnail }?.takeIf { it.isNotBlank() }
+        val coverLoader = com.muratkirazkaya.meiro.ui.components.LocalCoverImageLoader.current ?: coil.Coil.imageLoader(ctx)
+        LaunchedEffect(nextCover) {
+            if (nextCover != null) {
+                coverLoader.enqueue(coil.request.ImageRequest.Builder(ctx).data(com.muratkirazkaya.meiro.playback.CoverUrl.hiRes(nextCover)).build())
+            }
+        }
         // The last state stays drawn while the player slides away after playback stopped.
         val shown = remember { mutableStateOf<com.muratkirazkaya.meiro.playback.PlayerUi?>(null) }
         if (playing != null) shown.value = playing
@@ -406,6 +421,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                         PlayerRoute(
                             c, p, bars, sheetTab, { sheetTab = it }, onClose = { sheetTab = null; npOpen = false }, onSnack = { snack(it) }, onSnackUndo = snackUndo,
                             pull = lyricsPull, nav = MenuNav(openArtist, openAlbum, closePlayer = { sheetTab = null; npOpen = false }), onContext = openContext,
+                            backdrop = backdrop,
                         )
                     }
                 }
@@ -1039,6 +1055,8 @@ private fun PlayerRoute(
     onClose: () -> Unit, onSnack: (String) -> Unit, onSnackUndo: (String, SnackUndo?) -> Unit,
     /** The swipe up that raises the lyrics, the pages the title, the artist and the context line open, and what opens a context. */
     pull: SheetPull, nav: MenuNav, onContext: (QueueContext) -> Unit,
+    /** The cover's colours behind the player, read by the shell for the track that plays. */
+    backdrop: androidx.compose.runtime.State<androidx.compose.ui.graphics.Brush>,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1056,18 +1074,16 @@ private fun PlayerRoute(
                 ?: libs.asSequence().flatMap { it.items }.firstOrNull { it.activeRef() == (src to key) }?.state
         }
     }
-    // "Rengi kapaktan al": off, the player keeps the mock's own gradient instead of the cover's colours.
-    val coverColor = c.prefs.collectAsState().value.coverColor
-    val background = com.muratkirazkaya.meiro.ui.components.rememberCoverBrush(p.item.thumbnail.takeIf { it.isNotBlank() && coverColor })
     // M6h: the heart is the account's YouTube Music like of the track's video; signed out it stays empty and does nothing.
     val likes by c.ytmLikes.state.collectAsState()
     val ytmSession by c.ytmAccount.session.collectAsState()
     val videoId = p.item.refFor(com.muratkirazkaya.meiro.data.Source.YTM)
     LaunchedEffect(videoId, ytmSession) { c.ytmLikes.learn(videoId) }
-    val ui = NowPlayingMapping.player(p, linkOf(p.item.provider(), p.item.key), background, liked = videoId != null && likes[videoId] == com.muratkirazkaya.meiro.youtube.LikeStatus.Liked)
+    val ui = NowPlayingMapping.player(p, linkOf(p.item.provider(), p.item.key), null, liked = videoId != null && likes[videoId] == com.muratkirazkaya.meiro.youtube.LikeStatus.Liked)
     com.muratkirazkaya.meiro.ui.screens.NowPlayingScreen(
         ui, bars,
-        com.muratkirazkaya.meiro.ui.screens.NowPlayingActions(
+        backdrop = backdrop,
+        actions = com.muratkirazkaya.meiro.ui.screens.NowPlayingActions(
             onClose = onClose,
             onSeek = { PlaybackHost.seekTo(ctx, it) },
             onToggle = { PlaybackHost.togglePlay(ctx) },

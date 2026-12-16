@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,7 +52,11 @@ import com.muratkirazkaya.meiro.ui.components.MText
 import com.muratkirazkaya.meiro.ui.components.Provider
 import com.muratkirazkaya.meiro.ui.components.Spinner
 import com.muratkirazkaya.meiro.ui.components.blocksPlayerDrag
+import com.muratkirazkaya.meiro.ui.components.Haptics
+import com.muratkirazkaya.meiro.ui.components.PLAY_PRESS
+import com.muratkirazkaya.meiro.ui.components.skipSwipe
 import com.muratkirazkaya.meiro.ui.components.clickableNoIndication
+import com.muratkirazkaya.meiro.ui.components.pressClickable
 import com.muratkirazkaya.meiro.ui.components.coverBrush
 import com.muratkirazkaya.meiro.ui.icons.MeiroIcons
 import com.muratkirazkaya.meiro.ui.icons.MeiroLogos
@@ -132,11 +138,17 @@ private val RepeatOne: ImageVector by lazy {
  * The ⋮, the chip and the heart are drawn as the mock draws them and do nothing yet.
  */
 @Composable
-fun NowPlayingScreen(ui: NowPlayingUi, bars: SystemBars, actions: NowPlayingActions = NowPlayingActions()) {
+fun NowPlayingScreen(
+    ui: NowPlayingUi, bars: SystemBars, actions: NowPlayingActions = NowPlayingActions(),
+    /** The cover's colours, kept and faded between tracks by the shell (read while drawing); null: [NowPlayingUi.background] or the hue gradient. */
+    backdrop: State<Brush>? = null,
+) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     BoxWithConstraints(Modifier.fillMaxSize().clickableNoIndication {}) {
         // The mock's 326px cover is 48px narrower than the screen; on a phone shorter than the mock's 824 it gives way too.
         val art = minOf(326.dp, maxWidth - 48.dp, maxHeight - 502.dp).coerceAtLeast(120.dp)
-        Box(Modifier.fillMaxSize().background(ui.background ?: coverBrush(ui.cover.hue, 70)))
+        if (backdrop != null) Box(Modifier.fillMaxSize().drawBehind { drawRect(backdrop.value) })
+        else Box(Modifier.fillMaxSize().background(ui.background ?: coverBrush(ui.cover.hue, 70)))
         Box(
             Modifier.fillMaxSize().inv("np.shade").background(
                 Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.15f), 0.7f to Color.Black.copy(alpha = 0.55f), 1f to Color.Black.copy(alpha = 0.7f)),
@@ -158,7 +170,9 @@ fun NowPlayingScreen(ui: NowPlayingUi, bars: SystemBars, actions: NowPlayingActi
             val artShape = RoundedCornerShape(22.dp)
             Cover(
                 ui.cover, 22.dp, "np.art",
+                // A sideways swipe on the cover follows the finger and skips to the next or the previous track.
                 Modifier.align(Alignment.CenterHorizontally).size(art)
+                    .skipSwipe(true) { dir -> if (dir > 0) actions.onNext() else actions.onPrev() }
                     .shadow(24.dp, artShape, ambientColor = Color.Black.copy(alpha = 0.45f), spotColor = Color.Black.copy(alpha = 0.45f)),
             ) { if (ui.preparing) PrepVeil() }
             Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -168,7 +182,10 @@ fun NowPlayingScreen(ui: NowPlayingUi, bars: SystemBars, actions: NowPlayingActi
                     Spacer(Modifier.height(6.dp))
                     LinkChip(ui.link, actions.onLink)
                 }
-                IconButton("np.likeBtn", "np.like.icon", if (ui.liked) MeiroIcons.Heartf else MeiroIcons.Heart, White, actions.onLike)
+                IconButton(
+                    "np.likeBtn", "np.like.icon", if (ui.liked) MeiroIcons.Heartf else MeiroIcons.Heart, White,
+                    { haptic.performHapticFeedback(if (ui.liked) Haptics.Off else Haptics.On); actions.onLike() },
+                )
             }
             Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp), Arrangement.spacedBy(8.dp)) {
                 SourceButton("np.src.ytm", Provider.Ytm, "YouTube Music", ui.active == Provider.Ytm, ui.ytm) { actions.onSource(Provider.Ytm) }
@@ -182,8 +199,8 @@ fun NowPlayingScreen(ui: NowPlayingUi, bars: SystemBars, actions: NowPlayingActi
                 IconButton("np.shuffleBtn", "np.shuffle.icon", MeiroIcons.Shuffle, White, actions.onShuffle, modifier = Modifier.alpha(if (ui.shuffle) 1f else 0.6f))
                 IconButton("np.prevBtn", "np.prev.icon", MeiroIcons.Prev, White, actions.onPrev, iconSize = 30)
                 Box(
-                    Modifier.size(76.dp).inv("np.playBtn", bg = White, radiusDp = 26f).clip(RoundedCornerShape(26.dp)).background(White)
-                        .clickableNoIndication(actions.onToggle),
+                    Modifier.size(76.dp).inv("np.playBtn", bg = White, radiusDp = 26f)
+                        .pressClickable(scale = PLAY_PRESS, onClick = actions.onToggle).clip(RoundedCornerShape(26.dp)).background(White),
                     Alignment.Center,
                 ) {
                     // While the audio is found the button still works; a ring turns around its glyph.
@@ -262,6 +279,7 @@ private fun SourceButton(key: String, p: Provider, name: String, on: Boolean, av
  */
 @Composable
 private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var widthPx by remember { mutableStateOf(1f) }
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     // After a drag or a tap the knob stays at the target until the player reports a position near it (or [SeekHold.MAX_MS]
@@ -287,7 +305,7 @@ private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) 
                 val left = pad.toPx()
                 fun frac(x: Float) = ((x - left) / widthPx).coerceIn(0f, 1f)
                 detectHorizontalDragGestures(
-                    onDragStart = { dragFraction = frac(it.x) },
+                    onDragStart = { dragFraction = frac(it.x); haptic.performHapticFeedback(Haptics.Grab) },
                     onDragEnd = { dragFraction?.let { f -> if (durationMs > 0) seek((f * durationMs).toLong()) }; dragFraction = null },
                     onDragCancel = { dragFraction = null },
                 ) { change, _ -> dragFraction = frac(change.position.x) }

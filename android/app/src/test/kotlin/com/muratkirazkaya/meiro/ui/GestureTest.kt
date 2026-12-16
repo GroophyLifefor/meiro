@@ -115,9 +115,10 @@ class GestureTest {
     @Test fun sheetClosesPast35PercentOrOnAFlickDown() {
         assertTrue(sheetCloses(36f, 100f, 0f, flick))
         assertFalse(sheetCloses(34f, 100f, 0f, flick))
-        assertFalse(sheetCloses(34f, 100f, 799f, flick))
-        assertTrue(sheetCloses(10f, 100f, 801f, flick))
+        assertFalse(sheetCloses(34f, 100f, 349f, flick)) // under the flick speed the distance decides
+        assertTrue(sheetCloses(10f, 100f, 351f, flick)) // a flick down closes whatever the distance
         assertFalse(sheetCloses(30f, 100f, -2000f, flick)) // flicked back up: stays
+        assertFalse("a flick back up wins over a distance past 35%", sheetCloses(60f, 100f, -351f, flick))
     }
 
     @Test fun nestedScrollRule() {
@@ -152,17 +153,19 @@ class GestureTest {
     @Test fun rowSwipeRules() {
         assertTrue(rowSwipeCommits(-149f, 370f, 0f, flick))
         assertFalse(rowSwipeCommits(-147f, 370f, 0f, flick))
-        assertTrue(rowSwipeCommits(-40f, 370f, -900f, flick))
+        assertTrue(rowSwipeCommits(-40f, 370f, -351f, flick))
+        assertFalse(rowSwipeCommits(-40f, 370f, -349f, flick))
         assertFalse(rowSwipeCommits(0f, 370f, -900f, flick))
         assertFalse(rowSwipeCommits(-40f, 370f, 900f, flick))
+        assertFalse("a flick back to the right wins over a pull past 40%", rowSwipeCommits(-200f, 370f, 400f, flick))
     }
 
     // ---- driven with touch input ----
 
-    /** A slow, even move (16 ms a step): far below any flick. */
+    /** A slow, even move (48 ms a step, a little over a second): far below the 350 dp/s flick. */
     private fun TouchInjectionScope.slow(from: Offset, by: Offset, steps: Int = 24) {
         down(from)
-        repeat(steps) { moveBy(Offset(by.x / steps, by.y / steps)) }
+        repeat(steps) { moveBy(Offset(by.x / steps, by.y / steps), delayMillis = 48) }
         up()
     }
 
@@ -329,7 +332,8 @@ class GestureTest {
                 }
             }
         }
-        rule.onNodeWithTag("qbox", useUnmergedTree = true).performTouchInput { slow(Offset(300f, centerY), Offset(-250f, 0f)) }
+        // Quicker than the long press timeout (a row held for 400 ms opens its menu).
+        rule.onNodeWithTag("qbox", useUnmergedTree = true).performTouchInput { down(Offset(300f, centerY)); repeat(24) { moveBy(Offset(-250f / 24f, 0f), delayMillis = 12) }; up() }
         rule.waitForIdle()
         assertEquals(emptyList<String>(), row)
     }
@@ -337,8 +341,8 @@ class GestureTest {
     // ---- the full player and the mini player (D17) ----
 
     @Test fun playerNumbersAreTheSheetsAndTheMocksHandlesThem() {
-        assertTrue(playerCloses(36f, 100f, 0f, flick)); assertFalse(playerCloses(34f, 100f, 799f, flick)); assertTrue(playerCloses(10f, 100f, 801f, flick))
-        assertTrue(playerOpens(36f, 100f, 0f, flick)); assertFalse(playerOpens(34f, 100f, -799f, flick)); assertTrue(playerOpens(10f, 100f, -801f, flick))
+        assertTrue(playerCloses(36f, 100f, 0f, flick)); assertFalse(playerCloses(34f, 100f, 349f, flick)); assertTrue(playerCloses(10f, 100f, 351f, flick))
+        assertTrue(playerOpens(36f, 100f, 0f, flick)); assertFalse(playerOpens(34f, 100f, -349f, flick)); assertTrue(playerOpens(10f, 100f, -351f, flick))
         assertFalse("a flick down is not an opening", playerOpens(10f, 100f, 900f, flick))
         // 0 open, 1 closed: pulled down from open, raised from closed, never outside.
         assertEquals(0.25f, playerClosedShare(false, 25f, 100f), 1e-6f)
@@ -347,7 +351,7 @@ class GestureTest {
         assertEquals(1f, playerClosedShare(true, 30f, 100f), 0f)
         val js = File(Dirs.mock, "index.html").readText()
         assertTrue(js.contains("g.kind = 'np'") && js.contains("g.kind = 'mini'"))
-        assertTrue("the mock closes and opens with the sheet's 35% and the flick", js.contains("g.off > GEST.SHEET * g.h || v.y > GEST.FLICK") && js.contains("-g.off > GEST.SHEET * g.h || v.y < -GEST.FLICK"))
+        assertTrue("the mock closes and opens with the sheet's 35% and the flick", js.contains("gGo(g.off, g.h, GEST.SHEET, v.y)") && js.contains("gGo(-g.off, g.h, GEST.SHEET, -v.y)"))
         assertTrue("not from the seek bar, not with a sheet open", js.contains("!open && st.npOpen && \$('np').contains(t) && !t.closest('.seek')"))
     }
 

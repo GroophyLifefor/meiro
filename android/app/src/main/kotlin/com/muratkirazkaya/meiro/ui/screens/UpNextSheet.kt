@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import com.muratkirazkaya.meiro.ui.components.Haptics
 import com.muratkirazkaya.meiro.ui.components.LocalSheetProgress
 import com.muratkirazkaya.meiro.ui.components.sheetScrim
 import com.muratkirazkaya.meiro.ui.components.sheetSlide
@@ -140,6 +141,9 @@ private fun QueueList(ui: UpNextUi, playing: Boolean, actions: UpNextActions, st
     // The row a drag holds (its place in the queue) and how far it has been dragged.
     var dragging by remember { mutableStateOf<Int?>(null) }
     var dragY by remember { mutableStateOf(0f) }
+    // The slot the held row is over: a tick of haptic feedback for the pick-up and for each slot it passes.
+    var slot by remember { mutableStateOf<Int?>(null) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     // List keys, and the inventory keys of the rows (the n-th track row is `q.song<n>`, the n-th heading `q.label<n>`).
     var labels = 0
     var songs = 0
@@ -176,15 +180,19 @@ private fun QueueList(ui: UpNextUi, playing: Boolean, actions: UpNextActions, st
                             .then(if (held) Modifier.background(c.surfaceContainerHigh) else Modifier),
                         dragHandle = Modifier.pointerInput(r.index) {
                             detectDragGestures(
-                                onDragStart = { dragging = r.index; dragY = 0f },
+                                onDragStart = { dragging = r.index; dragY = 0f; slot = r.index; haptic.performHapticFeedback(Haptics.PickUp) },
                                 onDragEnd = {
                                     val from = r.index
                                     val to = dropTarget(state, keys, ui.rows, from, dragY)
-                                    dragging = null; dragY = 0f
+                                    dragging = null; dragY = 0f; slot = null
                                     if (to != null && to != from) actions.onMove(from, to)
                                 },
-                                onDragCancel = { dragging = null; dragY = 0f },
-                            ) { change, amount -> change.consume(); dragY += amount.y }
+                                onDragCancel = { dragging = null; dragY = 0f; slot = null },
+                            ) { change, amount ->
+                                change.consume(); dragY += amount.y
+                                val now = dropTarget(state, keys, ui.rows, r.index, dragY)
+                                if (now != null && now != slot) { slot = now; haptic.performHapticFeedback(Haptics.Slot) }
+                            }
                         },
                     )
                 }

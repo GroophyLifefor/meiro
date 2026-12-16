@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 
 /**
@@ -32,7 +33,14 @@ class PlayerSlide(initialClosed: Float = 1f) {
     var closed by mutableFloatStateOf(initialClosed)
     var height by mutableFloatStateOf(0f)
     var dragging by mutableStateOf(false)
+    /** How many touches that held the player have ended; each one starts a settle. */
+    var releases by androidx.compose.runtime.mutableIntStateOf(0)
+    /** How fast the finger was moving the player when it let go (a share of [height] per second, down positive); [PlayerPresence] takes it. */
+    var releaseVelocity: Float? = null
 }
+
+/** The settle of the player is done when its closed share is this near its target (a share of the height, about half a pixel). */
+const val PLAYER_SETTLE_THRESHOLD = 0.0004f
 
 /**
  * The full player over the shell: drawn while it is open, sliding, or held by a finger; it slides with the mock's `.np`
@@ -40,12 +48,20 @@ class PlayerSlide(initialClosed: Float = 1f) {
  */
 @Composable
 fun PlayerPresence(slide: PlayerSlide, open: Boolean, content: @Composable () -> Unit) {
-    LaunchedEffect(open, slide.dragging) {
-        if (!slide.dragging) animate(slide.closed, if (open) 0f else 1f, animationSpec = Motion.playerSpec()) { v, _ -> slide.closed = v }
+    // `releases` counts the let goes: a touch that ends before the next frame still starts its settle.
+    LaunchedEffect(open, slide.dragging, slide.releases) {
+        if (slide.dragging) return@LaunchedEffect
+        val target = if (open) 0f else 1f
+        // A let go settles from the finger's speed with the shared spring; a button's open or close keeps the mock's .32s curve.
+        val v = slide.releaseVelocity
+        slide.releaseVelocity = null
+        if (v != null) animate(slide.closed, target, v, Motion.settleSpec(PLAYER_SETTLE_THRESHOLD)) { x, _ -> slide.closed = x }
+        else animate(slide.closed, target, animationSpec = Motion.playerSpec()) { x, _ -> slide.closed = x }
     }
     Box(Modifier.fillMaxSize().onSizeChanged { slide.height = it.height.toFloat() }) {
         if (open || slide.closed < 1f || slide.dragging) {
-            Box(Modifier.fillMaxSize().graphicsLayer { translationY = slide.closed * size.height }) { content() }
+            // The spring may run a hair past open: never lift the player above the top edge.
+            Box(Modifier.fillMaxSize().graphicsLayer { translationY = slide.closed.coerceAtLeast(0f) * size.height }) { content() }
         }
     }
 }
@@ -58,6 +74,7 @@ fun PlayerPresence(slide: PlayerSlide, open: Boolean, content: @Composable () ->
 @Composable
 fun Modifier.lyricsPull(pull: SheetPull, enabled: Boolean, guard: TabSwipeGuard?, onCommit: () -> Unit): Modifier {
     val commit by rememberUpdatedState(onCommit)
+    val haptic = LocalHapticFeedback.current
     if (!enabled) return this
     return pointerInput(pull, guard) {
         val flick = Gestures.FLICK_DP_S.dp.toPx()
@@ -66,6 +83,7 @@ fun Modifier.lyricsPull(pull: SheetPull, enabled: Boolean, guard: TabSwipeGuard?
             guard?.blocked = false
             val tracker = VelocityTracker()
             tracker.addPointerInputChange(down)
+            val crossing = Crossing()
             var dx = 0f
             var dy = 0f
             var mine = false
@@ -94,6 +112,7 @@ fun Modifier.lyricsPull(pull: SheetPull, enabled: Boolean, guard: TabSwipeGuard?
                     }
                     ch.consume()
                     pull.share = lyricsPullShare(-dy, size.height.toFloat())
+                    crossing.update(-dy > Gestures.SHEET_CLOSE * SHEET_TALL_SHARE * size.height)?.let { haptic.performHapticFeedback(it) }
                 }
             } finally {
                 pull.active = false
@@ -122,6 +141,7 @@ fun Modifier.blocksPlayerDrag(): Modifier {
 @Composable
 fun Modifier.playerDrag(slide: PlayerSlide, opening: Boolean, enabled: Boolean, guard: TabSwipeGuard?, onCommit: () -> Unit): Modifier {
     val commit by rememberUpdatedState(onCommit)
+    val haptic = LocalHapticFeedback.current
     if (!enabled) return this
     return pointerInput(slide, opening, guard) {
         val flick = Gestures.FLICK_DP_S.dp.toPx()
@@ -130,6 +150,7 @@ fun Modifier.playerDrag(slide: PlayerSlide, opening: Boolean, enabled: Boolean, 
             guard?.blocked = false
             val tracker = VelocityTracker()
             tracker.addPointerInputChange(down)
+            val crossing = Crossing()
             var dx = 0f
             var dy = 0f
             var mine = false
@@ -143,6 +164,8 @@ fun Modifier.playerDrag(slide: PlayerSlide, opening: Boolean, enabled: Boolean, 
                             tracker.addPointerInputChange(ch) // a finger that rested before it lifted has no speed
                             val v = tracker.calculateVelocity().y
                             val h = slide.height
+                            // The settle starts from the finger's speed (a share of the height per second).
+                            if (h > 0f) slide.releaseVelocity = v / h
                             if (if (opening) playerOpens(-dy, h, v, flick) else playerCloses(dy, h, v, flick)) commit()
                         }
                         return@awaitEachGesture
@@ -159,9 +182,12 @@ fun Modifier.playerDrag(slide: PlayerSlide, opening: Boolean, enabled: Boolean, 
                     }
                     ch.consume()
                     slide.closed = playerClosedShare(opening, dy, slide.height)
+                    // One tick as the pull passes 35% of the height, another as it comes back.
+                    crossing.update((if (opening) -dy else dy) > Gestures.SHEET_CLOSE * slide.height)?.let { haptic.performHapticFeedback(it) }
                 }
             } finally {
                 slide.dragging = false
+                if (mine) slide.releases++
             }
         }
     }

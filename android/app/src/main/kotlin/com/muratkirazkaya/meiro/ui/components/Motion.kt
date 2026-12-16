@@ -5,6 +5,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -53,6 +55,13 @@ object Motion {
     /** A closed sheet sits at translateY(105%). */
     const val SHEET_CLOSED = 1.05f
 
+    /** What a let go settles with: critically damped, stiffness 500, started with the speed the finger had (no overshoot from rest). */
+    const val SETTLE_DAMPING = 1f
+    const val SETTLE_STIFFNESS = 500f
+
+    /** The settle spring; [threshold] is how close to its target (in the animated value's own unit) it counts as there. */
+    fun settleSpec(threshold: Float = 0.5f): SpringSpec<Float> = spring(SETTLE_DAMPING, SETTLE_STIFFNESS, threshold)
+
     fun <T> sheetSpec(): FiniteAnimationSpec<T> = tween(SHEET_MS, easing = Standard)
     fun <T> scrimSpec(): FiniteAnimationSpec<T> = tween(SCRIM_MS, easing = CssEase)
     fun <T> playerSpec(): FiniteAnimationSpec<T> = tween(PLAYER_MS, easing = Standard)
@@ -70,8 +79,10 @@ object Motion {
 
     // The tab swipe (the mock's tabSlide): [dir] 1 is the next tab, which comes in from the right while the old one goes
     // out to the left; -1 the other way. 200 ms, the standard curve.
-    fun tabSwipeEnter(dir: Int): EnterTransition = slideInHorizontally(tween(TAB_SWIPE_MS, easing = Standard)) { dir * it }
-    fun tabSwipeExit(dir: Int): ExitTransition = slideOutHorizontally(tween(TAB_SWIPE_MS, easing = Standard)) { -dir * it }
+    // Settled with the same spring as every let go (the tab starts off screen, so there is no speed to carry in).
+    private val tabSwipeSpec = spring(SETTLE_DAMPING, SETTLE_STIFFNESS, androidx.compose.ui.unit.IntOffset(1, 1))
+    fun tabSwipeEnter(dir: Int): EnterTransition = slideInHorizontally(tabSwipeSpec) { dir * it }
+    fun tabSwipeExit(dir: Int): ExitTransition = slideOutHorizontally(tabSwipeSpec) { -dir * it }
 }
 
 /**

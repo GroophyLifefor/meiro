@@ -1,6 +1,16 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import com.muratkirazkaya.meiro.ui.components.Motion
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +43,8 @@ fun MeiroShell(
     mini: MiniState?,
     onPlayPause: () -> Unit = {},
     onNext: () -> Unit = {},
+    /** A swipe to the right on the mini player: the track before. */
+    onPrev: () -> Unit = {},
     /** A tap on the mini player: the full player opens. */
     onOpenPlayer: () -> Unit = {},
     /** The mini player's bar, read here so that only the mini player redraws as it moves (null: [MiniState.progress]). */
@@ -45,7 +57,19 @@ fun MeiroShell(
         Spacer(Modifier.height(bars.top))
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         // The mock draws the mini player over a song that plays; with nothing queued there is no mock for it, so it is hidden.
-        if (mini != null) MiniPlayer(mini, Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp).then(miniModifier), onPlayPause, onNext, onOpenPlayer, miniProgress)
+        // It slides up and fades in when something starts playing, and goes the other way when playback stops; the last
+        // state stays drawn while it leaves.
+        val lastMini = remember { mutableStateOf<MiniState?>(null) }
+        if (mini != null) lastMini.value = mini
+        AnimatedVisibility(
+            visible = mini != null,
+            enter = fadeIn(Motion.sheetSpec()) + slideInVertically(Motion.sheetSpec()) { it / 2 } + expandVertically(Motion.sheetSpec()),
+            exit = fadeOut(Motion.scrimSpec()) + slideOutVertically(Motion.sheetSpec()) { it / 2 } + shrinkVertically(Motion.sheetSpec()),
+        ) {
+            lastMini.value?.let { m ->
+                MiniPlayer(m, Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp).then(miniModifier), onPlayPause, onNext, onOpenPlayer, miniProgress, onPrev)
+            }
+        }
         NavBar(selected, onSelect, bars.bottom)
     }
 }

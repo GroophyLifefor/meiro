@@ -78,8 +78,9 @@ fun DetailHero(
 fun HeroPlayButton(onPlay: () -> Unit, margin: Dp = 8.dp, playing: Boolean = false) {
     val c = Meiro.colors
     Box(
+        // The press shrinks the whole button, so the pressed state sits outside the clip and the background.
         Modifier.padding(horizontal = margin).size(56.dp).inv("hero.playBtn", bg = c.primary, radiusDp = 18f)
-            .clip(RoundedCornerShape(18.dp)).background(c.primary).clickableNoIndication(onPlay),
+            .pressClickable(scale = PLAY_PRESS, onClick = onPlay).clip(RoundedCornerShape(18.dp)).background(c.primary),
         Alignment.Center,
     ) { MIcon(if (playing) MeiroIcons.Pause else MeiroIcons.Play, c.onPrimary, "hero.play.icon", size = 28) }
 }

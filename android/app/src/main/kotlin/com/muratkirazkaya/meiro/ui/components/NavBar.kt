@@ -1,11 +1,16 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,6 +27,9 @@ import com.muratkirazkaya.meiro.ui.icons.MeiroIcons
 import com.muratkirazkaya.meiro.ui.inv.inv
 import com.muratkirazkaya.meiro.ui.theme.Meiro
 import com.muratkirazkaya.meiro.ui.theme.MeiroType
+
+/** How long the bottom bar's indicator takes to move to the picked tab. */
+private const val PILL_MS = 200
 
 enum class Tab(val route: String, val label: String, val icon: () -> ImageVector) {
     Home("home", "Ana sayfa", { MeiroIcons.Home }),
@@ -59,11 +67,16 @@ private fun NavItem(tab: Tab, on: Boolean, onClick: () -> Unit, modifier: Modifi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        val pill = Modifier.size(width = 64.dp, height = 26.dp).let {
-            if (on) it.inv("nav.${tab.route}.pill", bg = c.secondaryContainer, radiusDp = 16f)
-                .clip(RoundedCornerShape(16.dp)).background(c.secondaryContainer) else it
+        // The indicator grows and fades in under the tab that was picked and fades out under the one left (at rest it is
+        // the mock's pill, only under the selected tab).
+        val shade by animateFloatAsState(if (on) 1f else 0f, tween(PILL_MS, easing = Motion.Standard), label = "pill")
+        val pill = Modifier.fillMaxSize().let { if (on) it.inv("nav.${tab.route}.pill", bg = c.secondaryContainer, radiusDp = 16f) else it }
+            .graphicsLayer { alpha = shade; scaleX = 0.5f + 0.5f * shade }
+            .clip(RoundedCornerShape(16.dp)).background(c.secondaryContainer)
+        Box(Modifier.size(width = 64.dp, height = 26.dp), Alignment.Center) {
+            Box(pill)
+            MIcon(tab.icon(), iconColor, "nav.${tab.route}.icon")
         }
-        Box(pill, Alignment.Center) { MIcon(tab.icon(), iconColor, "nav.${tab.route}.icon") }
         MText(tab.label, MeiroType.NavLabel, labelColor, "nav.${tab.route}.label", maxLines = 1)
     }
 }

@@ -37,7 +37,10 @@ object NowPlayingMapping {
             artist = p.error?.takeIf { !p.loading } ?: item.artist,
             context = p.queue.context.name,
             contextOpens = p.queue.context.opensPage,
-            cover = CoverSpec(item.thumbnail.takeIf { it.isNotBlank() }?.let { com.muratkirazkaya.meiro.playback.CoverUrl.hiRes(it) }, hue(item.key)),
+            cover = CoverSpec(
+                item.thumbnail.takeIf { it.isNotBlank() }?.let { com.muratkirazkaya.meiro.playback.CoverUrl.hiRes(it) }, hue(item.key),
+                placeholderKey = item.thumbnail.takeIf { it.isNotBlank() }?.let { com.muratkirazkaya.meiro.ui.components.miniCoverKey(it) },
+            ),
             link = when (linkState) { LinkState.MATCHED -> NpLink.Matched; LinkState.OTHER -> NpLink.Other; else -> NpLink.Unknown },
             // M6h: likes are YouTube Music's own (the desktop's heart): what the signed-in account said, else empty.
             liked = liked,

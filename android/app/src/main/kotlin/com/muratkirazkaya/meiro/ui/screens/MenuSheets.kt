@@ -36,6 +36,7 @@ import com.muratkirazkaya.meiro.ui.components.MText
 import com.muratkirazkaya.meiro.ui.components.Provider
 import com.muratkirazkaya.meiro.ui.components.SourceLogo
 import com.muratkirazkaya.meiro.ui.components.clickableNoIndication
+import com.muratkirazkaya.meiro.ui.components.pressClickable
 import com.muratkirazkaya.meiro.ui.icons.MeiroIcons
 import com.muratkirazkaya.meiro.ui.icons.MeiroLogos
 import com.muratkirazkaya.meiro.ui.inv.inv
@@ -139,7 +140,7 @@ fun MenuItem(
     val c = Meiro.colors
     val fg = if (warn) c.error else c.onSurface
     Row(
-        Modifier.fillMaxWidth().height(52.dp).inv(key).clickableNoIndication(onClick).padding(horizontal = 20.dp),
+        Modifier.fillMaxWidth().height(52.dp).inv(key).pressClickable(Meiro.colors.surfaceContainerHigh, onClick = onClick).padding(horizontal = 20.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         MIcon(icon, if (warn) c.error else c.onSurfaceVariant, "$key.icon")

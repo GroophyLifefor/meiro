@@ -2,7 +2,12 @@ package com.muratkirazkaya.meiro.ui.components
 
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Brush
@@ -15,23 +20,37 @@ import coil.request.SuccessResult
 /**
  * The full player's background from the cover's colours (the mock's `cov(h, 70)`: a 135° gradient from a lighter to a
  * darker colour). The picture is read small; the mean colour of its top-left and of its bottom-right quarter give the two
- * hues, set to the mock's lightness (52% and 26%) so the white text keeps its contrast. Null while it loads or without a
- * picture (the caller then draws the hue gradient).
+ * hues, set to the mock's lightness (52% and 26%) so the white text keeps its contrast.
+ *
+ * Meant to be called by the shell, for the track that plays, so the colours are ready before the player opens (it does
+ * not flash the hue gradient) and are read once per track. A new track keeps the old colours until its own are read and
+ * then fades to them over [BACKDROP_MS]; a track without a picture (or with the colour setting off, [url] null) fades to
+ * the hue gradient of [hue]. The gradient is a state read in the draw phase, so the fade does not recompose the caller.
  */
 @Composable
-fun rememberCoverBrush(url: String?): Brush? {
+fun rememberCoverBackdrop(url: String?, hue: Int): State<Brush> {
     val ctx = LocalContext.current
     val loader = LocalCoverImageLoader.current ?: ctx.imageLoader
-    val brush by produceState<Brush?>(null, url) {
-        value = null
-        if (url.isNullOrBlank()) return@produceState
+    // produceState keeps its value when the key changes: the old track's colours stay until the new ones arrive.
+    val read by produceState<Pair<Color, Color>?>(null, url) {
+        if (url.isNullOrBlank()) { value = null; return@produceState }
         val req = ImageRequest.Builder(ctx).data(url).size(24, 24).allowHardware(false)
             .apply { if (isVideoThumbnail(url)) transformations(LetterboxTrim()) }.build()
-        val bmp = ((loader.execute(req) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return@produceState
-        value = coverColours(bmp)?.let { (a, b) -> Brush.linearGradient(listOf(a, b)) }
+        val bmp = ((loader.execute(req) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
+        value = bmp?.let { coverColours(it) }
     }
-    return brush
+    val target = read ?: hueColours(hue)
+    val a = animateColorAsState(target.first, tween(BACKDROP_MS), label = "backdrop.a")
+    val b = animateColorAsState(target.second, tween(BACKDROP_MS), label = "backdrop.b")
+    return remember { derivedStateOf { Brush.linearGradient(listOf(a.value, b.value)) } }
 }
+
+/** How long the player's background takes to change from one track's colours to the next. */
+const val BACKDROP_MS = 400
+
+/** The two colours of the mock's hue gradient for [hue] (the player's `cov(h, 70)`): what [coverBrush] draws. */
+fun hueColours(hue: Int, spread: Int = 70): Pair<Color, Color> =
+    Color.hsl(hue.toFloat(), 0.55f, 0.52f) to Color.hsl(((hue + spread) % 360).toFloat(), 0.60f, 0.26f)
 
 /** The two colours of [coverColours]: the top-left quarter at 52% lightness, the bottom-right one at 26%. */
 fun coverColours(b: Bitmap): Pair<Color, Color>? {

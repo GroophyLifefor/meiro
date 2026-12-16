@@ -107,6 +107,9 @@
   /* ring around a working button while the audio is found: the button still toggles the play intent */
   .ring{position:absolute; left:50%; top:50%; box-sizing:border-box; pointer-events:none}
   .ibtn,.ctrls .pp{position:relative}
+  /* pressed: the play buttons (full player, list hero, mini player) shrink to 96% for as long as the finger is down */
+  .ctrls .pp,.hero .actions .play,.mini .ibtn[data-act="toggle"]{transition:transform .1s}
+  .ctrls .pp:active,.hero .actions .play:active,.mini .ibtn[data-act="toggle"]:active{transform:scale(.96)}
 
   /* ---------- ortak parcalar ---------- */
   .pad{padding:0 16px}
@@ -331,7 +334,9 @@
   .sheet .sbody{overflow-y:auto; flex:1; min-height:0}
   .sheet .div{height:1px; background:var(--outline-variant); margin:4px 0}
   /* a song row swiped left: "Sıradaki" in the room it leaves on the right (drawn only while the row is dragged) */
-  .swipeact{position:absolute; top:0; bottom:0; left:100%; width:0; display:flex; align-items:center; justify-content:flex-end; overflow:hidden; white-space:nowrap; background:var(--primary-container); color:var(--on-primary-container); font-size:14px; font-weight:500}
+  .swipeact{position:absolute; top:0; bottom:0; left:100%; width:0; display:flex; align-items:center; justify-content:flex-end; overflow:hidden; white-space:nowrap; background:var(--surface-container-high); color:var(--on-surface-variant); font-size:14px; font-weight:500}
+  /* past 40% of the row (the commit point) the room flips to the primary colours */
+  .swipeact.go{background:var(--primary-container); color:var(--on-primary-container)}
   .swipeact span{display:flex; align-items:center; gap:8px; padding-right:20px; flex:none}
   .swipeact svg{width:24px; height:24px; fill:currentColor; flex:none}
   .mi{display:flex; align-items:center; gap:16px; width:100%; height:52px; padding:0 20px; border:0; background:transparent; text-align:left; font-size:15px}
@@ -459,11 +464,13 @@
     <div id="jumps"></div>
     <h2>Dokunma hareketleri</h2>
     <p class="lead">Fareyle ya da parmakla, telefonun içinde. Durağan ekranda hiçbiri görünmez.<br>
-      <b>Alt sayfayı aşağı çek:</b> tutamaktan ve başlıktan, ya da listesi en üstteyken listeden. Boyunun %35'inden fazla çekilip ya da hızla (800 dp/sn) aşağı atılıp bırakılınca kapanır, yoksa geri yerine kayar; karartma çekişle açılır.<br>
-      <b>Sekmeler arasında kaydır:</b> sekmenin kendi sayfasında sola kaydırınca sonraki sekme, sağa kaydırınca önceki (Ana sayfa, Ara, Kütüphane, İndirilenler; uçlarda bir şey olmaz). Genişliğin %25'i ya da hızlı bir atış yeter; yeni sekme o yandan 200 ms'de gelir. Raflarda, çiplerde, yazı alanında, açık alt sayfa ya da çalar varken ve açılmış sayfalarda çalışmaz.<br>
-      <b>Şarkıyı sola kaydır:</b> ⋮ menüsü olan şarkı satırında "Sıradaki" görünür. Satırın %40'ından fazla ya da hızla kaydırılıp bırakılınca "Sıradaki olarak çal" ne yapıyorsa o olur; satır her durumda geri kayar. Sıradakiler listesindeki tutamaklı satırlarda ve inen indirmelerde yoktur.<br>
+      <b>Alt sayfayı aşağı çek:</b> tutamaktan ve başlıktan, ya da listesi en üstteyken listeden. Boyunun %35'inden fazla çekilip ya da hızla (350 dp/sn) aşağı atılıp bırakılınca kapanır (hızlı bir atış mesafeye değil yönüne bakılır), yoksa geri yerine kayar; karartma çekişle açılır.<br>
+      <b>Sekmeler arasında kaydır:</b> sekmenin kendi sayfasında sola kaydırınca sonraki sekme, sağa kaydırınca önceki (Ana sayfa, Ara, Kütüphane, İndirilenler; uçlarda bir şey olmaz). Genişliğin %25'i ya da hızlı bir atış yeter (parmak dikeyin iki katından fazla yana gitmeli); yeni sekme o yandan 200 ms'de gelir. Raflarda, çiplerde, yazı alanında, açık alt sayfa ya da çalar varken ve açılmış sayfalarda çalışmaz.<br>
+      <b>Şarkıyı sola kaydır:</b> ⋮ menüsü olan şarkı satırında "Sıradaki" görünür. Satırın %40'ından fazla ya da hızla kaydırılıp bırakılınca "Sıradaki olarak çal" ne yapıyorsa o olur; satır her durumda geri kayar. Yazı ve simge parmakla büyüyüp belirir, %40'ta zemin birincil renge döner, %60'tan sonra satır zor ilerler. Satırı basılı tutmak ⋮ menüsünü açar. Sıradakiler listesindeki tutamaklı satırlarda ve inen indirmelerde yoktur.<br>
       <b>Tam oynatıcıyı aşağı çek:</b> parmağı izler; boyunun %35'inden fazla çekilip ya da hızla aşağı atılıp bırakılınca kapanır, yoksa geri yerine kayar. Arama çubuğundan ve açık alt sayfadan başlayan dokunuşlar oynatıcının değildir.<br>
       <b>Mini oynatıcıyı yukarı çek:</b> tam oynatıcı parmakla birlikte yükselir; aynı eşiklerle açılır, yoksa iner.<br>
+      <b>Mini oynatıcıyı ya da tam oynatıcının kapağını yana kaydır:</b> parmağı izler; genişliğin %30'undan fazla ya da hızla bırakılınca sola sonraki, sağa önceki şarkıya geçer, yoksa geri yerine kayar.<br>
+      <b>Basılı tutma:</b> çal düğmeleri (tam oynatıcı, liste kahramanı, mini oynatıcı) parmak üstündeyken %96'ya küçülür; simge düğmeleri, satırlar ve menü satırları basılınca kendi rengine boyanır.<br>
       <b>Geri al:</b> kuyruğa ekleme, sıradaki olarak çalma, kuyruğu temizleme ve indirilenlerden kaldırma bildiriminde "Tamam" yerine "Geri al" olur ve 4 sn kalır (düz bildirim 2,6 sn); aynı bildirim yeniden gösterilince süre ve belirme baştan başlar.</p>
   </aside>
 </div>
@@ -1077,7 +1084,7 @@ function openTab(t){ st.tab = t; st.stack = []; st.searchDone = false; current =
    Three drags, by finger or mouse (pointer events), with the app's numbers (ui/components/Gestures.kt). Which one a
    touch is decided once it has moved 8 px, by the axis it moved most along. At rest none of them draws anything.
    - Sheet: follows a drag down from its handle and head, or from its list while that list is at its top (a list scrolled
-     down scrolls). Let go past 35% of its height or flicked down faster than 800 dp/s it closes the way the scrim does
+     down scrolls). Let go past 35% of its height or flicked down faster than 350 dp/s it closes the way the scrim does
      (closeSheet), else it slides back up with the sheet's own .28s curve. The scrim fades with the drag.
    - Tab: on a tab's own page (nothing pushed, no sheet, no player) a swipe to the left opens the next tab, to the right
      the one before (Ana sayfa, Ara, Kütüphane, İndirilenler; nothing past the ends), past 25% of the width or with a
@@ -1087,12 +1094,33 @@ function openTab(t){ st.tab = t; st.stack = []; st.searchDone = false; current =
      "Sıradaki" in the room it leaves. Let go past 40% of its width or flicked left, it does what "Sıradaki olarak çal"
      does; then (or under that) it slides back with the sheet's curve.
    - Full player: follows a drag down (not from the seek bar, not with a sheet open); let go past 35% of its height or
-     flicked down faster than 800 dp/s it closes, else it slides back with its own .32s curve.
+     flicked down faster than 350 dp/s it closes (a flick decides by its direction, whatever the distance), else it slides back with its own .32s curve.
    - Lyrics: a drag up on the open full player (not from the seek bar, nothing open over it) raises the lyrics sheet under the
-     finger; let go past 35% of its height or flicked up faster than 800 dp/s it stays open, else it goes back down.
+     finger; let go past 35% of its height or flicked up faster than 350 dp/s it stays open, else it goes back down.
+   - Let go, every drag decides the same way (gGo): a move faster than GEST.FLICK goes by its direction alone, a slower
+     one by how far it went. Row: past 60% of its width it gives way slowly, the glyph grows with the pull and the room
+     flips to the primary colours at 40%. Held still for GEST.LONG ms a row opens its menu. A tab swipe needs the finger
+     to go more than twice as far across as down.
+   - Mini player and the full player's cover: a sideways drag follows the finger; past GEST.SKIP of the width or flicked,
+     the next (left) or the previous (right) track plays and comes in from that side, else it slides back.
    - Mini player: a drag up raises the full player under the finger; the same two thresholds open it, else it goes back down. */
-const GEST = {SLOP: 8, FLICK: 0.8 /* px per ms: 800 dp/s */, SHEET: .35, TAB: .25, ROW: .4, TAB_MS: 200, BACK: 'transform .28s cubic-bezier(.2,0,0,1)'};
+const GEST = {SLOP: 8, FLICK: 0.35 /* px per ms: 350 dp/s */, SHEET: .35, TAB: .25, ROW: .4, ROW_STOP: .6, SKIP: .3, LONG: 400, TAB_MS: 200, BACK: 'transform .28s cubic-bezier(.2,0,0,1)'};
 let gst = null, gSwallow = false;
+// Let go: a flick faster than FLICK decides by its direction alone (toward the commit is positive), a slower move by how far it went.
+function gGo(dist, size, share, toward){ return Math.abs(toward) > GEST.FLICK ? toward > 0 : dist > share * size; }
+// A row pulled past ROW_STOP of its width gives way slowly (a third of the finger's move).
+function gRow(raw, w){ const stop = GEST.ROW_STOP * w; return raw <= stop ? raw : stop + (raw - stop) / 3; }
+function gLong(){
+  const g = gst; if (!g || g.kind || !g.longRow) return;
+  const m = g.longRow.querySelector('[data-act="menu"]'); if (!m) return;
+  gst = null;
+  m.click();
+  // The finger is still down: the click its lift would make is swallowed.
+  gSwallow = true;
+  document.addEventListener('pointerup', () => setTimeout(() => { gSwallow = false; }, 0), {once: true});
+}
+// The previous (-1) or the next (1) track of the list, as the buttons do.
+function step(d){ const k = Object.keys(DB); st.now = k[(k.indexOf(st.now) + d + k.length) % k.length]; }
 const TABS = ['home','search','library','downloads'];
 // Velocity over the last 100 ms, px per ms.
 function gVel(g){ const s = g.samples, a = s[0], b = s[s.length - 1], dt = b.t - a.t; return dt > 0 ? {x: (b.x - a.x) / dt, y: (b.y - a.y) / dt} : {x: 0, y: 0}; }
@@ -1117,10 +1145,15 @@ document.addEventListener('pointerdown', e => {
   if (open && sheet.contains(t)) { g.body = t.closest('.sbody'); g.sheet = !g.body || g.body.scrollTop <= 0; }
   const row = t.closest('.row');
   if (row && row.dataset.act === 'play' && row.querySelector('[data-act="menu"]') && !row.querySelector('.drag')) g.row = row;
+  // A row held still for GEST.LONG ms opens its ⋮ menu (the app's long press, with a haptic tick).
+  if (row && row.dataset.act === 'play' && row.querySelector('[data-act="menu"]') && !t.closest('.ibtn')) g.longRow = row;
+  // The mini player and the full player's cover follow a sideways finger and skip to the next or the previous track.
+  const sk = !open && (t.closest('.mini') || (st.npOpen && t.closest('.np .art')));
+  if (sk) g.skipEl = sk;
   if (!open && st.npOpen && $('np').contains(t) && !t.closest('.seek')) g.np = true;
   if (!open && !st.npOpen && t.closest('.mini')) g.mini = true;
   g.tab = !open && !st.npOpen && !st.stack.length && !$('lock').classList.contains('open') && $('content').contains(t) && !t.closest('.shelf, .chips, .seek');
-  if (g.sheet || g.row || g.tab || g.np || g.mini) gst = g;
+  if (g.sheet || g.row || g.tab || g.np || g.mini || g.longRow) { gst = g; if (g.longRow) g.timer = setTimeout(gLong, GEST.LONG); }
 }, true);
 document.addEventListener('pointermove', e => {
   const g = gst;
@@ -1130,14 +1163,18 @@ document.addEventListener('pointermove', e => {
   while (g.samples.length > 2 && e.timeStamp - g.samples[0].t > 100) g.samples.shift();
   if (!g.kind) {
     if (Math.hypot(dx, dy) < GEST.SLOP) return;
+    clearTimeout(g.timer);
     const x = Math.abs(dx) > Math.abs(dy);
+    // A tab swipe is sideways only when the finger went more than twice as far across as down; else the list's own scroll keeps the touch.
+    const x2 = Math.abs(dx) > 2 * Math.abs(dy);
     // In a list at its top only a pull down is the sheet's; a push up scrolls the list.
     if (!x && g.sheet && (dy > 0 || !g.body)) g.kind = 'sheet';
     else if (!x && g.np && dy > 0) g.kind = 'np';
     else if (!x && g.np && dy < 0) g.kind = 'lyr';
     else if (!x && g.mini && dy < 0) g.kind = 'mini';
     else if (x && g.row && dx < 0) g.kind = 'row';
-    else if (x && g.tab) g.kind = 'tab';
+    else if (x && g.skipEl) g.kind = 'skip';
+    else if (x2 && g.tab) g.kind = 'tab';
     else { gst = null; return; }
     gSwallow = true;
     getSelection().removeAllRanges();
@@ -1150,6 +1187,7 @@ document.addEventListener('pointermove', e => {
       sh.className = 'sheet tall'; sh.innerHTML = '<div class="handle"></div>' + SHEET.qsheet();
       g.el = sh; g.h = sh.offsetHeight; sh.style.transition = $('scrim').style.transition = 'none';
     }
+    if (g.kind === 'skip') { g.el = g.skipEl; g.el.style.transition = 'none'; }
     if (g.kind === 'row') {
       g.el = g.row; g.el.style.transition = 'none';
       g.act = document.createElement('div'); g.act.className = 'swipeact'; g.act.innerHTML = '<span>' + I('playnext') + 'Sıradaki</span>';
@@ -1160,18 +1198,26 @@ document.addEventListener('pointermove', e => {
   if (g.kind === 'np') { g.off = Math.max(0, dy); g.el.style.transform = 'translateY(' + g.off + 'px)'; }
   if (g.kind === 'mini') { g.off = Math.max(-g.h, Math.min(0, dy)); g.el.style.transform = 'translateY(' + (g.h + g.off) + 'px)'; }
   if (g.kind === 'lyr') { g.off = Math.max(-g.h, Math.min(0, dy)); const k = -g.off / g.h; g.el.style.transform = 'translateY(' + (1.05 * g.h * (1 - k)) + 'px)'; $('scrim').style.opacity = k; }
-  if (g.kind === 'row') { g.off = Math.min(0, dx); g.el.style.transform = 'translateX(' + g.off + 'px)'; g.act.style.width = -g.off + 'px'; }
+  if (g.kind === 'skip') { g.off = dx; g.el.style.transform = 'translateX(' + dx + 'px)'; g.el.style.opacity = 1 - Math.min(1, Math.abs(dx) / g.el.offsetWidth) * .5; }
+  if (g.kind === 'row') {
+    const w = g.el.offsetWidth, p = Math.min(1, gRow(-Math.min(0, dx), w) / (GEST.ROW * w));
+    g.off = -gRow(-Math.min(0, dx), w); g.el.style.transform = 'translateX(' + g.off + 'px)'; g.act.style.width = -g.off + 'px';
+    // The glyph grows and shows as the row nears the commit point; there the room flips to the primary colours.
+    const sp = g.act.firstChild; sp.style.opacity = p; sp.style.transform = 'scale(' + (.6 + .4 * p) + ')';
+    g.act.classList.toggle('go', p >= 1);
+  }
   if (g.kind === 'tab') g.off = dx;
 });
 function gEnd(e){
   const g = gst;
   if (!g || e.pointerId !== g.id) return;
   gst = null;
+  clearTimeout(g.timer);
   if (!g.kind) return;
   setTimeout(() => { gSwallow = false; }, 0);
   const v = gVel(g), cancel = e.type === 'pointercancel';
   if (g.kind === 'sheet') {
-    const close = !cancel && (g.off > GEST.SHEET * g.h || v.y > GEST.FLICK);
+    const close = !cancel && gGo(g.off, g.h, GEST.SHEET, v.y);
     g.el.style.transition = $('scrim').style.transition = '';
     void g.el.offsetHeight;
     g.el.style.transform = $('scrim').style.opacity = '';
@@ -1179,14 +1225,14 @@ function gEnd(e){
   }
   if (g.kind === 'np' || g.kind === 'mini') {
     const down = g.kind === 'np';
-    const go = !cancel && (down ? g.off > GEST.SHEET * g.h || v.y > GEST.FLICK : -g.off > GEST.SHEET * g.h || v.y < -GEST.FLICK);
+    const go = !cancel && (down ? gGo(g.off, g.h, GEST.SHEET, v.y) : gGo(-g.off, g.h, GEST.SHEET, -v.y));
     g.el.style.transition = '';
     void g.el.offsetHeight;
     g.el.style.transform = '';
     if (go) { st.npOpen = !down; render(); }
   }
   if (g.kind === 'lyr') {
-    const go = !cancel && (-g.off > GEST.SHEET * g.h || v.y < -GEST.FLICK);
+    const go = !cancel && gGo(-g.off, g.h, GEST.SHEET, -v.y);
     g.el.style.transition = $('scrim').style.transition = '';
     void g.el.offsetHeight;
     g.el.style.transform = $('scrim').style.opacity = '';
@@ -1194,7 +1240,7 @@ function gEnd(e){
     else setTimeout(() => { if (!g.el.classList.contains('open')) st.sheetKind = null; }, 300);
   }
   if (g.kind === 'row') {
-    const go = !cancel && g.off < 0 && (-g.off > GEST.ROW * g.el.offsetWidth || v.x < -GEST.FLICK);
+    const go = !cancel && g.off < 0 && gGo(-g.off, g.el.offsetWidth, GEST.ROW, -v.x);
     g.el.style.transition = GEST.BACK; g.act.style.transition = GEST.BACK.replace('transform', 'width');
     void g.el.offsetHeight;
     g.el.style.transform = ''; g.act.style.width = '0';
@@ -1202,9 +1248,21 @@ function gEnd(e){
     setTimeout(() => { act.remove(); el.style.transition = ''; }, 300);
     if (go) snack('Sıradaki olarak eklendi', true);
   }
+  if (g.kind === 'skip') {
+    const dir = g.off < 0 ? 1 : -1, w = g.el.offsetWidth, was = g.skipEl.className.split(' ')[0] === 'mini' ? '.mini' : '.np .art';
+    const go = !cancel && g.off !== 0 && gGo(Math.abs(g.off), w, GEST.SKIP, dir > 0 ? -v.x : v.x);
+    g.el.style.transition = GEST.BACK + ', opacity .28s'; void g.el.offsetHeight;
+    g.el.style.transform = ''; g.el.style.opacity = '';
+    if (go) {
+      step(dir); render();
+      // The next track comes in from the side the finger went to.
+      const el = document.querySelector(was);
+      if (el && el.animate) el.animate([{transform: 'translateX(' + dir * w + 'px)', opacity: .5}, {transform: 'none', opacity: 1}], {duration: GEST.TAB_MS, easing: NAV_EASE});
+    }
+  }
   if (g.kind === 'tab') {
     const dir = g.off < 0 ? 1 : -1, w = $('content').offsetWidth;
-    const go = !cancel && g.off !== 0 && (Math.abs(g.off) > GEST.TAB * w || (dir > 0 ? v.x < -GEST.FLICK : v.x > GEST.FLICK));
+    const go = !cancel && g.off !== 0 && gGo(Math.abs(g.off), w, GEST.TAB, dir > 0 ? -v.x : v.x);
     const i = TABS.indexOf(st.tab) + dir;
     if (go && i >= 0 && i < TABS.length) tabSlide(dir, () => openTab(TABS[i]));
   }
@@ -1309,8 +1367,8 @@ document.addEventListener('click', e => {
       st.pl = 'daily'; st.now = 's10'; st.playing = true; render(); snack('Daily mix çalıyor'); break;
     case 'lyr-back': st.lyr = ''; $('sheet').innerHTML = '<div class="handle"></div>' + SHEET.qsheet(); break;
     case 'toggle': st.playing = !st.playing; render(); break;
-    case 'next': { const k = Object.keys(DB); st.now = k[(k.indexOf(st.now) + 1) % k.length]; render(); break; }
-    case 'prev': { const k = Object.keys(DB); st.now = k[(k.indexOf(st.now) + k.length - 1) % k.length]; render(); break; }
+    case 'next': step(1); render(); break;
+    case 'prev': step(-1); render(); break;
     case 'open-np': st.npOpen = true; render(); break;
     case 'close-np': st.npOpen = false; render(); break;
     case 'src': if (DB[st.now].srcs.includes(el.dataset.src)) { st.src[st.now] = el.dataset.src; st.preparing = true; render(); setTimeout(() => { st.preparing = false; render(); }, 1200); } else snack(NAMES[el.dataset.src] + '\'da bu şarkı bulunamadı'); break;

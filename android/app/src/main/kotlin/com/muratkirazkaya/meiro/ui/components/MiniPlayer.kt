@@ -53,7 +53,7 @@ fun com.muratkirazkaya.meiro.playback.PlayerUi.toMini(): MiniState {
     return MiniState(
         title = item.title.ifEmpty { item.key },
         artist = item.artist,
-        cover = CoverSpec(item.thumbnail.takeIf { it.isNotBlank() }, Math.floorMod(item.key.hashCode(), 360)),
+        cover = CoverSpec(item.thumbnail.takeIf { it.isNotBlank() }, Math.floorMod(item.key.hashCode(), 360), memoryKey = item.thumbnail.takeIf { it.isNotBlank() }?.let { miniCoverKey(it) }),
         sources = srcs,
         active = active,
         progress = progress,
@@ -73,10 +73,17 @@ fun coverBrush(hue: Int, spread: Int = 50) = Brush.linearGradient(
 )
 
 @Composable
-fun MiniPlayer(state: MiniState, modifier: Modifier = Modifier, onPlayPause: () -> Unit = {}, onNext: () -> Unit = {}, onOpen: () -> Unit = {}, liveProgress: androidx.compose.runtime.State<Float>? = null) {
+fun MiniPlayer(
+    state: MiniState, modifier: Modifier = Modifier, onPlayPause: () -> Unit = {}, onNext: () -> Unit = {}, onOpen: () -> Unit = {},
+    liveProgress: androidx.compose.runtime.State<Float>? = null,
+    /** A swipe to the right skips back (a swipe to the left is [onNext]). */
+    onPrev: () -> Unit = {},
+) {
     val c = Meiro.colors
     Box(
-        modifier.fillMaxWidth().height(64.dp).inv("mini", bg = c.surfaceContainerHigh, radiusDp = 16f)
+        // A sideways swipe follows the finger and skips to the next or the previous track.
+        modifier.fillMaxWidth().height(64.dp).skipSwipe(true) { dir -> if (dir > 0) onNext() else onPrev() }
+            .inv("mini", bg = c.surfaceContainerHigh, radiusDp = 16f)
             .clip(MeiroShapes.Mini).background(c.surfaceContainerHigh)
             // A tap opens the full player; a plain tap detector, so the semantics of the parts stay their own (not merged).
             .pointerInput(onOpen) { detectTapGestures { onOpen() } },
@@ -112,7 +119,7 @@ fun MiniPlayer(state: MiniState, modifier: Modifier = Modifier, onPlayPause: () 
             }
             // While the audio is found the button still works (it sets what the track does once found); a ring turns around it.
             Box(contentAlignment = Alignment.Center) {
-                IconButton("mini.playBtn", "mini.play.icon", if (state.playing) MeiroIcons.Pause else MeiroIcons.Play, c.onSurface, onPlayPause)
+                IconButton("mini.playBtn", "mini.play.icon", if (state.playing) MeiroIcons.Pause else MeiroIcons.Play, c.onSurface, onPlayPause, pressScale = PLAY_PRESS)
                 if (state.preparing) Spinner("mini.play.spinner", 40, 2f, c.outlineVariant, c.primary)
             }
             IconButton("mini.nextBtn", "mini.next.icon", MeiroIcons.Next, c.onSurface, onNext)
@@ -133,9 +140,15 @@ fun MiniPlayer(state: MiniState, modifier: Modifier = Modifier, onPlayPause: () 
 
 /** The mock's 48dp circular icon button around a 24dp glyph. */
 @Composable
-fun IconButton(key: String, iconKey: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, onClick: () -> Unit = {}, iconSize: Int = 24, modifier: Modifier = Modifier) {
+fun IconButton(
+    key: String, iconKey: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, onClick: () -> Unit = {}, iconSize: Int = 24,
+    modifier: Modifier = Modifier,
+    /** The share the button shrinks to while pressed (the mock's play buttons, .96); 1: it keeps its size. */
+    pressScale: Float = 1f,
+) {
     Box(
-        modifier.size(48.dp).inv(key, radiusDp = 24f).clip(CircleShape).clickableNoIndication(onClick),
+        // `.ibtn:active`: the circle takes the surface container's colour while a finger is on it.
+        modifier.size(48.dp).inv(key, radiusDp = 24f).clip(CircleShape).pressClickable(Meiro.colors.surfaceContainerHigh, pressScale, onClick = onClick),
         Alignment.Center,
     ) { MIcon(icon, tint, iconKey, size = iconSize) }
 }

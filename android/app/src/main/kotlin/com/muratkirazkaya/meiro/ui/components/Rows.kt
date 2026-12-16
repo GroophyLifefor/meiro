@@ -54,7 +54,16 @@ import com.muratkirazkaya.meiro.ui.theme.MeiroType
  * A cover: the picture at [url] when there is one, else (and under the picture while it loads) the mock's gradient
  * placeholder, whose hue comes from the list or track ([coverBrush]). Radius and size are the caller's.
  */
-data class CoverSpec(val url: String? = null, val hue: Int = 0, val spread: Int = 50, val brush: Brush? = null)
+data class CoverSpec(
+    val url: String? = null, val hue: Int = 0, val spread: Int = 50, val brush: Brush? = null,
+    /** The memory cache key this picture is stored under (the mini player's small cover, so the full player can start from it). */
+    val memoryKey: String? = null,
+    /** The memory cache key of a smaller copy of the same picture, shown while [url] loads (the full player's cover). */
+    val placeholderKey: String? = null,
+)
+
+/** The key the mini player's cover is cached under; the full player's cover of the same track shows it while the large one loads. */
+fun miniCoverKey(url: String) = "mini:$url"
 
 /** The Daily mix's own background (the mock's `.mix` card and the mix page's cover): linear-gradient(135deg, #5b3fb0, #a2365f). */
 val MixBrush: Brush = Brush.linearGradient(listOf(Color(0xFF5B3FB0), Color(0xFFA2365F)))
@@ -66,9 +75,13 @@ fun Cover(spec: CoverSpec, radius: Dp, key: String?, modifier: Modifier = Modifi
     Box(modifier.then(if (key != null) Modifier.inv(key, radiusDp = radius.value) else Modifier).clip(shape).background(spec.brush ?: coverBrush(spec.hue, spec.spread))) {
         if (!spec.url.isNullOrBlank()) {
             val ctx = LocalContext.current
-            val request = remember(spec.url) {
+            val request = remember(spec.url, spec.memoryKey, spec.placeholderKey) {
                 ImageRequest.Builder(ctx).data(spec.url)
-                    .apply { if (isVideoThumbnail(spec.url)) transformations(LetterboxTrim()) }.build()
+                    .apply {
+                        if (isVideoThumbnail(spec.url)) transformations(LetterboxTrim())
+                        if (spec.memoryKey != null) memoryCacheKey(spec.memoryKey)
+                        if (spec.placeholderKey != null) placeholderMemoryCacheKey(spec.placeholderKey)
+                    }.build()
             }
             AsyncImage(request, null, modifier = Modifier.fillMaxSize(), imageLoader = LocalCoverImageLoader.current ?: ctx.imageLoader, contentScale = ContentScale.Crop)
         }
@@ -102,7 +115,8 @@ fun ListRow(p: String, row: ListRowData, onClick: () -> Unit, modifier: Modifier
     Row(
         modifier.fillMaxWidth().heightIn(min = 64.dp)
             .then(if (row.now) Modifier.background(c.primary.copy(alpha = 0.12f)) else Modifier)
-            .clickableNoIndication(onClick).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            // `.row:active`: the surface container's colour while a finger is on the row.
+            .pressClickable(c.surfaceContainer, onClick = onClick).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -168,7 +182,9 @@ fun SongRow(
         modifier.rowSwipe(if (playNext != null && row.menu && dragHandle == null) ({ playNext(onMore) }) else null)
             .fillMaxWidth().heightIn(min = 64.dp).then(if (row.dim) Modifier.alpha(0.55f) else Modifier)
             .then(if (row.now) Modifier.background(c.primary.copy(alpha = 0.12f)) else Modifier)
-            .clickableNoIndication(onClick).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            // `.row:active`, and a long press opens the row's ⋮ menu (a row without one has no long press).
+            .pressClickable(c.surfaceContainer, onLongClick = if (row.menu) onMore else null, onClick = onClick)
+            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

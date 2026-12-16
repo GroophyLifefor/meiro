@@ -182,7 +182,7 @@ class W3MappingTest {
         assertFalse("a flick down is not an opening", lyricsOpens(40f, h, 900f, Gestures.FLICK_DP_S))
         val js = File(Dirs.mock, "index.html").readText()
         assertTrue(js.contains("g.kind = 'lyr'"))
-        assertTrue(js.contains("-g.off > GEST.SHEET * g.h || v.y < -GEST.FLICK"))
+        assertTrue(js.contains("gGo(-g.off, g.h, GEST.SHEET, -v.y)"))
         assertTrue("the mock has the spinner and the chip", js.contains("lyrload") && js.contains("Şarkıya dön") && js.contains("lyr-back"))
     }
 }
@@ -243,7 +243,7 @@ class W3ScreenTest {
     }
 
     private fun TouchInjectionScope.slow(from: Offset, by: Offset, steps: Int = 24) {
-        down(from); repeat(steps) { moveBy(Offset(by.x / steps, by.y / steps)) }; up()
+        down(from); repeat(steps) { moveBy(Offset(by.x / steps, by.y / steps), delayMillis = 48) }; up()
     }
 
     private fun TouchInjectionScope.fast(from: Offset, by: Offset) {
