@@ -115,6 +115,9 @@ class PlaybackEngine(
     private val onSession: () -> Unit = {},
     /** Where the tracks were left (Home's "Kaldığın yerden"); null: nowhere. */
     private val resumePoints: ResumePoints? = null,
+    /** "Ses seviyesini dengele": whether it is on, and where a track's loudness comes from (null: nowhere). */
+    private val normalize: () -> Boolean = { false },
+    private val loudness: LoudnessSource? = null,
 ) {
     val queue = Queue(random)
     var repeat = RepeatMode.Off; private set
@@ -558,7 +561,25 @@ class PlaybackEngine(
         log("start: ${item.key} audio playing ${SystemClock.elapsedRealtime() - startedAt} ms after the request")
         recorder.begin(item, item.durationMs().takeIf { it > 0 } ?: totalMs)
         resolvedNow?.let { r -> try { audio?.started(item, r) } catch (e: Exception) { log("audio hook: $e") } }
+        applyLoudness(item)
         warmNext()
+    }
+
+    /**
+     * The player's volume for [item] while "Ses seviyesini dengele" is on: YouTube's loudness for the track turns it down
+     * ("loudness: ... gain -3.2 dB" in the log); off, or unknown, the volume is 1. Called when audio starts and when the
+     * setting changes.
+     */
+    fun applyLoudness(item: QItem? = current) {
+        if (item == null) return
+        if (!normalize() || loudness == null) { if (player.volume != 1f) { player.volume = 1f; log("loudness: off, volume 1") }; return }
+        scope.launch {
+            val db = try { loudness.loudnessDb(item) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { log("loudness: ${item.key} unknown ($e)"); null }
+            if (current?.key != item.key) return@launch
+            val v = Loudness.volumeFor(db)
+            player.volume = v
+            log("loudness: ${item.key} loudnessDb=${db ?: "unknown"} gain -${"%.1f".format(Loudness.cutDb(v))} dB volume=${"%.3f".format(v)}")
+        }
     }
 
     /** Resolves the next track's URL while this one plays, so the play that follows skips yt-dlp (`warmNext`). */

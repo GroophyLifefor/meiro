@@ -47,7 +47,7 @@ val MixCover = CoverSpec(brush = MixBrush)
 /**
  * Mock screen `mix`: top bar (back and ⋮; no avatar), the hero (the mix's gradient, "Daily mix", Meiro logo and kind
  * line; download, shuffle, play, settings, share), the note, and the tracks, each with why it was recommended under its
- * meta. Download plays the downloads, settings opens the settings; share and the top bar's ⋮ (the mock opens nothing) are inert; a track's ⋮ opens the track menu, its link button the link sheet.
+ * meta. Download plays the downloads, settings opens the settings; share sends the track list as text, the top bar's ⋮ opens the mix's menu; a track's ⋮ opens the track menu, its link button the link sheet.
  */
 @Composable
 fun MixScreen(
@@ -64,7 +64,7 @@ fun MixScreen(
     val density = androidx.compose.ui.platform.LocalDensity.current
     Column(Modifier.fillMaxSize()) {
         TopBar(if (ui != null) "Daily mix" else "", onBack = actions.onBack, avatar = false, titleAlpha = remember(state, density) { state.heroTitleAlpha(density) }) {
-            if (ui != null) IconButton("topbar.moreBtn", "topbar.more.icon", MeiroIcons.More, c.onSurfaceVariant)
+            if (ui != null) IconButton("topbar.moreBtn", "topbar.more.icon", MeiroIcons.More, c.onSurfaceVariant, actions.onListMenu)
         }
         if (ui == null) {
             DetailPending(HeroSeed("Daily mix", MixCover, pendingKind, logo = Provider.Meiro), null, "", false, {})
@@ -77,7 +77,7 @@ fun MixScreen(
                     IconButton("hero.shuffleBtn", "hero.shuffle.icon", MeiroIcons.Shuffle, c.onSurfaceVariant, actions.onShuffle)
                     HeroPlayButton(actions.onPlay, playing = heroPlaying)
                     IconButton("hero.settingsBtn", "hero.settings.icon", MeiroIcons.Settings, c.onSurfaceVariant, actions.onSettings)
-                    IconButton("hero.shareBtn", "hero.share.icon", MeiroIcons.Share, c.onSurfaceVariant)
+                    IconButton("hero.shareBtn", "hero.share.icon", MeiroIcons.Share, c.onSurfaceVariant, actions.onShare)
                 }
             }
             item(key = "note") {

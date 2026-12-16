@@ -9,12 +9,18 @@ const val CHROME_UA =
 
 fun youtubeWatchUrl(videoId: String) = "https://www.youtube.com/watch?v=$videoId"
 
+/**
+ * "Mobil veride ses kalitesi": the best audio of at most 75 kbps (YouTube's 48 to 70 kbps opus and AAC), else the worst there
+ * is. The settings say "en çok ≈ 70 kbps", which is this.
+ */
+const val LOW_AUDIO_FORMAT = "bestaudio[abr<=75]/worstaudio"
+
 /** Mirrors internal/ytdlp/ytdlp.go resolve(): visionos client alone, or the default set. */
-fun ytmArgs(videoId: String, jsless: Boolean): List<String> {
+fun ytmArgs(videoId: String, jsless: Boolean, low: Boolean = false): List<String> {
     var extractor = "youtube:skip=hls,dash"
     if (jsless) extractor += ";player_client=visionos"
     return listOf(
-        "-f", "bestaudio", "-g", "--no-playlist",
+        "-f", if (low) LOW_AUDIO_FORMAT else "bestaudio", "-g", "--no-playlist",
         "--extractor-args", extractor,
         youtubeWatchUrl(videoId),
     )

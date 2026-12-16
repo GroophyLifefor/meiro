@@ -49,7 +49,7 @@ val MockDownloads = DownloadsUi(
         "2,1 GB", "kullanılıyor · telefonda 41 GB boş", 0.28f, 0.09f, 0.05f,
         listOf("İndirilen 1,4 GB · 212", "YT önbellek 480 MB", "SC önbellek 230 MB"),
     ),
-    pending = listOf(PendingRowUi("b1", "Daily mix", "12 / 30 şarkı · Wi-Fi bekleniyor", 0.4f, CoverSpec(null, 270))),
+    pending = listOf(PendingRowUi("b1", "Daily mix", "12 / 30 şarkı · Wi-Fi bekleniyor", 0.4f, CoverSpec(null, 270), waiting = true)),
     rows = listOf(
         SongRowData("s5", "Stolen Dance", "Milky Chance · 9,1 MB", false, true, false, CoverSpec(null, 150), downloaded = true),
         SongRowData("s9", "Son Arzum", "Nilüfer · 6,8 MB", true, false, true, CoverSpec(null, 24), downloaded = true, link = LinkBadge.Unknown),

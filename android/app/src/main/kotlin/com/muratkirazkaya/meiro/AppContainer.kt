@@ -3,6 +3,7 @@ package com.muratkirazkaya.meiro
 import kotlinx.coroutines.flow.flowOn
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.room.Room
 import androidx.work.Constraints
@@ -69,6 +70,12 @@ data class AppPrefs(
     val wallpaper: Boolean = false,
     /** "Hesapsız devam et" was chosen; kept until "Giriş yap" or a sign-in, so a restart does not ask again. */
     val guest: Boolean = false,
+    /** "Ses seviyesini dengele": loud tracks are played quieter, as YouTube states their loudness. */
+    val loudness: Boolean = false,
+    /** "Mobil veride ses kalitesi": on mobile data the audio format is the low one (about 70 kbps at most). */
+    val mobileLow: Boolean = true,
+    /** The Library's order ([com.muratkirazkaya.meiro.ui.LibrarySort] ordinal; 0: the list last played first). */
+    val librarySort: Int = 0,
 )
 
 /** What the UI needs to know about the account, read from the engine. */
@@ -234,6 +241,30 @@ class AppContainer(private val context: Context) {
         downloads.file(item.provider(), item.key) ?: cacheFor(item.provider()).get(item.key)
 
     /** Once audio plays: a downloaded track is marked as listened now; a streamed one is cached from its URL (`audioStarted`). */
+    /**
+     * `loudnessDb` of a YouTube Music track (the player answer's `audioConfig`), asked once per track with the signed-in
+     * account's client: YouTube answers an anonymous player request with LOGIN_REQUIRED and no loudness, so without a
+     * YouTube Music sign-in the loudness is unknown and the volume stays 1 (the log says so).
+     */
+    val loudnessSource = com.muratkirazkaya.meiro.playback.LoudnessSource { item ->
+        if (item.provider() != Source.YTM) return@LoudnessSource null
+        val s = ytmAccount.session.value ?: return@LoudnessSource null
+        val known = loudnessMemo.getOrPut(item.key) {
+            try {
+                val auth = com.muratkirazkaya.meiro.youtube.YtmCookieAuth.create(s.cookie, onBehalfOfUser = s.channel)
+                com.muratkirazkaya.meiro.youtube.YtmClient(auth = auth).loudnessDb(item.key) ?: Float.NaN
+            } catch (e: IllegalArgumentException) { Float.NaN }
+        }
+        known.takeIf { !it.isNaN() }
+    }
+    private val loudnessMemo = java.util.concurrent.ConcurrentHashMap<String, Float>()
+
+    /** The settings as the playback reads them. */
+    fun loudnessOn(): Boolean = _prefs.value.loudness
+
+    /** A stream starts in the low format when "Mobil veride ses kalitesi" is on and the network is mobile data (not unmetered). */
+    fun lowQualityNow(): Boolean = _prefs.value.mobileLow && !com.muratkirazkaya.meiro.downloads.Online.unmetered.value
+
     val audioHooks = com.muratkirazkaya.meiro.playback.AudioHooks { item, r ->
         if (downloads.get(item.provider(), item.key) != null) { downloads.touch(item.provider(), item.key); pushDownloadsLater() }
         else if (!r.local) cacheFor(item.provider()).add(item, r.url, r.hls)
@@ -242,9 +273,12 @@ class AppContainer(private val context: Context) {
     /** The resolver the downloads use (yt-dlp on the phone, its own URL cache). */
     private val dlResolver by lazy { com.muratkirazkaya.meiro.playback.AudioResolver(context, dlScope, log = { Log.i(DL_TAG, it) }) }
 
-    private val _downloadEvents = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 8)
+    /** A snack the downloads ask for; [retry] gives it "Tekrar dene", which asks for the failed tracks again. */
+    class DownloadEvent(val message: String, val retry: Boolean = false)
+
+    private val _downloadEvents = kotlinx.coroutines.flow.MutableSharedFlow<DownloadEvent>(extraBufferCapacity = 8)
     /** Snacks the downloads ask for (a failure, mostly); the shell shows them. */
-    val downloadEvents: kotlinx.coroutines.flow.SharedFlow<String> = _downloadEvents
+    val downloadEvents: kotlinx.coroutines.flow.SharedFlow<DownloadEvent> = _downloadEvents
 
     /** The download queue: 2 at a time, 30 minutes each, a batch per list or track asked for. */
     val downloader: com.muratkirazkaya.meiro.downloads.Downloader by lazy {
@@ -255,8 +289,10 @@ class AppContainer(private val context: Context) {
             cached = { cacheFor(it.provider()).get(it.key) },
             onFinished = { b ->
                 Log.i(DL_TAG, "download: \"${b.name}\" ended, ${b.done} kept, ${b.failed} failed")
-                if (b.failed > 0) _downloadEvents.tryEmit(if (b.single) "\u201C${b.name}\u201D indirilemedi" else "${b.failed} şarkı indirilemedi")
+                // A failure says so and offers "Tekrar dene" (the failed tracks stay in the downloads page too).
+                if (b.failed > 0) _downloadEvents.tryEmit(DownloadEvent(if (b.single) "\u201C${b.name}\u201D indirilemedi" else "${b.failed} şarkı indirilemedi", retry = true))
             },
+            onQueueEnded = { done, failed -> postDownloadSummary(done, failed) },
             onStored = { rec ->
                 pushDownloadsLater()
                 // The cover is kept with the file: fetched now into the cover cache, so it shows offline.
@@ -264,6 +300,26 @@ class AppContainer(private val context: Context) {
             },
             log = { Log.i(DL_TAG, it) },
             allowed = { downloadAllowed() },
+        )
+    }
+
+    /**
+     * The notification when the queue has run dry ("12 şarkı indirildi · 2 indirilemedi"): it opens İndirilenler and goes
+     * when tapped. Nothing is posted without the notification permission.
+     */
+    private fun postDownloadSummary(done: Int, failed: Int) {
+        val text = com.muratkirazkaya.meiro.ui.DownloadsMapping.summary(done, failed)
+        Log.i(DL_TAG, "download: summary notification \"$text\"")
+        if (Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val nm = androidx.core.app.NotificationManagerCompat.from(context)
+        nm.createNotificationChannel(androidx.core.app.NotificationChannelCompat.Builder(com.muratkirazkaya.meiro.downloads.DownloadService.CHANNEL, androidx.core.app.NotificationManagerCompat.IMPORTANCE_DEFAULT).setName("İndirmeler").setShowBadge(false).setSound(null, null).setVibrationEnabled(false).build())
+        nm.notify(
+            com.muratkirazkaya.meiro.downloads.DownloadService.SUMMARY_ID,
+            androidx.core.app.NotificationCompat.Builder(context, com.muratkirazkaya.meiro.downloads.DownloadService.CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification_download).setSubText("İndirme").setContentTitle("İndirme bitti").setContentText(text)
+                .setAutoCancel(true).setOnlyAlertOnce(true).setCategory(androidx.core.app.NotificationCompat.CATEGORY_STATUS)
+                .setContentIntent(com.muratkirazkaya.meiro.links.LinkInbox.showIntent(context, com.muratkirazkaya.meiro.links.LinkInbox.DOWNLOADS))
+                .build(),
         )
     }
 
@@ -291,6 +347,15 @@ class AppContainer(private val context: Context) {
         val gone = downloads.remove(source, key)
         Log.i(DL_TAG, "download: removed $source:$key ${if (gone == null) "(was not kept)" else gone.file}")
         pushDownloadsLater()
+    }
+
+    /** Settings' "Bütün indirilenleri sil": every kept track goes, its file with it. Returns how many and how many bytes. */
+    suspend fun deleteAllDownloads(): Pair<Int, Long> = withContext(Dispatchers.IO) {
+        val (bytes, n) = downloads.usage()
+        downloads.list().forEach { downloads.remove(it.source, it.key) }
+        pushDownloadsLater()
+        Log.i(DL_TAG, "download: all removed ($n tracks, $bytes bytes)")
+        n to bytes
     }
 
     /** The downloads as the server wants them (`syncSnapshot`'s downloads): every kept track and every removal. */
@@ -356,14 +421,11 @@ class AppContainer(private val context: Context) {
      * waits there if the server cannot be reached) and on its way to the server. Returns the new list's local id.
      */
     suspend fun createList(name: String): String = withContext(Dispatchers.IO) {
+        val t0 = SystemClock.elapsedRealtime()
         val lib = libraries.create(name)
         Log.i(TAG, "list: created id=${lib.id} name=${lib.name}")
-        if (session().signedIn) {
-            engine.syncSnapshot().queue(engine.outbox)
-            Log.i(TAG, "list: queued, outbox pending=${engine.outbox.pending()}")
-            engine.syncNow(); engine.settled()
-            Log.i(TAG, "list: pushed, outbox pending=${engine.outbox.pending()} error=${engine.lastError.ifEmpty { "none" }}")
-        }
+        pushLists("create")
+        Log.i(TAG, "list: create returned after ${SystemClock.elapsedRealtime() - t0} ms (the push goes on in the background)")
         lib.id
     }
 
@@ -372,26 +434,30 @@ class AppContainer(private val context: Context) {
      * then (signed in) queued and sent as [createList] does. Returns the new list's local id and how many tracks it got.
      */
     suspend fun copyAsList(name: String, cover: String, items: List<com.muratkirazkaya.meiro.data.Item>): Pair<String, Int> = withContext(Dispatchers.IO) {
+        val t0 = SystemClock.elapsedRealtime()
         val lib = libraries.create(name.trim().ifEmpty { "Kopyalanan liste" })
         if (cover.isNotEmpty()) libraries.setCover(lib.id, cover)
         val added = libraries.addItems(lib.id, items)
         Log.i(TAG, "list: copied id=${lib.id} name=${lib.name} tracks=$added")
         // The desktop links the copied tracks to MusicBrainz in the background (`autoLinkAll(copied)`).
         linker.autoLinkAll(items.map { it.toQItem() })
-        if (session().signedIn) {
-            engine.syncSnapshot().queue(engine.outbox)
-            engine.syncNow(); engine.settled()
-            Log.i(TAG, "list: copy pushed, outbox pending=${engine.outbox.pending()} error=${engine.lastError.ifEmpty { "none" }}")
-        }
+        pushLists("copy")
+        Log.i(TAG, "list: copy returned after ${SystemClock.elapsedRealtime() - t0} ms (the push goes on in the background)")
         lib.id to added
     }
 
     /** Signed in, the lists' changes are queued in the outbox and sent (as [createList] does); [what] names them in the log. */
-    private suspend fun pushLists(what: String) {
+    private fun pushLists(what: String) {
         if (!session().signedIn) return
+        listPush.request(what)
+    }
+
+    /** The lists' changes go to the server one push at a time, after the action that made them has returned (W8 item 1). */
+    val listPush = com.muratkirazkaya.meiro.sync.ListPush(dlScope, { Log.i(TAG, it) }) { what ->
+        val t0 = SystemClock.elapsedRealtime()
         engine.syncSnapshot().queue(engine.outbox)
         engine.syncNow(); engine.settled()
-        Log.i(TAG, "list: $what pushed, outbox pending=${engine.outbox.pending()} error=${engine.lastError.ifEmpty { "none" }}")
+        Log.i(TAG, "list: $what pushed in ${SystemClock.elapsedRealtime() - t0} ms, outbox pending=${engine.outbox.pending()} error=${engine.lastError.ifEmpty { "none" }}")
     }
 
     /**
@@ -399,9 +465,11 @@ class AppContainer(private val context: Context) {
      * from the other provider). True when it was added. Signed in, the change goes to the server.
      */
     suspend fun addToList(id: String, item: com.muratkirazkaya.meiro.data.Item): Boolean = withContext(Dispatchers.IO) {
+        val t0 = SystemClock.elapsedRealtime()
         val added = libraries.addItem(id, item)
         Log.i(TAG, "list: add ${item.source}:${item.key} to id=$id added=$added")
         if (added) { pushLists("add"); linker.autoLinkAll(listOf(item.toQItem())) }
+        Log.i(TAG, "list: add returned after ${SystemClock.elapsedRealtime() - t0} ms (the push goes on in the background)")
         added
     }
 
@@ -471,7 +539,39 @@ class AppContainer(private val context: Context) {
      * the day's ranking in memory; the phone ranks only when it makes the mix, so the mix is the ranking it keeps.
      */
     fun suggestionPicks(): List<com.muratkirazkaya.meiro.playback.QItem> =
-        if (!_prefs.value.suggestions) emptyList() else com.muratkirazkaya.meiro.ui.HomeMapping.dailyMix(libraries.list(), engine.settings.dailyMixId)?.items?.map { it.toQItem() }.orEmpty()
+        if (!_prefs.value.suggestions) emptyList() else {
+            val no = dislikes.snapshot()
+            com.muratkirazkaya.meiro.ui.HomeMapping.dailyMix(libraries.list(), engine.settings.dailyMixId)?.items?.filterNot { no.bans(it.title, it.artist) }?.map { it.toQItem() }.orEmpty()
+        }
+
+    /** "Bunu önerme" and "Bu sanatçıyı önerme": kept on this phone (the server has no field for them). */
+    val dislikes = com.muratkirazkaya.meiro.recommend.DislikeStore(
+        load = { context.getSharedPreferences("dislikes", Context.MODE_PRIVATE).getString("all", "").orEmpty() },
+        save = { context.getSharedPreferences("dislikes", Context.MODE_PRIVATE).edit().putString("all", it).apply() },
+    )
+
+    /**
+     * "Bunu önerme" ([artist] false) or "Bu sanatçıyı önerme": the song or the artist is never recommended again, and what
+     * today's Daily mix holds of it goes now. Returns what left the mix, for the snack's "Geri al" ([undoDislike]).
+     */
+    suspend fun dislike(title: String, artist: String, wholeArtist: Boolean): List<com.muratkirazkaya.meiro.data.RemovedItem> = withContext(Dispatchers.IO) {
+        if (wholeArtist) dislikes.addArtist(artist) else dislikes.addTrack(title, artist)
+        val no = com.muratkirazkaya.meiro.recommend.Dislikes(
+            if (wholeArtist) emptySet() else setOf(com.muratkirazkaya.meiro.recommend.Taste.trackKey(title, artist)),
+            if (wholeArtist) setOf(com.muratkirazkaya.meiro.recommend.Taste.artistKey(artist)) else emptySet(),
+        )
+        val mix = com.muratkirazkaya.meiro.ui.HomeMapping.dailyMix(libraries.list(), engine.settings.dailyMixId)
+        val gone = mix?.items.orEmpty().filter { no.bans(it.title, it.artist) }.map { libraries.removeItem(mix!!.id, it.key) }
+        Log.i(MIX_TAG, "dislike: ${if (wholeArtist) "artist" else "track"} \"$title\" by \"$artist\", ${gone.size} left today's mix; ${dislikes.snapshot().tracks.size} tracks and ${dislikes.snapshot().artists.size} artists are never recommended")
+        gone
+    }
+
+    suspend fun undoDislike(title: String, artist: String, wholeArtist: Boolean, gone: List<com.muratkirazkaya.meiro.data.RemovedItem>) = withContext(Dispatchers.IO) {
+        if (wholeArtist) dislikes.removeArtist(artist) else dislikes.removeTrack(title, artist)
+        val mix = com.muratkirazkaya.meiro.ui.HomeMapping.dailyMix(libraries.list(), engine.settings.dailyMixId)
+        if (mix != null) gone.forEach { libraries.insertItem(mix.id, it.item, it.position) }
+        Log.i(MIX_TAG, "dislike: undone for \"$title\", ${gone.size} back in today's mix")
+    }
 
     private val playPrefs = context.getSharedPreferences("meiro-playback", Context.MODE_PRIVATE)
     /** Auto-play (`settings.AutoPlay`), on unless turned off; kept on this device only (the desktop keeps it in its settings file). */
@@ -715,7 +815,7 @@ class AppContainer(private val context: Context) {
                 dailyMix.make(
                     profileNow = {
                         val dl = downloads.list().map { com.muratkirazkaya.meiro.recommend.Signal(it.source, it.key, it.title, it.artist, com.muratkirazkaya.meiro.recommend.SignalKind.Downloaded, java.time.Instant.ofEpochMilli(it.downloadedAt)) }
-                        dailyMix.profile(engine.history(), libraries.list(), engine.settings.dailyMixId, java.time.Instant.now(), dl)
+                        dailyMix.profile(engine.history(), libraries.list(), engine.settings.dailyMixId, java.time.Instant.now(), dl, dislikes.snapshot())
                     },
                     history = { engine.history() }, now = java.time.Instant.now(), zone = java.time.ZoneId.systemDefault(),
                     explore = _prefs.value.explore / 100.0,
@@ -770,6 +870,9 @@ class AppContainer(private val context: Context) {
         seed = settingsPrefs.getString("seed", null)?.takeIf { it in com.muratkirazkaya.meiro.ui.theme.SeedColors.SWATCHES } ?: com.muratkirazkaya.meiro.ui.theme.SeedColors.DEFAULT,
         wallpaper = settingsPrefs.getBoolean("wallpaper", false),
         guest = settingsPrefs.getBoolean("guest", false),
+        loudness = settingsPrefs.getBoolean("loudness", false),
+        mobileLow = settingsPrefs.getBoolean("mobileLow", true),
+        librarySort = settingsPrefs.getInt("librarySort", 0),
     )
 
     /** Changes the settings and writes them at once. */
@@ -778,9 +881,16 @@ class AppContainer(private val context: Context) {
         _prefs.value = p
         settingsPrefs.edit().putInt("theme", p.theme.ordinal).putBoolean("coverColor", p.coverColor).putBoolean("suggestions", p.suggestions)
             .putInt("explore", p.explore).putBoolean("wifiOnly", p.wifiOnly).putBoolean("historyPaused", p.historyPaused)
-            .putString("seed", p.seed).putBoolean("wallpaper", p.wallpaper).putBoolean("guest", p.guest).apply()
+            .putString("seed", p.seed).putBoolean("wallpaper", p.wallpaper).putBoolean("guest", p.guest)
+            .putBoolean("loudness", p.loudness).putBoolean("mobileLow", p.mobileLow).putInt("librarySort", p.librarySort).apply()
         Log.i(TAG, "settings: $p")
     }
+
+    private val listPlays = context.getSharedPreferences("listPlayed", Context.MODE_PRIVATE)
+
+    /** When a Meiro list last started to play (the queue came from it), for the Library's "Son çalınan". */
+    fun noteListPlayed(id: String) { listPlays.edit().putLong(id, System.currentTimeMillis()).apply() }
+    fun listsPlayedAt(): Map<String, Long> = listPlays.all.mapNotNull { (k, v) -> (v as? Long)?.let { k to it } }.toMap()
 
     /** "Yalnız Wi-Fi'de indir": a download may start only on an unmetered network while it is on. */
     fun downloadAllowed(): Boolean = !_prefs.value.wifiOnly || com.muratkirazkaya.meiro.downloads.Online.unmetered.value

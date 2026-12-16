@@ -65,7 +65,7 @@ class PlaybackService : MediaSessionService() {
             val container = (application as MeiroApplication).container()
             val store = FileQueueStore(queueFile(this@PlaybackService))
             val e = PlaybackEngine(
-                this@PlaybackService, player, AudioResolver(this@PlaybackService, scope, local = container::localAudio),
+                this@PlaybackService, player, AudioResolver(this@PlaybackService, scope, local = container::localAudio, lowQuality = container::lowQualityNow),
                 container.playStore(), container.engine.deviceName, scope, PlaybackHost::publish,
                 upNextSource = container.upNextSource, suggestions = container::suggestionPicks,
                 autoPlayInitially = container.autoPlay(), saveAutoPlay = container::saveAutoPlay,
@@ -74,6 +74,7 @@ class PlaybackService : MediaSessionService() {
                 queueStore = store,
                 onSession = { queuePlayer?.refresh() },
                 resumePoints = ResumePoints.of(ResumePoints.file(this@PlaybackService)),
+                normalize = container::loudnessOn, loudness = container.loudnessSource,
             )
             engine = e
             // The last run's queue shows in the mini player, paused (nothing is resolved until play).

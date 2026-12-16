@@ -45,19 +45,23 @@ class AudioResolver(
     private val context: Context, scope: CoroutineScope, private val log: (String) -> Unit = { Log.i(TAG, it) },
     /** `findAudio`'s first two places: the downloaded file, then the playback cache's (M5). */
     private val local: (QItem) -> java.io.File? = { null },
+    /** Whether a streamed YouTube Music track is resolved in the low format now (mobile data and "Mobil veride ses kalitesi" on). */
+    private val lowQuality: () -> Boolean = { false },
 ) : TrackResolver {
     private val pids = AtomicLong()
 
-    private val ytm = UrlCache<Resolved>(scope) { id -> resolveYtm(id) }
+    private val ytm = UrlCache<Resolved>(scope) { id -> resolveYtm(id, false) }
+    private val ytmLow = UrlCache<Resolved>(scope) { id -> resolveYtm(id, true) }
     private val sc = UrlCache<Resolved>(scope) { url -> resolveSoundCloud(url) }
 
-    private fun cacheFor(item: QItem) = if (item.provider() == Source.SOUNDCLOUD) sc else ytm
+    /** A stream follows the network it starts on; a download or a cache copy always takes the best ([network]). */
+    private fun cacheFor(item: QItem) = if (item.provider() == Source.SOUNDCLOUD) sc else if (lowQuality()) ytmLow else ytm
 
     /** `findAudio`: the downloaded file, then the playback cache, then a resolve over the network. */
     override suspend fun get(item: QItem): Resolved = localFile(item) ?: cacheFor(item).get(item.key)
 
     /** Only the network (a download or the cache's copy needs the stream URL, never the local file). */
-    suspend fun network(item: QItem): Resolved = cacheFor(item).get(item.key)
+    suspend fun network(item: QItem): Resolved = (if (item.provider() == Source.SOUNDCLOUD) sc else ytm).get(item.key)
 
     /** The URL already in the cache or a local file, if any (no resolve is started). */
     override fun cached(item: QItem): Resolved? = localFile(item) ?: cacheFor(item).cached(item.key)
@@ -68,22 +72,22 @@ class AudioResolver(
     }
 
     /** Drops a track's URL so the next [get] resolves again (it stopped working, or the network changed). */
-    override fun forget(item: QItem) = cacheFor(item).forget(item.key)
+    override fun forget(item: QItem) { if (item.provider() == Source.SOUNDCLOUD) sc.forget(item.key) else { ytm.forget(item.key); ytmLow.forget(item.key) } }
 
     /** yt-dlp is set up once per process, shared with the SoundCloud search ([YtdlpSetup]). */
     private suspend fun ensureInit() = YtdlpSetup.ensure(context, log)
 
-    private suspend fun resolveYtm(id: String): Resolved {
+    private suspend fun resolveYtm(id: String, low: Boolean): Resolved {
         ensureInit()
         val t0 = System.nanoTime()
         val url = try {
-            run(ytmArgs(id, true), "ytm-v")
+            run(ytmArgs(id, true, low), "ytm-v")
         } catch (e: ResolveException) {
             log("resolve: js-less failed for ytm:$id, retrying with the solver: ${e.message}")
-            run(ytmArgs(id, false), "ytm-d")
+            run(ytmArgs(id, false, low), "ytm-d")
         }
         val r = Resolved(url, durationMsFromUrl(url), false)
-        log("resolve: ytm:$id ok in ${(System.nanoTime() - t0) / 1_000_000} ms duration=${r.durationMs} ms ${urlShape(url)}")
+        log("resolve: ytm:$id quality=${if (low) "low (abr<=75)" else "high"} ok in ${(System.nanoTime() - t0) / 1_000_000} ms duration=${r.durationMs} ms ${urlShape(url)}")
         return r
     }
 

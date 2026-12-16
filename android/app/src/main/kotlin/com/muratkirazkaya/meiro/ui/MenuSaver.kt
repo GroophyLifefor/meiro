@@ -22,7 +22,7 @@ object MenuSaver {
             m.newFor?.let { put("newFor", target(it)) }
             put("newName", m.newName)
             m.list?.takeIf { it.listId != null && it.load == null }?.let { put("list", it.listId) }
-            m.rename?.let { put("rename", JSONObject().put("id", it.first).put("name", it.second)) }
+            m.rename?.let { put("rename", JSONObject().put("id", it.id).put("name", it.typed).put("original", it.original)) }
             m.delete?.let { put("delete", JSONObject().put("id", it.first).put("name", it.second)) }
             m.link?.let { l -> put("link", JSONObject().apply { l.song?.let { put("song", QueueJson.item(it)) }; l.artist?.let { put("artist", it) } }) }
         }.toString()
@@ -36,7 +36,7 @@ object MenuSaver {
         m.newFor = o.optJSONObject("newFor")?.let(::target)
         m.newName = o.optString("newName", "")
         m.list = o.optString("list", "").takeIf { it.isNotEmpty() }?.let { id -> library(id)?.let { ListMenuTarget.own(it) } }
-        m.rename = o.optJSONObject("rename")?.let { it.optString("id") to it.optString("name") }
+        m.rename = o.optJSONObject("rename")?.let { Rename(it.optString("id"), it.optString("original", it.optString("name")), it.optString("name")) }
         m.delete = o.optJSONObject("delete")?.let { it.optString("id") to it.optString("name") }
         m.link = o.optJSONObject("link")?.let { l ->
             LinkTarget(l.optJSONObject("song")?.let { QueueJson.decodeItem(it) }, l.optString("artist", "").takeIf { it.isNotEmpty() })

@@ -37,6 +37,7 @@ class FakePlayer(looper: Looper) : SimpleBasePlayer(looper) {
     var pbState = Player.STATE_IDLE
     var positionMs = 0L
     var suppression = Player.PLAYBACK_SUPPRESSION_REASON_NONE
+    var volumeNow = 1f
     val commands = mutableListOf<String>()
     fun refresh() = invalidateState()
 
@@ -45,16 +46,19 @@ class FakePlayer(looper: Looper) : SimpleBasePlayer(looper) {
             Player.Commands.Builder().addAll(
                 Player.COMMAND_PLAY_PAUSE, Player.COMMAND_PREPARE, Player.COMMAND_STOP, Player.COMMAND_SET_MEDIA_ITEM,
                 Player.COMMAND_CHANGE_MEDIA_ITEMS, Player.COMMAND_GET_CURRENT_MEDIA_ITEM, Player.COMMAND_GET_TIMELINE,
-                Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, Player.COMMAND_SET_VOLUME, Player.COMMAND_GET_VOLUME,
             ).build(),
         )
         .setPlayWhenReady(ready, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
         .setPlaybackState(pbState)
         .setPlaybackSuppressionReason(suppression)
+        .setVolume(volumeNow)
         .setPlaylist(items.mapIndexed { i, m -> MediaItemData.Builder("${m.mediaId}#$i").setMediaItem(m).setDurationUs(200_000_000L).build() })
         .setCurrentMediaItemIndex(0)
         .setContentPositionMs(positionMs)
         .build()
+
+    override fun handleSetVolume(volume: Float): ListenableFuture<*> { volumeNow = volume; return Futures.immediateVoidFuture() }
 
     private fun done(): ListenableFuture<*> = Futures.immediateVoidFuture()
 
@@ -331,5 +335,27 @@ class PlaybackEngineTest {
         assertNull(QueueJson.decode("{\"items\":[]}"))
         engine.restore(null)
         assertTrue(ui.isEmpty() || ui.last() == null)
+    }
+
+    // W8 item 4: "Ses seviyesini dengele": the loud track is played quieter by what YouTube states, and the log says by how much.
+    @Test fun aLoudTrackIsPlayedQuieterWhileNormalisingIsOn() {
+        var on = true
+        val e = PlaybackEngine(
+            ApplicationProvider.getApplicationContext(), player, resolver,
+            object : PlayStore { override fun begin(entry: HistoryEntry) {} override fun finish(eventId: String, playedMs: Long, completed: Boolean) {} },
+            "test", scope, { ui += it }, log = { logs += it }, newId = { "id" }, queueStore = MemoryStore(), io = Dispatchers.Main.immediate,
+            normalize = { on }, loudness = LoudnessSource { item -> if (item.key == "t1") 6f else null },
+        )
+        e.playQueue(tracks, 0, QueueContext(name = "L"))
+        resolver.answer("t1"); idle()
+        player.pbState = Player.STATE_READY; player.ready = true; player.refresh(); idle()
+        assertEquals(Loudness.volumeFor(6f), player.volumeNow, 0.001f)
+        assertTrue(logs.toString(), logs.any { it.startsWith("loudness: t1 loudnessDb=6.0 gain -6.0 dB volume=0.501") })
+        // Off, the volume goes back to 1 at once.
+        on = false
+        e.applyLoudness(); idle()
+        assertEquals(1f, player.volumeNow, 0f)
+        assertTrue(logs.toString(), logs.any { it.startsWith("loudness: off, volume 1") })
+        e.release()
     }
 }

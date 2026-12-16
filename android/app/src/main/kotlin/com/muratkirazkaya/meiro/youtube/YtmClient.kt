@@ -314,6 +314,15 @@ class YtmClient(
      * M6h, `RateTrack` (`rating.go:27`): likes [videoId] (`like/like`) or takes the like back (`like/removelike`), the
      * video as the target. Needs [auth]. A 200 that carries an "error" object throws (`writeFailure`).
      */
+    /**
+     * YouTube's statement of how loud a track was mastered against its reference level (`audioConfig.loudnessDb` of the
+     * player answer; null when the answer has none or does not come). The anonymous Android Music client is asked.
+     */
+    suspend fun loudnessDb(videoId: String): Float? {
+        val body = execute("player", JSONObject().put("videoId", videoId).put("contentCheckOk", true).put("racyCheckOk", true), android = true)
+        return YtmLoudness.parse(body)
+    }
+
     suspend fun rateTrack(videoId: String, like: Boolean) {
         if (auth == null) throw YtmException("youtube: RateTrack requires cookie authentication")
         val id = videoId.trim()

@@ -277,7 +277,7 @@
    ],
    "kind": "control",
    "role": null,
-   "ariaLabel": null,
+   "ariaLabel": "Sırala",
    "text": null,
    "icon": null,
    "bbox": {

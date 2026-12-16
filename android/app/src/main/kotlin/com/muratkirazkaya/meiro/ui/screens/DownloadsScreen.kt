@@ -1,5 +1,6 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.components.TextButton
 import com.muratkirazkaya.meiro.ui.components.RowType
 import com.muratkirazkaya.meiro.ui.components.stableKeys
 import androidx.compose.foundation.background
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,7 +57,14 @@ data class MeterUi(
 )
 
 /** One row of "İniyor": a list or a track on its way. */
-data class PendingRowUi(val id: String, val title: String, val meta: String, val progress: Float, val cover: CoverSpec)
+data class PendingRowUi(
+    val id: String, val title: String, val meta: String, val progress: Float, val cover: CoverSpec,
+    /** Nothing can start (Wi-Fi only on mobile data): the row offers "Şimdi indir". */
+    val waiting: Boolean = false,
+)
+
+/** One row of "İndirilemedi": a track that did not download, with "Tekrar dene". */
+data class FailedRowUi(val key: String, val title: String, val meta: String, val cover: CoverSpec)
 
 /** What the downloads tab shows. */
 data class DownloadsUi(
@@ -63,12 +72,20 @@ data class DownloadsUi(
     val pending: List<PendingRowUi> = emptyList(),
     val rows: List<SongRowData> = emptyList(),
     val offline: Boolean = false,
+    val failed: List<FailedRowUi> = emptyList(),
+    /** The sort button names the order in use. */
+    val sortLabel: String = "Sırala · en yeni",
 )
 
 class DownloadsActions(
     val onStopAll: () -> Unit = {},
     val onStop: (String) -> Unit = {},
     val onSort: () -> Unit = {},
+    /** "Şimdi indir" on a batch that waits for Wi-Fi. */
+    val onNow: (String) -> Unit = {},
+    val onRetry: (Int) -> Unit = {},
+    val onRetryAll: () -> Unit = {},
+    val onDismissFailed: (Int) -> Unit = {},
     val onRow: (Int) -> Unit = {},
     val onMore: (Int) -> Unit = {},
     val onLink: (Int) -> Unit = {},
@@ -103,10 +120,14 @@ fun DownloadsScreen(ui: DownloadsUi, playing: Boolean, actions: DownloadsActions
             item(key = "meter") { Meter(ui.meter) }
             if (ui.pending.isNotEmpty()) {
                 item(key = "pending.head") { SectionHead("İniyor", "pending.title", "Hepsini durdur", "pending.stopBtn", actions.onStopAll) }
-                itemsIndexed(ui.pending, key = { _, r -> "p/" + r.id }, contentType = { _, _ -> RowType.Pending }) { i, r -> PendingRow("batch${i + 1}", r) { actions.onStop(r.id) } }
+                itemsIndexed(ui.pending, key = { _, r -> "p/" + r.id }, contentType = { _, _ -> RowType.Pending }) { i, r -> PendingRow("batch${i + 1}", r, { actions.onNow(r.id) }) { actions.onStop(r.id) } }
+            }
+            if (ui.failed.isNotEmpty()) {
+                item(key = "failed.head") { SectionHead("İndirilemedi", "failed.title", "Hepsini dene", "failed.retryAll", actions.onRetryAll) }
+                itemsIndexed(ui.failed, key = { _, r -> "f/" + r.key }, contentType = { _, _ -> RowType.Pending }) { i, r -> FailedRow("failed${i + 1}", r, { actions.onRetry(i) }) { actions.onDismissFailed(i) } }
             }
             if (ui.rows.isNotEmpty()) {
-                item(key = "songs.head") { SectionHead("Şarkılar", "songs.title", "Sırala", "songs.sortBtn", actions.onSort) }
+                item(key = "songs.head") { SectionHead("Şarkılar", "songs.title", ui.sortLabel, "songs.sortBtn", actions.onSort) }
                 val rowKeys = stableKeys(ui.rows, "s/") { it.key }
                 itemsIndexed(ui.rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> RowType.Song }) { i, r ->
                     SongRow("song${i + 1}", r, playing, { actions.onRow(i) }, modifier = Modifier.animateItem(), onMore = { actions.onMore(i) }, onLink = { actions.onLink(i) })
@@ -177,7 +198,7 @@ private fun BarPart(key: String, width: androidx.compose.ui.unit.Dp, color: Colo
  * state, the progress bar (4dp, 2dp radius) and × that stops it.
  */
 @Composable
-private fun PendingRow(p: String, r: PendingRowUi, onStop: () -> Unit) {
+private fun PendingRow(p: String, r: PendingRowUi, onNow: () -> Unit, onStop: () -> Unit) {
     val c = Meiro.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
@@ -194,7 +215,27 @@ private fun PendingRow(p: String, r: PendingRowUi, onStop: () -> Unit) {
                 val f = r.progress.coerceIn(0f, 1f)
                 if (f > 0f) Box(Modifier.fillMaxWidth(f).fillMaxHeight().inv("$p.prog.fill", bg = c.primary, radiusDp = 0f).background(c.primary))
             }
+            // Waiting for Wi-Fi: "Şimdi indir" downloads on mobile data this once (under the bar, in line with the title).
+            if (r.waiting) Box(Modifier.padding(top = 2.dp).offset(x = (-12).dp)) { TextButton("$p.nowBtn", "Şimdi indir", onNow) }
         }
         IconButton("$p.closeBtn", "$p.close.icon", MeiroIcons.Close, c.onSurfaceVariant, onStop)
+    }
+}
+
+/** A row of "İndirilemedi": cover, the track, "Tekrar dene" and × (it is not tried again). */
+@Composable
+private fun FailedRow(p: String, r: FailedRowUi, onRetry: () -> Unit, onDismiss: () -> Unit) {
+    val c = Meiro.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Cover(r.cover, 8.dp, "$p.cover", Modifier.size(48.dp))
+        Column(Modifier.weight(1f)) {
+            MText(r.title, MeiroType.ListTitle, c.onSurface, "$p.title", Modifier.fillMaxWidth(), maxLines = 1)
+            MText(r.meta, MeiroType.ListMeta, c.onSurfaceVariant, "$p.meta", maxLines = 1)
+        }
+        TextButton("$p.retryBtn", "Tekrar dene", onRetry)
+        IconButton("$p.closeBtn", "$p.close.icon", MeiroIcons.Close, c.onSurfaceVariant, onDismiss)
     }
 }

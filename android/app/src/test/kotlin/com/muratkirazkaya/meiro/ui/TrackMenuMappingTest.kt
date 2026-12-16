@@ -29,8 +29,8 @@ class TrackMenuMappingTest {
     @Test fun linkWordsAreTheMocks() {
         assertEquals("eşleşti", TrackMenuMapping.linkText(LinkState.MATCHED))
         assertEquals("diğer", TrackMenuMapping.linkText(LinkState.OTHER))
-        assertEquals("unknown", TrackMenuMapping.linkText(LinkState.UNKNOWN))
-        assertEquals("unknown", TrackMenuMapping.linkText(null))
+        assertEquals("bağsız", TrackMenuMapping.linkText(LinkState.UNKNOWN))
+        assertEquals("bağsız", TrackMenuMapping.linkText(null))
     }
 
     @Test fun menuShowsTheProvidersTheAlbumAndTheListItem() {

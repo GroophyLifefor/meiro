@@ -1,5 +1,6 @@
 package com.muratkirazkaya.meiro.ui
 
+import com.muratkirazkaya.meiro.ui.screens.FailedRowUi
 import com.muratkirazkaya.meiro.data.LinkState
 import com.muratkirazkaya.meiro.data.Source
 import com.muratkirazkaya.meiro.downloads.AudioCache
@@ -30,6 +31,12 @@ object DownloadsMapping {
         )
     }
 
+    /** The summary notification when the queue ends: "12 şarkı indirildi · 2 indirilemedi". */
+    fun summary(done: Int, failed: Int): String = listOfNotNull(
+        if (done > 0) "$done şarkı indirildi" else null,
+        if (failed > 0) (if (done == 0) "$failed şarkı indirilemedi" else "$failed indirilemedi") else null,
+    ).joinToString(" · ").ifEmpty { "İndirme bitti" }
+
     /** A row of "İniyor": a list says how many of its tracks are kept, a single track its percent, a waiting one "sırada". */
     fun pending(b: DownloadBatch): PendingRowUi {
         val meta = if (b.single) {
@@ -42,7 +49,7 @@ object DownloadsMapping {
                 if (b.running == 0 && b.done + b.failed < b.total) (if (b.waitingWifi) "Wi-Fi bekleniyor" else "sırada") else null,
             ).joinToString(" · ")
         }
-        return PendingRowUi(b.id, b.name, meta, b.progress, CoverSpec(b.cover.takeIf { it.startsWith("http") }, hue(b.id + b.name)))
+        return PendingRowUi(b.id, b.name, meta, b.progress, CoverSpec(b.cover.takeIf { it.startsWith("http") }, hue(b.id + b.name)), waiting = b.waitingWifi)
     }
 
     fun sorted(items: List<DownloadItem>, sort: DownloadSort): List<DownloadItem> = when (sort) {
@@ -68,8 +75,15 @@ object DownloadsMapping {
 
     fun build(
         items: List<DownloadItem>, batches: List<DownloadBatch>, meter: MeterUi, linkState: (String, String) -> String?,
-        playingKey: String?, offline: Boolean,
-    ) = DownloadsUi(meter, batches.map(::pending), items.map { row(it, linkState(it.source, it.key), playingKey) }, offline)
+        playingKey: String?, offline: Boolean, failed: List<com.muratkirazkaya.meiro.downloads.FailedDownload> = emptyList(), sort: DownloadSort = DownloadSort.Newest,
+    ) = DownloadsUi(
+        meter, batches.map(::pending), items.map { row(it, linkState(it.source, it.key), playingKey) }, offline,
+        failed.map { FailedRowUi(it.item.provider() + ":" + it.item.key, it.item.title, listOf(it.item.artist, "indirilemedi").filter { s -> s.isNotEmpty() }.joinToString(" · "), CoverSpec(it.item.thumbnail.takeIf { u -> u.startsWith("http") }, hue(it.item.key))) },
+        sortLabel(sort),
+    )
+
+    /** The sort button names the order in use ("Sırala · en yeni"). */
+    fun sortLabel(sort: DownloadSort) = "Sırala · ${sort.label}"
 
     private fun hue(s: String) = (s.hashCode() and 0x7fffffff) % 360
 }

@@ -156,6 +156,9 @@ class YtmLikes(
         return true
     }
 
+    /** A YouTube Music account is signed in (the heart has nothing to do without one). */
+    val signedIn: Boolean get() = session.value != null
+
     private fun set(id: String, status: LikeStatus) = _state.update { it + (id to status) }
 
     private fun setIfUnknown(id: String, status: LikeStatus) {

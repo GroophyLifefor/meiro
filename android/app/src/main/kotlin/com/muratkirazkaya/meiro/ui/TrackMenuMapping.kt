@@ -1,5 +1,6 @@
 package com.muratkirazkaya.meiro.ui
 
+import com.muratkirazkaya.meiro.data.isZero
 import com.muratkirazkaya.meiro.data.Item
 import com.muratkirazkaya.meiro.data.Library
 import com.muratkirazkaya.meiro.data.LinkState
@@ -24,11 +25,14 @@ data class MenuTarget(val item: QItem, val listId: String? = null, val albumArt:
 
 /** The track menu, the add-to sheet and the list menu built from the store and the queue's tracks. */
 object TrackMenuMapping {
-    /** The mock's words right of "MusicBrainz'e bağla": "eşleşti", "diğer", else "unknown". */
+    /** What the menu says of a song with no link yet (the wire state stays "unknown"). */
+    const val UNLINKED = "bağsız"
+
+    /** The mock's words right of "MusicBrainz'e bağla": "eşleşti", "diğer", else "bağsız". */
     fun linkText(state: String?): String = when (state) {
         LinkState.MATCHED -> "eşleşti"
         LinkState.OTHER -> "diğer"
-        else -> "unknown"
+        else -> UNLINKED
     }
 
     private fun provider(src: String) = if (src == Source.SOUNDCLOUD) Provider.Sc else Provider.Ytm
@@ -75,6 +79,30 @@ object TrackMenuMapping {
         val mix = HomeMapping.dailyMix(libs, dailyMixId)?.id
         return libs.filter { it.id != mix }.map { ListRowData(it.id, it.name, "${it.items.size} parça", it.coverSpec()) }
     }
+
+    /** The add-to sheet: [recent] are the lists a track went to last (newest first), [lists] all of them, [filterable] when a filter helps. */
+    data class AddToUi(val recent: List<ListRowData>, val lists: List<ListRowData>, val filterable: Boolean)
+
+    /** A filter field shows when the user has more lists than this. */
+    const val ADDTO_FILTER_OVER = 8
+    const val ADDTO_RECENT = 3
+
+    /**
+     * The add-to sheet for [target]: a list that holds it is marked ([ListRowData.holds]); "Son kullanılan" is the (up to
+     * three) lists whose newest track was added last, only those that had one added at all.
+     */
+    fun addTo(libs: List<Library>, dailyMixId: String, target: com.muratkirazkaya.meiro.data.Item): AddToUi {
+        val mix = HomeMapping.dailyMix(libs, dailyMixId)?.id
+        val own = libs.filter { it.id != mix }
+        fun row(l: Library) = ListRowData(l.id, l.name, "${l.items.size} parça", l.coverSpec(), holds = heldIn(l, target) != null)
+        val recent = own.map { it to (it.items.maxOfOrNull { i -> i.addedAt } ?: com.muratkirazkaya.meiro.data.Rfc3339Nano.ZERO) }
+            .filter { !it.second.isZero }.sortedByDescending { it.second }.take(ADDTO_RECENT).map { row(it.first) }
+        return AddToUi(recent, own.map(::row), own.size > ADDTO_FILTER_OVER)
+    }
+
+    /** The track of [lib] that is [target] (the same track or the same recording from the other provider), null when it is not in the list. */
+    fun heldIn(lib: Library, target: com.muratkirazkaya.meiro.data.Item): com.muratkirazkaya.meiro.data.Item? =
+        lib.items.firstOrNull { com.muratkirazkaya.meiro.data.LibraryStore.sameItem(it, target) }
 
     /** The list menu of one of the user's lists: how many of its tracks are not linked to MusicBrainz. */
     fun listMenu(lib: Library): ListMenuUi = ListMenuUi(lib.items.count { it.state != LinkState.MATCHED && it.state != LinkState.OTHER }, own = true)

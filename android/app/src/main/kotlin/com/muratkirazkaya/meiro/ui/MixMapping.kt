@@ -10,6 +10,10 @@ import java.util.Locale
 
 /** What the Daily mix page and the Daily mix's library row show, from the stored mix list. */
 object MixMapping {
+    /** The text the mix's share button sends: its name and every track as "1. Title · Artist". */
+    fun shareText(items: List<com.muratkirazkaya.meiro.data.Item>): String =
+        (listOf("Daily mix") + items.mapIndexed { i, t -> "${i + 1}. ${t.title}${if (t.artist.isNotBlank()) " · ${t.artist}" else ""}" }).joinToString("\n")
+
     private val Turkish = Locale.forLanguageTag("tr")
 
     /**

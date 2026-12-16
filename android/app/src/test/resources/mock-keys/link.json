@@ -594,6 +594,14 @@
    "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.acts:nth-child(6)>button.btn.filled:nth-child(3)",
    "key": "link.ok",
    "styleFrom": "link.ok.label"
+  },
+  {
+   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>label.searchbar:nth-child(4)>button.ibtn:nth-child(3)",
+   "key": "link.field.clearBtn"
+  },
+  {
+   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>label.searchbar:nth-child(4)>button.ibtn:nth-child(3)>svg:nth-child(1)",
+   "key": "link.field.clear.icon"
   }
  ],
  "aux": [

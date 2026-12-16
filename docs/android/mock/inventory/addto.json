@@ -6040,18 +6040,17 @@
      "dark": "rgb(0, 0, 0)"
     }
    },
-   "occluded": true,
+   "occluded": false,
    "visibleIn": [
     "light",
     "dark"
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)",
    "tag": "div",
    "classes": [
     "sheet",
-    "tall",
     "open"
    ],
    "kind": "surface",
@@ -6061,9 +6060,9 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 99,
+    "y": 459,
     "w": 370,
-    "h": 725
+    "h": 365
    },
    "offscreen": false,
    "clipped": false,
@@ -6102,7 +6101,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.handle:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.handle:nth-child(1)",
    "tag": "div",
    "classes": [
     "handle"
@@ -6114,7 +6113,7 @@
    "icon": null,
    "bbox": {
     "x": 169,
-    "y": 115,
+    "y": 475,
     "w": 32,
     "h": 4
    },
@@ -6155,7 +6154,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.shead:nth-child(2)>h3:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.shead:nth-child(2)>h3:nth-child(1)",
    "tag": "h3",
    "classes": [],
    "kind": "text",
@@ -6165,7 +6164,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 142,
+    "y": 502,
     "w": 278,
     "h": 26
    },
@@ -6206,7 +6205,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.shead:nth-child(2)>button.ibtn:nth-child(2)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.shead:nth-child(2)>button.ibtn:nth-child(2)",
    "tag": "button",
    "classes": [
     "ibtn"
@@ -6218,7 +6217,7 @@
    "icon": null,
    "bbox": {
     "x": 306,
-    "y": 131,
+    "y": 491,
     "w": 48,
     "h": 48
    },
@@ -6259,7 +6258,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.shead:nth-child(2)>button.ibtn:nth-child(2)>svg:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.shead:nth-child(2)>button.ibtn:nth-child(2)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -6269,7 +6268,7 @@
    "icon": "close",
    "bbox": {
     "x": 318,
-    "y": 143,
+    "y": 503,
     "w": 24,
     "h": 24
    },
@@ -6310,7 +6309,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>button.mi:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>button.mi:nth-child(1)",
    "tag": "button",
    "classes": [
     "mi"
@@ -6322,7 +6321,7 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 191,
+    "y": 551,
     "w": 370,
     "h": 52
    },
@@ -6363,7 +6362,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>button.mi:nth-child(1)>svg:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>button.mi:nth-child(1)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -6373,7 +6372,7 @@
    "icon": "add",
    "bbox": {
     "x": 20,
-    "y": 205,
+    "y": 565,
     "w": 24,
     "h": 24
    },
@@ -6414,7 +6413,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.div:nth-child(2)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.div:nth-child(2)",
    "tag": "div",
    "classes": [
     "div"
@@ -6426,7 +6425,7 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 247,
+    "y": 607,
     "w": 370,
     "h": 1
    },
@@ -6467,7 +6466,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(3)>div.cv:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(3)>div.cv:nth-child(1)",
    "tag": "div",
    "classes": [
     "cv"
@@ -6479,7 +6478,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 260,
+    "y": 620,
     "w": 48,
     "h": 48
    },
@@ -6520,7 +6519,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(3)>div.t:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(3)>div.t:nth-child(2)>b:nth-child(1)",
    "tag": "b",
    "classes": [],
    "kind": "text",
@@ -6530,7 +6529,7 @@
    "icon": null,
    "bbox": {
     "x": 76,
-    "y": 264,
+    "y": 624,
     "w": 290,
     "h": 22
    },
@@ -6571,7 +6570,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(3)>div.t:nth-child(2)>span.meta:nth-child(2)>span.src:nth-child(1)>svg:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(3)>div.t:nth-child(2)>span.meta:nth-child(2)>span.src:nth-child(1)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -6581,7 +6580,7 @@
    "icon": "logo:meiro",
    "bbox": {
     "x": 76,
-    "y": 288,
+    "y": 648,
     "w": 14,
     "h": 14
    },
@@ -6622,7 +6621,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(3)>div.t:nth-child(2)>span.meta:nth-child(2)>span.txt:nth-child(2)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(3)>div.t:nth-child(2)>span.meta:nth-child(2)>span.txt:nth-child(2)",
    "tag": "span",
    "classes": [
     "txt"
@@ -6634,7 +6633,7 @@
    "icon": null,
    "bbox": {
     "x": 96,
-    "y": 286,
+    "y": 646,
     "w": 52.5,
     "h": 18
    },
@@ -6675,7 +6674,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(4)>div.cv:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(4)>div.cv:nth-child(1)",
    "tag": "div",
    "classes": [
     "cv"
@@ -6687,7 +6686,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 324,
+    "y": 684,
     "w": 48,
     "h": 48
    },
@@ -6728,7 +6727,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(4)>div.t:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(4)>div.t:nth-child(2)>b:nth-child(1)",
    "tag": "b",
    "classes": [],
    "kind": "text",
@@ -6738,7 +6737,7 @@
    "icon": null,
    "bbox": {
     "x": 76,
-    "y": 328,
+    "y": 688,
     "w": 290,
     "h": 22
    },
@@ -6779,7 +6778,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(4)>div.t:nth-child(2)>span.meta:nth-child(2)>span.src:nth-child(1)>svg:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(4)>div.t:nth-child(2)>span.meta:nth-child(2)>span.src:nth-child(1)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -6789,7 +6788,7 @@
    "icon": "logo:meiro",
    "bbox": {
     "x": 76,
-    "y": 352,
+    "y": 712,
     "w": 14,
     "h": 14
    },
@@ -6830,7 +6829,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(4)>div.t:nth-child(2)>span.meta:nth-child(2)>span.txt:nth-child(2)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(4)>div.t:nth-child(2)>span.meta:nth-child(2)>span.txt:nth-child(2)",
    "tag": "span",
    "classes": [
     "txt"
@@ -6842,7 +6841,7 @@
    "icon": null,
    "bbox": {
     "x": 96,
-    "y": 350,
+    "y": 710,
     "w": 48.5,
     "h": 18
    },
@@ -6883,7 +6882,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(5)>div.cv:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(5)>div.cv:nth-child(1)",
    "tag": "div",
    "classes": [
     "cv"
@@ -6895,7 +6894,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 388,
+    "y": 748,
     "w": 48,
     "h": 48
    },
@@ -6936,7 +6935,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(5)>div.t:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(5)>div.t:nth-child(2)>b:nth-child(1)",
    "tag": "b",
    "classes": [],
    "kind": "text",
@@ -6946,7 +6945,7 @@
    "icon": null,
    "bbox": {
     "x": 76,
-    "y": 392,
+    "y": 752,
     "w": 290,
     "h": 22
    },
@@ -6987,7 +6986,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(5)>div.t:nth-child(2)>span.meta:nth-child(2)>span.src:nth-child(1)>svg:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(5)>div.t:nth-child(2)>span.meta:nth-child(2)>span.src:nth-child(1)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -6997,7 +6996,7 @@
    "icon": "logo:meiro",
    "bbox": {
     "x": 76,
-    "y": 416,
+    "y": 776,
     "w": 14,
     "h": 14
    },
@@ -7038,7 +7037,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.tall.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(5)>div.t:nth-child(2)>span.meta:nth-child(2)>span.txt:nth-child(2)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.sbody:nth-child(3)>div.row:nth-child(5)>div.t:nth-child(2)>span.meta:nth-child(2)>span.txt:nth-child(2)",
    "tag": "span",
    "classes": [
     "txt"
@@ -7050,7 +7049,7 @@
    "icon": null,
    "bbox": {
     "x": 96,
-    "y": 414,
+    "y": 774,
     "w": 52.5,
     "h": 18
    },

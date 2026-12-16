@@ -39,7 +39,7 @@ import org.robolectric.annotation.GraphicsMode
 private val Bars = SystemBars(36.dp, 16.dp)
 
 /** The mock's track menu: opened on s7 ("Gece Yarısı (canlı)", Anıl Kaya, SoundCloud only, unknown, no album). */
-val MockMenu = TrackMenuUi("Gece Yarısı (canlı)", "Anıl Kaya", CoverSpec(null, 220), "unknown", listOf(Provider.Sc))
+val MockMenu = TrackMenuUi("Gece Yarısı (canlı)", "Anıl Kaya", CoverSpec(null, 220), "bağsız", listOf(Provider.Sc))
 
 /** The mock's add-to rows. */
 val MockAddTo = listOf(
@@ -147,7 +147,7 @@ class MenuScreenTest {
         for (t in listOf("lmenu.copy", "lmenu.download", "lmenu.rename", "lmenu.link", "lmenu.delete")) rule.onNodeWithTag(t, useUnmergedTree = true).performClick()
         assertEquals(listOf("copy", "download", "rename", "link", "delete"), calls)
         val n = rule.onNodeWithTag("lmenu.link.state", useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text]
-        assertEquals("4 unknown", n.joinToString { it.text })
+        assertEquals("4 bağsız", n.joinToString { it.text })
     }
 
     @Test fun albumListMenuHasNoRenameOrDelete() {

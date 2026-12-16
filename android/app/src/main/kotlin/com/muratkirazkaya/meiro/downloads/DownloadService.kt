@@ -132,6 +132,8 @@ class DownloadService : Service() {
     companion object {
         const val CHANNEL = "downloads"
         const val NOTIFICATION_ID = 7301
+        /** The notification that says how the queue ended (it stays until it is tapped or swiped away). */
+        const val SUMMARY_ID = 7302
         const val ACTION_STOP = "com.muratkirazkaya.meiro.downloads.STOP"
         private const val WAKE_MS = 10L * 60 * 1000
 

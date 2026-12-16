@@ -18,6 +18,7 @@ import com.muratkirazkaya.meiro.AppContainer
 import com.muratkirazkaya.meiro.data.Item
 import com.muratkirazkaya.meiro.data.Library
 import com.muratkirazkaya.meiro.playback.PlaybackHost
+import com.muratkirazkaya.meiro.ui.components.SnackExtra
 import com.muratkirazkaya.meiro.ui.components.SnackUndo
 import com.muratkirazkaya.meiro.ui.TrackMenuMapping.toListItem
 import com.muratkirazkaya.meiro.ui.screens.AddToSheet
@@ -57,6 +58,9 @@ data class ListMenuTarget(
     }
 }
 
+/** The rename sheet: the list, the name it has, and the name being typed. */
+data class Rename(val id: String, val original: String, val typed: String)
+
 /** What the link sheet links: a song (to a MusicBrainz recording), or an artist by name. */
 data class LinkTarget(val song: QItem? = null, val artist: String? = null) {
     companion object {
@@ -66,7 +70,13 @@ data class LinkTarget(val song: QItem? = null, val artist: String? = null) {
 }
 
 /** Opens the track menu, the list menu and the link sheet from any screen (provided by the shell). */
-class MenuOpeners(val track: (MenuTarget) -> Unit, val list: (ListMenuTarget) -> Unit, val link: (LinkTarget) -> Unit = {}, val sort: (SortTarget) -> Unit = {})
+class MenuOpeners(
+    val track: (MenuTarget) -> Unit, val list: (ListMenuTarget) -> Unit, val link: (LinkTarget) -> Unit = {}, val sort: (SortTarget) -> Unit = {},
+    val libSort: (LibSortTarget) -> Unit = {},
+)
+
+/** The Library's order sheet: the order in use, and what a pick does. */
+class LibSortTarget(val sort: LibrarySort, val onPick: (LibrarySort) -> Unit)
 
 /** M6h: the playlist page's order sheet: the order shown, and what a pick does. */
 class SortTarget(val sort: PlSort, val onPick: (PlSortField) -> Unit)
@@ -81,22 +91,25 @@ class MenuState {
     /** The new-list sheet opened from the add-to sheet: the new list will hold this track. */
     var newFor by mutableStateOf<MenuTarget?>(null)
     var newName by mutableStateOf("")
-    /** The rename sheet (list id and the name being typed). */
-    var rename by mutableStateOf<Pair<String, String>?>(null)
+    /** The rename sheet. */
+    var rename by mutableStateOf<Rename?>(null)
     /** The link sheet (`SHEET.link`). */
     var link by mutableStateOf<LinkTarget?>(null)
     /** "Listeyi sil" asks first (`SHEET.dellist`): the list id and its name. */
     var delete by mutableStateOf<Pair<String, String>?>(null)
     /** M6h: the playlist page's order sheet (`SHEET.plsort`). */
     var sort by mutableStateOf<SortTarget?>(null)
+    /** The Library's order sheet (`SHEET.libsort`): what it is now, and what a pick does. */
+    var libSort by mutableStateOf<LibSortTarget?>(null)
 
-    val open get() = track != null || list != null || addTo != null || newFor != null || rename != null || link != null || delete != null || sort != null
+    val open get() = track != null || list != null || addTo != null || newFor != null || rename != null || link != null || delete != null || sort != null || libSort != null
 
     /** Back closes the sheet on top. */
     fun back() {
         when {
             link != null -> link = null
             sort != null -> sort = null
+            libSort != null -> libSort = null
             delete != null -> delete = null
             rename != null -> rename = null
             newFor != null -> newFor = null
@@ -108,7 +121,11 @@ class MenuState {
 }
 
 /** Where a menu item leads outside the sheets: the artist and album pages, and the full player closing on the way. */
-class MenuNav(val openArtist: (String) -> Unit, val openAlbum: (String) -> Unit, val closePlayer: () -> Unit)
+class MenuNav(
+    val openArtist: (String) -> Unit, val openAlbum: (String) -> Unit, val closePlayer: () -> Unit, val openList: (String) -> Unit = {},
+    /** The YouTube Music sign-in page (the heart's "Giriş"). */
+    val openYtmLogin: () -> Unit = {},
+)
 
 /**
  * The track menu, the add-to sheet, the new-list sheet a track is added to, the list menu and the rename sheet, over
@@ -125,11 +142,12 @@ fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, sna
     val linkVersion by c.linker.version.collectAsState()
     BackHandler(enabled = m.open) { m.back() }
 
+    // A failed action says which one it was and offers to run it again (W8 item 8).
     fun launch(what: String, block: suspend () -> Unit) {
         scope.launch {
             try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 Log.i(AppContainer.TAG, "menu: $what failed: $e")
-                snack(MENU_FAILED)
+                snackUndo(failedText(what), SnackUndo({ launch(what, block) }, label = "Tekrar dene"))
             }
         }
     }
@@ -141,23 +159,32 @@ fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, sna
         val state = remember(version, linkVersion, item) { c.linker.stateOf(item).ifEmpty { held?.state.orEmpty() } }
         val keptVersion by c.downloads.version.collectAsState()
         val kept = remember(keptVersion, item) { c.downloads.has(item) }
+        val queue by c.downloader.state.collectAsState()
+        val playingKey = PlaybackHost.core.collectAsState().value?.item?.key
+        val downloading = remember(queue, item) { c.downloader.percentOf(item) }
         // M6h: the heart is the account's YouTube Music like of the track's video (`like-in`: it toggles and closes the
         // sheet). Signed out, or for a track with no YouTube Music video, it does nothing.
         val likes by c.ytmLikes.state.collectAsState()
         val videoId = item.refFor(com.muratkirazkaya.meiro.data.Source.YTM)
         LaunchedEffect(videoId) { c.ytmLikes.learn(videoId) }
         TrackMenuSheet(
-            TrackMenuMapping.menu(t, state).copy(downloaded = kept, liked = videoId != null && likes[videoId] == com.muratkirazkaya.meiro.youtube.LikeStatus.Liked), bars,
+            TrackMenuMapping.menu(t, state).copy(
+                downloaded = kept, downloading = downloading,
+                canSwitchSource = playingKey == item.key || (t.listId != null && held != null), liked = videoId != null && likes[videoId] == com.muratkirazkaya.meiro.youtube.LikeStatus.Liked), bars,
             TrackMenuActions(
                 onDismiss = { m.track = null },
-                onLike = { if (c.ytmLikes.toggle(videoId) { like, _ -> snack(likeFailed(item.title, like)) }) m.track = null },
+                onLike = { if (likeTrack(c, videoId, item.title, snackUndo, nav.openYtmLogin)) m.track = null },
                 onPlayNext = { enqueueWithUndo(ctx, item, true, snackUndo); m.track = null },
                 onQueue = { enqueueWithUndo(ctx, item, false, snackUndo); m.track = null },
                 onAddTo = { m.track = null; m.addTo = t },
                 // "İndir" asks for the track's download (`startDownload`); "İndirildi · kaldır" takes it out (`removeDownloadItem`).
                 onDownload = {
                     m.track = null
-                    if (kept) {
+                    val pct = c.downloader.percentOf(item)
+                    if (pct != null) {
+                        // On its way: a tap stops it, and "Geri al" asks for it again.
+                        c.downloader.batchOf(item)?.let { id -> c.downloader.cancel(id) }?.let { b -> snackUndo("İndirme durduruldu", SnackUndo({ c.downloader.download(b.items, b.name, b.cover) })) }
+                    } else if (kept) {
                         // The file goes when the snack closes; "Geri al" before that keeps it.
                         val src = item.provider()
                         if (c.hideDownload(src, item.key)) snackUndo(
@@ -184,6 +211,25 @@ fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, sna
                     launch("album") {
                         val id = TrackMenuMapping.albumPage(item) { al, ar -> c.findAlbum(al, ar) }
                         if (id == null) snack("Albüm bulunamadı") else { nav.closePlayer(); nav.openAlbum(id) }
+                    }
+                },
+                // "Bunu önerme": never recommended again (the Daily mix and up next lose it now); "Sanatçıyı da" takes the artist too.
+                onNoRecommend = {
+                    m.track = null
+                    launch("dislike") {
+                        val gone = c.dislike(item.title, item.artist, wholeArtist = false)
+                        snackUndo(
+                            "Bir daha önerilmeyecek",
+                            SnackUndo(
+                                run = { launch("dislike undo") { c.undoDislike(item.title, item.artist, false, gone) } },
+                                extra = if (item.artist.isBlank()) null else SnackExtra("Sanatçıyı da") {
+                                    launch("dislike") {
+                                        val more = c.dislike(item.title, item.artist, wholeArtist = true)
+                                        snackUndo("“${item.artist}” bir daha önerilmeyecek", SnackUndo({ launch("dislike undo") { c.undoDislike(item.title, item.artist, true, more); c.undoDislike(item.title, item.artist, false, gone) } }))
+                                    }
+                                },
+                            ),
+                        )
                     }
                 },
                 onShare = {
@@ -214,59 +260,101 @@ fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, sna
     }
 
     SheetPresence(m.addTo) { t ->
-        val rows = remember(version) { TrackMenuMapping.addToRows(c.libraries.list(), c.engine.settings.dailyMixId) }
+        val target = remember(t) { t.item.toListItem(t.albumArt) }
+        val ui = remember(version, t) { TrackMenuMapping.addTo(c.libraries.list(), c.engine.settings.dailyMixId, target) }
         AddToSheet(
-            rows, bars,
+            ui.lists, bars,
             onDismiss = { m.addTo = null },
-            onNew = { m.addTo = null; m.newName = ""; m.newFor = t },
+            onNew = { m.addTo = null; m.newName = ListNaming.defaultName(ui.lists.map { it.name }); m.newFor = t },
             onPick = { id ->
                 m.addTo = null
-                val name = rows.firstOrNull { it.id == id }?.name.orEmpty()
-                launch("add") {
-                    val added = c.addToList(id, t.item.toListItem(t.albumArt))
-                    snack(if (added) "“$name” listesine eklendi" else "“${t.item.title}” zaten “$name” listesinde")
+                val row = ui.lists.firstOrNull { it.id == id }
+                val name = row?.name.orEmpty()
+                val held = c.libraries.list().firstOrNull { it.id == id }?.let { TrackMenuMapping.heldIn(it, target) }
+                if (row?.holds == true && held != null) launch("remove") {
+                    // A tap on a list that holds the track takes it out; "Geri al" puts it back where it stood.
+                    val taken = c.removeFromList(id, held.key)
+                    snackUndo("“${t.item.title}” “$name” listesinden çıkarıldı", SnackUndo({ launch("restore") { c.restoreToList(id, taken) } }))
+                } else launch("add") {
+                    val added = c.addToList(id, target)
+                    if (!added) snack("“${t.item.title}” zaten “$name” listesinde")
+                    else {
+                        val key = target.key
+                        val undoAdd = { launch("remove") { c.removeFromList(id, key) } }
+                        // "Değiştir" takes the track out of this list again and asks where it should go.
+                        snackUndo("“$name” listesine eklendi", SnackUndo(run = { undoAdd() }, extra = SnackExtra("Değiştir") { undoAdd(); m.addTo = t }))
+                    }
                 }
             },
+            recent = ui.recent, filterable = ui.filterable,
         )
     }
 
     SheetPresence(m.newFor) { t ->
+        val names = remember(version) { c.libraries.list().map { it.name } }
+        val check = ListNaming.check(m.newName, names)
         val create = {
             val n = m.newName.trim()
-            if (n.isNotEmpty()) {
+            if (check == ListNaming.Check.Ok) {
                 m.newFor = null
                 launch("new list") {
                     val id = c.createList(n)
                     c.addToList(id, t.item.toListItem(t.albumArt))
-                    snack("“$n” listesine eklendi")
+                    snackUndo("“$n” listesine eklendi", SnackUndo({ nav.openList(id) }, label = "Aç"))
                 }
             }
         }
-        NewListSheet(m.newName, { m.newName = it }, { m.newFor = null }, create, bars)
+        NewListSheet(m.newName, { m.newName = it }, { m.newFor = null }, create, bars, hint = ListNaming.hint(check), enabled = ListNaming.enabled(check))
     }
 
     SheetPresence(m.list) { l ->
+        val keptVersion by c.downloads.version.collectAsState()
+        val kept = remember(keptVersion, l) { l.copyItems.filter { c.downloads.has(it.toQItem()) } }
         ListMenuSheet(
-            l.ui, bars,
+            l.ui.copy(allKept = l.copyItems.isNotEmpty() && kept.size == l.copyItems.size), bars,
             ListMenuActions(
                 onDismiss = { m.list = null },
                 onCopy = {
                     m.list = null
                     if (l.load != null) launch("copy") {
+                        snack(LIST_READING)
                         val (cover, items) = l.load.invoke()
                         if (items.isNotEmpty()) {
-                            c.copyAsList(l.copyName, l.copyCover.ifEmpty { cover }, items)
-                            snack("“${l.copyName}” Meiro listesi olarak kopyalandı")
-                        }
+                            val (id, _) = c.copyAsList(l.copyName, l.copyCover.ifEmpty { cover }, items)
+                            snackUndo("“${l.copyName}” Meiro listesi olarak kopyalandı", SnackUndo({ nav.openList(id) }, label = "Aç"))
+                        } else snack(COPY_EMPTY)
                     } else if (l.copyItems.isNotEmpty()) launch("copy") {
-                        c.copyAsList(l.copyName, l.copyCover, l.copyItems)
-                        snack("“${l.copyName}” Meiro listesi olarak kopyalandı")
+                        val (id, _) = c.copyAsList(l.copyName, l.copyCover, l.copyItems)
+                        snackUndo("“${l.copyName}” Meiro listesi olarak kopyalandı", SnackUndo({ nav.openList(id) }, label = "Aç"))
+                    } else snack(COPY_EMPTY)
+                },
+                onRemoveDownloads = {
+                    m.list = null
+                    // The files go when the snack closes; "Geri al" before that keeps them all.
+                    val hidden = kept.filter { c.hideDownload(it.source, it.key) }
+                    if (hidden.isNotEmpty()) snackUndo(
+                        "“${l.copyName}” indirilenleri kaldırıldı",
+                        SnackUndo(run = { hidden.forEach { c.unhideDownload(it.source, it.key) } }, settle = { hidden.forEach { c.finishRemoveDownload(it.source, it.key) } }),
+                    )
+                },
+                onQueue = {
+                    m.list = null
+                    // Every track of the list goes to the end of the queue; "Geri al" takes them out again.
+                    val adds = mutableListOf<com.muratkirazkaya.meiro.playback.QueueAdd>()
+                    val all = l.copyItems.map { it.toQItem() }
+                    var left = all.size
+                    all.forEach { q ->
+                        PlaybackHost.enqueue(ctx, q, false) { a ->
+                            a?.let { adds += it }
+                            if (--left == 0) snackUndo("${all.size} şarkı kuyruğun sonuna eklendi", SnackUndo({ adds.reversed().forEach { PlaybackHost.undoEnqueue(ctx, it) } }))
+                        }
                     }
                 },
-                onRename = { m.list = null; l.listId?.let { m.rename = it to l.copyName } },
+                onRename = { m.list = null; l.listId?.let { m.rename = Rename(it, l.copyName, l.copyName) } },
                 onDownload = {
                     m.list = null
                     if (l.load != null) launch("download") {
+                        snack(LIST_READING)
                         val (cover, items) = l.load.invoke()
                         snack(downloadAll(c, items.map { it.toQItem() }, l.copyName, l.copyCover.ifEmpty { cover }))
                     } else snack(downloadAll(c, l.copyItems.map { it.toQItem() }, l.copyName, l.copyCover))
@@ -274,8 +362,13 @@ fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, sna
                 onLinkAll = {
                     m.list = null
                     launch("link all") {
+                        if (l.load != null) snack(LIST_READING)
                         val items = (l.load?.invoke()?.second ?: l.copyItems).map { it.toQItem() }
-                        val n = withContext(Dispatchers.IO) { c.linker.autoLinkAll(items, ignoreRecent = true) }
+                        var asked = 0
+                        val n = withContext(Dispatchers.IO) {
+                            c.linker.autoLinkAll(items, ignoreRecent = true) { linked, _ -> scope.launch { snack(LinkMapping.allDone(linked, asked)) } }
+                        }
+                        asked = n
                         snack(if (n == 0) "Bağlanacak parça yok" else "$n parça MusicBrainz'de aranıyor")
                     }
                 },
@@ -291,18 +384,29 @@ fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, sna
         }
     }
 
-    SheetPresence(m.rename) { (id, name) ->
+    SheetPresence(m.rename) { r ->
+        val names = remember(version) { c.libraries.list().map { it.name } }
+        val check = ListNaming.check(r.typed, names, r.original)
         val save = {
-            val n = name.trim()
-            if (n.isNotEmpty()) {
-                m.rename = null
-                launch("rename") { c.renameList(id, n); snack("“$n” olarak yeniden adlandırıldı") }
+            val n = r.typed.trim()
+            when (check) {
+                // Nothing changed: nothing is written and no snack says it was.
+                ListNaming.Check.Unchanged -> m.rename = null
+                ListNaming.Check.Ok -> {
+                    m.rename = null
+                    launch("rename") { c.renameList(r.id, n); snack("“$n” olarak yeniden adlandırıldı") }
+                }
+                else -> {}
             }
         }
-        NewListSheet(name, { m.rename = id to it }, { m.rename = null }, save, bars, title = "Yeniden adlandır", action = "Kaydet", note = false)
+        // A late edit from the field (it lets go of its text as the sheet closes) must not open the sheet again.
+        NewListSheet(r.typed, { if (m.rename != null) m.rename = r.copy(typed = it) }, { m.rename = null }, save, bars, title = "Yeniden adlandır", action = "Kaydet", note = false,
+            hint = ListNaming.hint(check), enabled = ListNaming.enabled(check))
     }
 
     SheetPresence(m.link) { t -> LinkLayer(c, t, bars, close = { m.link = null }, snack = snack, launch = ::launch) }
+
+    SheetPresence(m.libSort) { t -> com.muratkirazkaya.meiro.ui.screens.LibrarySortSheet(t.sort, bars, onDismiss = { m.libSort = null }) { f -> m.libSort = null; t.onPick(f) } }
 
     SheetPresence(m.sort) { t -> com.muratkirazkaya.meiro.ui.screens.PlaylistSortSheet(t.sort, bars, onDismiss = { m.sort = null }) { f -> m.sort = null; t.onPick(f) } }
 }
@@ -358,7 +462,7 @@ private fun LinkLayer(c: AppContainer, t: LinkTarget, bars: SystemBars, close: (
             onSearch = { asked = query to asked.second + 1 },
             onSelect = { selected = it },
             onOther = { answer(com.muratkirazkaya.meiro.data.LinkState.OTHER, null, LINK_OTHER_SNACK) },
-            onLink = { shown?.getOrNull(selected)?.let { answer(com.muratkirazkaya.meiro.data.LinkState.MATCHED, it, LINK_DONE_SNACK) } },
+            onLink = { shown?.getOrNull(selected)?.let { answer(com.muratkirazkaya.meiro.data.LinkState.MATCHED, it, LinkMapping.doneSnack(c.session().signedIn)) } },
         ),
     )
 }
@@ -366,6 +470,10 @@ private fun LinkLayer(c: AppContainer, t: LinkTarget, bars: SystemBars, close: (
 /** The mock's snacks after "Bağla" and "Hiçbiri: "diğer"". */
 const val LINK_DONE_SNACK = "Bağlandı · bütün cihazlarda görünür"
 const val LINK_OTHER_SNACK = "\"Diğer\" olarak işaretlendi"
+
+/** A YouTube Music list is read before it is copied, downloaded or linked. */
+const val LIST_READING = "Liste okunuyor…"
+const val COPY_EMPTY = "Listede kopyalanacak şarkı yok"
 
 /** The snack a menu action that failed shows (YouTube Music or the store did not answer). */
 const val MENU_FAILED = "Olmadı, biraz sonra tekrar dene"
@@ -405,6 +513,36 @@ private fun source(
 internal fun share(ctx: Context, title: String, link: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, link)
     ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** The snack of a menu action that failed: what it was (the [what] names in [MenuLayer.launch]), with "Tekrar dene". */
+fun failedText(what: String): String = when (what) {
+    "add" -> "Listeye eklenemedi"
+    "new list" -> "Liste oluşturulamadı"
+    "rename" -> "Yeniden adlandırılamadı"
+    "delete" -> "Liste silinemedi"
+    "copy" -> "Liste kopyalanamadı"
+    "download" -> "İndirme başlatılamadı"
+    "link", "link all" -> "MusicBrainz'e bağlanamadı"
+    "artist" -> "Sanatçı açılamadı"
+    "album" -> "Albüm açılamadı"
+    "remove", "restore" -> "Listeden çıkarılamadı"
+    "source" -> "Kaynak değiştirilemedi"
+    else -> MENU_FAILED
+}
+
+/** The snack when the heart is pressed with no YouTube Music account in (its "Giriş" opens the sign-in page). */
+const val LIKE_SIGN_IN = "Beğenmek için YouTube Music'e gir"
+
+/**
+ * The heart: likes or unlikes [videoId] on YouTube Music. Signed out it says so with a "Giriş" button, and a refused
+ * like says which it was with "Tekrar dene". True when the like went out (the menu closes then).
+ */
+fun likeTrack(c: AppContainer, videoId: String?, title: String, snackUndo: (String, SnackUndo?) -> Unit, signIn: () -> Unit): Boolean {
+    if (!c.ytmLikes.signedIn) { snackUndo(LIKE_SIGN_IN, SnackUndo({ signIn() }, label = "Giriş")); return false }
+    return c.ytmLikes.toggle(videoId) { like, _ ->
+        snackUndo(likeFailed(title, like), SnackUndo({ likeTrack(c, videoId, title, snackUndo, signIn) }, label = "Tekrar dene"))
+    }
 }
 
 /** M6h: the snack when YouTube refused a like (the desktop's "Could not like “title”"; the mock has none). */

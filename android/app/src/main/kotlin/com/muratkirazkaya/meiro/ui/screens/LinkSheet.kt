@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -105,7 +106,7 @@ fun LinkSheet(ui: LinkSheetUi, bars: SystemBars, actions: LinkSheetActions = Lin
         Row(Modifier.fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             SheetButton("link.other", "Hiçbiri: \"diğer\"", filled = false, onClick = actions.onOther)
             Spacer(Modifier.weight(1f))
-            SheetButton("link.ok", "Bağla", filled = true, onClick = actions.onLink)
+            SheetButton("link.ok", "Bağla", filled = true, enabled = ui.rows.isNotEmpty(), onClick = actions.onLink)
         }
     }
 }
@@ -142,6 +143,8 @@ private fun LinkField(value: String, onValue: (String) -> Unit, onSearch: () -> 
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onSearch() }),
             )
         }
+        // W8 item 7: the clear button empties the field and keeps the keyboard.
+        if (value.isNotEmpty()) IconButton("link.field.clearBtn", "link.field.clear.icon", MeiroIcons.Close, c.onSurfaceVariant, { onValue(""); focus.requestFocus() })
     }
 }
 
@@ -173,14 +176,14 @@ private fun ResultRow(p: String, r: LinkRowUi, selected: Boolean, onClick: () ->
 
 /** The mock's `.btn.outlined` and `.btn.filled` without a glyph: 40dp, 20dp radius, 20dp sides (CSS adds the 1dp border outside). */
 @Composable
-private fun SheetButton(key: String, label: String, filled: Boolean, onClick: () -> Unit) {
+private fun SheetButton(key: String, label: String, filled: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val c = Meiro.colors
     val shape = RoundedCornerShape(20.dp)
     val fg = if (filled) c.onPrimary else c.primary
     Box(
-        Modifier.height(40.dp).inv(key, bg = if (filled) c.primary else null, radiusDp = 20f).clip(shape)
+        Modifier.height(40.dp).inv(key, bg = if (filled) c.primary else null, radiusDp = 20f).alpha(if (enabled) 1f else 0.38f).clip(shape)
             .then(if (filled) Modifier.background(c.primary) else Modifier.border(1.dp, c.outline, shape))
-            .clickableNoIndication(onClick).padding(horizontal = if (filled) 20.dp else 21.dp),
+            .clickableNoIndication { if (enabled) onClick() }.padding(horizontal = if (filled) 20.dp else 21.dp),
         Alignment.Center,
     ) { MText(label, MeiroType.ButtonLabel, fg, "$key.label", maxLines = 1) }
 }

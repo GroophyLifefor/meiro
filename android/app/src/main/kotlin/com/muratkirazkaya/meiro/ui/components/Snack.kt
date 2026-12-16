@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -45,7 +46,16 @@ fun snackMillis(hasUndo: Boolean): Long = if (hasUndo) 4000L else 2600L
  * timed out, "Tamam" cannot be (an undo snack has no "Tamam"), another snack replaced it, or the shell went away).
  * A removal that waits for its snack to close puts its real work in [settle].
  */
-class SnackUndo(val run: () -> Unit, val settle: () -> Unit = {})
+class SnackUndo(
+    val run: () -> Unit, val settle: () -> Unit = {},
+    /** The button's text: "Geri al", or "Aç" for a snack that opens what it made (then [run] opens it). */
+    val label: String = "Geri al",
+    /** A second button before the main one ("Değiştir"); it settles the snack and runs. */
+    val extra: SnackExtra? = null,
+)
+
+/** The second button of a snack: its [label] and what it does. */
+class SnackExtra(val label: String, val run: () -> Unit)
 
 /**
  * The one snack on screen. [seq] grows with every [show], also for a message that is the same as the one before, so the
@@ -73,6 +83,14 @@ class SnackState {
         message = null
     }
 
+    /** The second button ("Değiştir"): the snack goes, its undo is settled (the work stays), then [SnackExtra.run]. */
+    fun takeExtra() {
+        val e = undo?.extra ?: return
+        settle()
+        message = null
+        e.run()
+    }
+
     /** "Geri al": runs the undo, which is not settled afterwards. */
     fun takeUndo() {
         val u = undo ?: return
@@ -94,7 +112,10 @@ class SnackState {
  * padding, so the bar stays as high as the mock's). The caller places it 160dp above the bottom edge.
  */
 @Composable
-fun Snack(message: String, onAction: () -> Unit, modifier: Modifier = Modifier, action: String = "Tamam") {
+fun Snack(
+    message: String, onAction: () -> Unit, modifier: Modifier = Modifier, action: String = "Tamam",
+    extra: String? = null, onExtra: () -> Unit = {},
+) {
     val c = Meiro.colors
     val shape = RoundedCornerShape(6.dp)
     Row(
@@ -104,6 +125,9 @@ fun Snack(message: String, onAction: () -> Unit, modifier: Modifier = Modifier, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(message, Modifier.weight(1f).padding(vertical = 14.dp), style = MeiroType.Body.toStyle(c.surface), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (extra != null) Box(Modifier.heightIn(min = 48.dp).clickableNoIndication(onExtra).padding(horizontal = 8.dp), Alignment.Center) {
+            BasicText(extra, style = MeiroType.SnackAction.toStyle(c.primaryContainer))
+        }
         Box(Modifier.heightIn(min = 48.dp).clickableNoIndication(onAction).padding(horizontal = 16.dp), Alignment.Center) {
             BasicText(action, style = MeiroType.SnackAction.toStyle(c.primaryContainer))
         }
@@ -120,9 +144,13 @@ fun SnackHost(
     message: String?, hasUndo: Boolean, seq: Int, onAction: () -> Unit, modifier: Modifier = Modifier,
     /** How far the fade has come, 0 to 1 (a test reads it). */
     p: Animatable<Float, *> = remember { Animatable(0f) },
+    /** The snack swiped away: like the timer running out. */
+    onDismiss: () -> Unit = {},
+    /** The main button's text when [hasUndo] ("Geri al", or "Aç"), the second button and its action. */
+    actionLabel: String = "Geri al", extraLabel: String? = null, onExtra: () -> Unit = {},
 ) {
-    val last = remember { arrayOfNulls<Any>(2) }
-    if (message != null) { last[0] = message; last[1] = hasUndo }
+    val last = remember { arrayOfNulls<Any>(4) }
+    if (message != null) { last[0] = message; last[1] = hasUndo; last[2] = actionLabel; last[3] = extraLabel }
     val open = message != null
     LaunchedEffect(open, seq) {
         if (open) { p.snapTo(0f); p.animateTo(1f, Motion.snackSpec()) } else p.animateTo(0f, Motion.snackSpec())
@@ -130,10 +158,13 @@ fun SnackHost(
     val shown = last[0] as String?
     val visible by remember(open) { derivedStateOf { open || p.value > 0f } }
     if (shown != null && visible) {
-        Snack(
-            shown, onAction,
-            modifier.graphicsLayer { alpha = p.value; translationY = (1f - p.value) * 10.dp.toPx() },
-            action = if (last[1] == true) "Geri al" else "Tamam",
-        )
+        key(seq) {
+            Snack(
+                shown, onAction,
+                modifier.graphicsLayer { alpha = p.value; translationY = (1f - p.value) * 10.dp.toPx() }.snackSwipe(onDismiss),
+                action = if (last[1] == true) last[2] as String else "Tamam",
+                extra = last[3] as String?, onExtra = onExtra,
+            )
+        }
     }
 }

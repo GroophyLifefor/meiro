@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -43,6 +44,13 @@ import com.muratkirazkaya.meiro.ui.inv.inv
 import com.muratkirazkaya.meiro.ui.theme.Meiro
 import com.muratkirazkaya.meiro.ui.theme.MeiroType
 
+/** The words of the settings that change with the choice. */
+object SettingsText {
+    const val QUALITY_LOW = "Mobil veride düşük (en çok ≈ 70 kbps). Wi-Fi'de en yüksek. Şarkı başlarken seçilir."
+    const val QUALITY_HIGH = "Mobil veride de en yüksek. Daha çok veri harcar."
+    fun quality(low: Boolean) = if (low) QUALITY_LOW else QUALITY_HIGH
+}
+
 /** The theme the app uses: the system's, or always light or dark (desktop `settings.Theme`). */
 enum class ThemeChoice { System, Light, Dark }
 
@@ -54,21 +62,22 @@ data class SettingsUi(
     val server: String,
     val ytmSub: String = "Giriş yok. Arama ve çalma hesapsız çalışır.",
     val ytmButton: String = "Giriş",
-    val lastfmSub: String = "Bağlı değil",
-    val lastfmButton: String = "Bağla",
     val theme: ThemeChoice = ThemeChoice.System,
     val wallpaper: Boolean = false,
     val swatch: Int = 0,
     val coverColor: Boolean = true,
     val loudness: Boolean = false,
-    val sourceOrder: String = "İki sağlayıcıda olan şarkı önce: YouTube Music, sonra SoundCloud. Önce indirilen dosya çalar.",
-    val quality: String = "Düşük (≈ 70 kbps). Wi-Fi'de en yüksek.",
+    val quality: String = SettingsText.QUALITY_LOW,
+    /** The wallpaper's colours need Android 12: below it the switch is dim and does nothing. */
+    val wallpaperAvailable: Boolean = true,
     val recommend: Boolean = true,
     /** "Yeni sanatçılar": the share of the picks by artists never played, 0..1. */
     val explore: Float = 0.3f,
     val dailyMix: String = "",
     val dailyMixBusy: Boolean = false,
     val wifiOnly: Boolean = true,
+    /** "Bütün indirilenleri sil": what the downloads hold now ("1,4 GB · 212 şarkı"). */
+    val downloadsSub: String = "",
     val ytCache: String = "",
     val scCache: String = "",
     val coverCache: String = "",
@@ -103,19 +112,18 @@ class SettingsActions(
     val onYtm: () -> Unit = {},
     /** M6f: a tap anywhere on the YouTube Music row (signed out it opens the sign-in page, as the mock's row does); null: none. */
     val onYtmRow: (() -> Unit)? = null,
-    val onLastfm: () -> Unit = {},
     val onTheme: (ThemeChoice) -> Unit = {},
     val onWallpaper: () -> Unit = {},
     val onSwatch: (Int) -> Unit = {},
     val onCoverColor: () -> Unit = {},
     val onLoudness: () -> Unit = {},
-    val onSourceOrder: () -> Unit = {},
     val onQuality: () -> Unit = {},
     val onRecommend: () -> Unit = {},
     val onExplore: (Float) -> Unit = {},
     val onExploreDone: () -> Unit = {},
     val onDailyMix: () -> Unit = {},
     val onWifiOnly: () -> Unit = {},
+    val onDeleteDownloads: () -> Unit = {},
     val onClearYt: () -> Unit = {},
     val onClearSc: () -> Unit = {},
     val onClearCovers: () -> Unit = {},
@@ -127,7 +135,6 @@ class SettingsActions(
 /** The mock's five colour swatches (`.swatches i`). */
 val Swatches = listOf(Color(0xFF7C5CFF), Color(0xFF3B82F6), Color(0xFF10B981), Color(0xFFF59E0B), Color(0xFFEF4444))
 
-private val LastFmRed = Color(0xFFD51007)
 
 /**
  * Mock screen `settings` ("Ayarlar"): Hesaplar (Meiro account, server, YouTube Music, Last.fm), Görünüm (theme, the
@@ -149,11 +156,6 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions = SettingsActions(),
                     TextButton("ytm.btn", ui.ytmButton, actions.onYtm)
                 }
             }
-            item(key = "lastfm") {
-                SettingRow("lastfm", null, "Last.fm", ui.lastfmSub, lead = {
-                    LogoBox { Canvas(Modifier.size(14.dp).inv("lastfm.icon", tint = Color.Black)) { drawCircle(LastFmRed, radius = size.minDimension * 11f / 24f) } }
-                }) { TextButton("lastfm.btn", ui.lastfmButton, actions.onLastfm) }
-            }
             item(key = "g2") { Group("group2", "Görünüm") }
             item(key = "theme") { SettingRow("theme", MeiroIcons.Palette, "Tema", null) {} }
             item(key = "theme.seg") {
@@ -163,7 +165,9 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions = SettingsActions(),
                 )
             }
             item(key = "wallpaper") {
-                SettingRow("wallpaper", null, "Duvar kağıdından renk", "Android 12+ için. Kapalıyken aşağıdaki renk.") { MeiroSwitch("wallpaper.switch", ui.wallpaper, actions.onWallpaper) }
+                SettingRow("wallpaper", null, "Duvar kağıdından renk", "Android 12+ için. Kapalıyken aşağıdaki renk.") {
+                    Box(Modifier.alpha(if (ui.wallpaperAvailable) 1f else 0.38f)) { MeiroSwitch("wallpaper.switch", ui.wallpaper && ui.wallpaperAvailable, { if (ui.wallpaperAvailable) actions.onWallpaper() }) }
+                }
             }
             item(key = "swatches") {
                 Row(Modifier.padding(start = 54.dp, end = 16.dp, top = 4.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
@@ -181,7 +185,6 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions = SettingsActions(),
             }
             item(key = "g3") { Group("group3", "Çalma") }
             item(key = "loudness") { SettingRow("loudness", MeiroIcons.Volume, "Ses seviyesini dengele", null) { MeiroSwitch("loudness.switch", ui.loudness, actions.onLoudness) } }
-            item(key = "sourceOrder") { SettingRow("sourceOrder", null, "Kaynak sırası", ui.sourceOrder) { TextButton("sourceOrder.btn", "Düzenle", actions.onSourceOrder) } }
             item(key = "quality") { SettingRow("quality", null, "Mobil veride ses kalitesi", ui.quality) { TextButton("quality.btn", "Değiştir", actions.onQuality) } }
             item(key = "g4") { Group("group4", "Öneriler") }
             item(key = "recommend") {
@@ -197,6 +200,7 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions = SettingsActions(),
             item(key = "scCache") { SettingRow("scCache", null, "SoundCloud önbelleği", ui.scCache) { TextButton("scCache.btn", "Temizle", actions.onClearSc) } }
             item(key = "coverCache") { SettingRow("coverCache", null, "Kapak önbelleği", ui.coverCache) { TextButton("coverCache.btn", "Temizle", actions.onClearCovers) } }
             item(key = "mbCache") { SettingRow("mbCache", null, "MusicBrainz önbelleği", ui.mbCache) { TextButton("mbCache.btn", "Temizle", actions.onClearMb) } }
+            item(key = "downloads") { SettingRow("downloads", null, "Bütün indirilenleri sil", ui.downloadsSub) { TextButton("downloads.btn", "Hepsini sil", actions.onDeleteDownloads) } }
             item(key = "g6") { Group("group6", "Geçmiş") }
             item(key = "history") { SettingRow("history", MeiroIcons.History, "Dinleme geçmişi", ui.history) { TextButton("history.btn", "Aç", actions.onHistory) } }
             item(key = "g7") { Group("group7", "Hakkında") }

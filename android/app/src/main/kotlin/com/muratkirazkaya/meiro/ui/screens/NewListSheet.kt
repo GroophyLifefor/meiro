@@ -40,6 +40,12 @@ import com.muratkirazkaya.meiro.ui.components.clickableNoIndication
 import com.muratkirazkaya.meiro.ui.theme.Meiro
 import com.muratkirazkaya.meiro.ui.theme.MeiroType
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 
 /**
  * The mock's `SHEET.newlist`, opened by "Yeni liste" (FAB and the empty state's button): scrim, bottom sheet (28dp top
@@ -57,9 +63,15 @@ fun NewListSheet(
     title: String = "Yeni liste",
     action: String = "Oluştur",
     note: Boolean = true,
+    /** Why the name cannot be used, under the field (W8 item 6); the button is dim while [enabled] is false. */
+    hint: String? = null,
+    enabled: Boolean = true,
 ) {
     val c = Meiro.colors
     val focus = remember { FocusRequester() }
+    // The name starts selected (a rename: the cursor at its end, the whole name marked), so typing replaces it.
+    var field by remember { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
+    if (field.text != name) field = TextFieldValue(name, TextRange(name.length))
     LaunchedEffect(Unit) { focus.requestFocus() }
     val prog = LocalSheetProgress.current
     Box(Modifier.fillMaxSize().sheetScrim(prog).background(c.scrim).clickableNoIndication(onCancel)) {
@@ -79,18 +91,22 @@ fun NewListSheet(
                         .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
                 ) {
                     BasicTextField(
-                        name, onName, Modifier.fillMaxWidth().focusRequester(focus),
+                        field, { field = it; onName(it.text) }, Modifier.fillMaxWidth().focusRequester(focus),
                         textStyle = MeiroType.FieldInput.toStyle(c.onSurface),
                         singleLine = true,
                         cursorBrush = SolidColor(c.primary),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { onCreate() }),
+                        keyboardActions = KeyboardActions(onDone = { if (enabled) onCreate() }),
                     )
                 }
                 Box(Modifier.offset(x = 12.dp, y = (-7).dp).background(c.surfaceContainerLow).padding(horizontal = 4.dp)) {
                     MText("Ad", MeiroType.FieldLabel, c.primary, "sheet.label")
                 }
             }
+            if (hint != null) MText(
+                hint, MeiroType.Note, c.error, "sheet.hint",
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 6.dp),
+            )
             if (note) MText(
                 "Meiro hesabında tutulur. İçine YouTube Music ve SoundCloud şarkıları birlikte eklenebilir.", MeiroType.Note, c.onSurfaceVariant,
                 "sheet.note", Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
@@ -101,7 +117,8 @@ fun NewListSheet(
                     MText("İptal", MeiroType.ButtonLabel, c.primary, "sheet.cancel")
                 }
                 Box(
-                    Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(c.primary).clickableNoIndication(onCreate).padding(horizontal = 20.dp),
+                    Modifier.height(40.dp).alpha(if (enabled) 1f else 0.38f).clip(RoundedCornerShape(20.dp)).background(c.primary)
+                        .clickableNoIndication { if (enabled) onCreate() }.padding(horizontal = 20.dp),
                     Alignment.Center,
                 ) { MText(action, MeiroType.ButtonLabel, c.onPrimary, "sheet.create") }
             }

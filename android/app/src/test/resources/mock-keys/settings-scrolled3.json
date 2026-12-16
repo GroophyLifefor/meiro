@@ -93,350 +93,320 @@
    "styleFrom": "ytm.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(6)>span.src:nth-child(1)>svg:nth-child(1)",
-   "key": "lastfm.icon"
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(6)>div.k:nth-child(2)>b:nth-child(1)",
-   "key": "lastfm.title"
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(6)>div.k:nth-child(2)>span:nth-child(2)",
-   "key": "lastfm.sub"
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(6)>button.btn.text:nth-child(3)",
-   "key": "lastfm.btn",
-   "styleFrom": "lastfm.btn.label"
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(7)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(6)",
    "key": "group2",
    "styleFrom": "group2.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(8)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(7)>svg:nth-child(1)",
    "key": "theme.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(8)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(7)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "theme.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.seg:nth-child(9)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.seg:nth-child(8)",
    "key": "theme.seg"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.seg:nth-child(9)>button.on:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.seg:nth-child(8)>button.on:nth-child(1)",
    "key": "theme.system",
    "styleFrom": "theme.system.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.seg:nth-child(9)>button:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.seg:nth-child(8)>button:nth-child(2)",
    "key": "theme.light",
    "styleFrom": "theme.light.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.seg:nth-child(9)>button:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.seg:nth-child(8)>button:nth-child(3)",
    "key": "theme.dark",
    "styleFrom": "theme.dark.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(10)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(9)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "wallpaper.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(10)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(9)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "wallpaper.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(10)>span.sw:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(9)>span.sw:nth-child(3)",
    "key": "wallpaper.switch"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(10)>span.sw:nth-child(3)::after",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(9)>span.sw:nth-child(3)::after",
    "key": "wallpaper.switch.knob"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(11)>i.on:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i.on:nth-child(1)",
    "key": "swatch1"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(11)>i:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i:nth-child(2)",
    "key": "swatch2"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(11)>i:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i:nth-child(3)",
    "key": "swatch3"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(11)>i:nth-child(4)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i:nth-child(4)",
    "key": "swatch4"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(11)>i:nth-child(5)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i:nth-child(5)",
    "key": "swatch5"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(12)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(11)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "coverColor.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(12)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(11)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "coverColor.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(12)>span.sw.on:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(11)>span.sw.on:nth-child(3)",
    "key": "coverColor.switch"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(12)>span.sw.on:nth-child(3)::after",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(11)>span.sw.on:nth-child(3)::after",
    "key": "coverColor.switch.knob"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(13)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(12)",
    "key": "group3",
    "styleFrom": "group3.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(14)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(13)>svg:nth-child(1)",
    "key": "loudness.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(14)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(13)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "loudness.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(14)>span.sw.on:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(13)>span.sw.on:nth-child(3)",
    "key": "loudness.switch"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(14)>span.sw.on:nth-child(3)::after",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(13)>span.sw.on:nth-child(3)::after",
    "key": "loudness.switch.knob"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(15)>div.k:nth-child(2)>b:nth-child(1)",
-   "key": "sourceOrder.title"
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(15)>div.k:nth-child(2)>span:nth-child(2)",
-   "key": "sourceOrder.sub"
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(15)>button.btn.text:nth-child(3)",
-   "key": "sourceOrder.btn",
-   "styleFrom": "sourceOrder.btn.label"
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(16)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(14)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "quality.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(16)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(14)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "quality.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(16)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(14)>button.btn.text:nth-child(3)",
    "key": "quality.btn",
    "styleFrom": "quality.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(17)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(15)",
    "key": "group4",
    "styleFrom": "group4.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(18)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(16)>svg:nth-child(1)",
    "key": "recommend.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(18)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(16)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "recommend.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(18)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(16)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "recommend.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(18)>span.sw.on:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(16)>span.sw.on:nth-child(3)",
    "key": "recommend.switch"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(18)>span.sw.on:nth-child(3)::after",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(16)>span.sw.on:nth-child(3)::after",
    "key": "recommend.switch.knob"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(19)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(17)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "explore.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(19)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(17)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "explore.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(19)>span.slider:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(17)>span.slider:nth-child(3)",
    "key": "explore.slider"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(19)>span.slider:nth-child(3)>i:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(17)>span.slider:nth-child(3)>i:nth-child(1)",
    "key": "explore.slider.fill"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(19)>span.slider:nth-child(3)>b:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(17)>span.slider:nth-child(3)>b:nth-child(2)",
    "key": "explore.slider.thumb"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(18)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "dailyMix.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(18)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "dailyMix.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(18)>button.btn.text:nth-child(3)",
    "key": "dailyMix.btn",
    "styleFrom": "dailyMix.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(21)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(19)",
    "key": "group5",
    "styleFrom": "group5.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(22)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>svg:nth-child(1)",
    "key": "wifi.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(22)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "wifi.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(22)>span.sw.on:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>span.sw.on:nth-child(3)",
    "key": "wifi.switch"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(22)>span.sw.on:nth-child(3)::after",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>span.sw.on:nth-child(3)::after",
    "key": "wifi.switch.knob"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(21)>svg:nth-child(1)",
    "key": "ytCache.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(21)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "ytCache.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(21)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "ytCache.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(21)>button.btn.text:nth-child(3)",
    "key": "ytCache.btn",
    "styleFrom": "ytCache.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(24)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(22)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "scCache.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(24)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(22)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "scCache.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(24)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(22)>button.btn.text:nth-child(3)",
    "key": "scCache.btn",
    "styleFrom": "scCache.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "coverCache.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "coverCache.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>button.btn.text:nth-child(3)",
    "key": "coverCache.btn",
    "styleFrom": "coverCache.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(24)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "mbCache.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(24)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "mbCache.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(24)>button.btn.text:nth-child(3)",
    "key": "mbCache.btn",
    "styleFrom": "mbCache.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(27)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(26)",
    "key": "group6",
    "styleFrom": "group6.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>svg:nth-child(1)",
    "key": "history.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "history.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "history.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>button.btn.text:nth-child(3)",
    "key": "history.btn",
    "styleFrom": "history.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(29)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(28)",
    "key": "group7",
    "styleFrom": "group7.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>svg:nth-child(1)",
    "key": "credit.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "credit.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>svg:nth-child(1)",
    "key": "version.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "version.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "version.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "ytdlp.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "ytdlp.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>button.btn.text:nth-child(3)",
    "key": "ytdlp.btn",
    "styleFrom": "ytdlp.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(33)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(32)",
    "spacer": true
   },
   {
@@ -535,12 +505,25 @@
   {
    "path": "#box>div.gesture:nth-child(7)",
    "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>div.k:nth-child(2)>b:nth-child(1)",
+   "key": "downloads.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>div.k:nth-child(2)>span:nth-child(2)",
+   "key": "downloads.sub"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>button.btn.text:nth-child(3)",
+   "key": "downloads.btn"
   }
  ],
  "aux": [
   "account.btn.label",
   "coverCache.btn.label",
   "dailyMix.btn.label",
+  "downloads.btn.label",
   "group1.label",
   "group2.label",
   "group3.label",
@@ -549,7 +532,6 @@
   "group6.label",
   "group7.label",
   "history.btn.label",
-  "lastfm.btn.label",
   "mbCache.btn.label",
   "mini.artist.label",
   "nav.downloads.label",
@@ -559,7 +541,6 @@
   "quality.btn.label",
   "scCache.btn.label",
   "server.btn.label",
-  "sourceOrder.btn.label",
   "theme.dark.label",
   "theme.light.label",
   "theme.system.label",
@@ -651,6 +632,16 @@
   },
   "ytm.tag": {
    "x": 4.0
+  },
+  "downloads.title": {
+   "w": 6.0
+  },
+  "downloads.sub": {
+   "w": 6.0
+  },
+  "downloads.btn": {
+   "x": 6.0,
+   "w": 6.0
   }
  }
 }

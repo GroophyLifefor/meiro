@@ -10,7 +10,7 @@
   "dark"
  ],
  "note": "bbox is relative to the phone screen (#box), CSS px, rounded to 0.5. offscreen=true: below/right of a scroll container viewport (natural position at scrollTop 0). color/backgroundColor/borderColor/fill carry per-theme values.",
- "elementCount": 116,
+ "elementCount": 117,
  "elements": [
   {
    "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
@@ -1143,7 +1143,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 310,
+    "y": 331,
     "w": 48,
     "h": 48
    },
@@ -1392,6 +1392,60 @@
    ]
   },
   {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(4)>div.t:nth-child(2)>button.btn.text:nth-child(4)",
+   "tag": "button",
+   "classes": [
+    "btn",
+    "text"
+   ],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Şimdi indir",
+   "icon": null,
+   "bbox": {
+    "x": 64,
+    "y": 361,
+    "w": 96,
+    "h": 40
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "20px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": true,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(4)>button.ibtn:nth-child(3)",
    "tag": "button",
    "classes": [
@@ -1404,7 +1458,7 @@
    "icon": null,
    "bbox": {
     "x": 318,
-    "y": 310,
+    "y": 331,
     "w": 48,
     "h": 48
    },
@@ -1455,7 +1509,7 @@
    "icon": "close",
    "bbox": {
     "x": 330,
-    "y": 322,
+    "y": 343,
     "w": 24,
     "h": 24
    },
@@ -1506,7 +1560,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 387,
+    "y": 429,
     "w": 71.5,
     "h": 26
    },
@@ -1555,12 +1609,12 @@
    "kind": "control",
    "role": null,
    "ariaLabel": null,
-   "text": "Sırala",
+   "text": "Sırala · en yeni",
    "icon": null,
    "bbox": {
-    "x": 309,
-    "y": 389,
-    "w": 45,
+    "x": 256,
+    "y": 431,
+    "w": 98,
     "h": 22
    },
    "offscreen": false,
@@ -1612,7 +1666,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 431,
+    "y": 473,
     "w": 48,
     "h": 48
    },
@@ -1663,7 +1717,7 @@
    "icon": null,
    "bbox": {
     "x": 76,
-    "y": 435,
+    "y": 477,
     "w": 230,
     "h": 22
    },
@@ -1714,7 +1768,7 @@
    "icon": "logo:sc",
    "bbox": {
     "x": 76,
-    "y": 459,
+    "y": 501,
     "w": 14,
     "h": 14
    },
@@ -1767,7 +1821,7 @@
    "icon": "done",
    "bbox": {
     "x": 96,
-    "y": 459,
+    "y": 501,
     "w": 14,
     "h": 14
    },
@@ -1820,7 +1874,7 @@
    "icon": null,
    "bbox": {
     "x": 116,
-    "y": 457,
+    "y": 499,
     "w": 125,
     "h": 18
    },
@@ -1873,7 +1927,7 @@
    "icon": null,
    "bbox": {
     "x": 318,
-    "y": 431,
+    "y": 473,
     "w": 48,
     "h": 48
    },
@@ -1924,7 +1978,7 @@
    "icon": "more",
    "bbox": {
     "x": 330,
-    "y": 443,
+    "y": 485,
     "w": 24,
     "h": 24
    },
@@ -1977,7 +2031,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 495,
+    "y": 537,
     "w": 48,
     "h": 48
    },
@@ -2028,7 +2082,7 @@
    "icon": null,
    "bbox": {
     "x": 76,
-    "y": 499,
+    "y": 541,
     "w": 186,
     "h": 22
    },
@@ -2079,7 +2133,7 @@
    "icon": "logo:ytm",
    "bbox": {
     "x": 76,
-    "y": 523,
+    "y": 565,
     "w": 14,
     "h": 14
    },
@@ -2132,7 +2186,7 @@
    "icon": "done",
    "bbox": {
     "x": 96,
-    "y": 523,
+    "y": 565,
     "w": 14,
     "h": 14
    },
@@ -2185,7 +2239,7 @@
    "icon": null,
    "bbox": {
     "x": 116,
-    "y": 521,
+    "y": 563,
     "w": 90,
     "h": 18
    },
@@ -2238,7 +2292,7 @@
    "icon": null,
    "bbox": {
     "x": 274,
-    "y": 503,
+    "y": 545,
     "w": 32,
     "h": 32
    },
@@ -2289,7 +2343,7 @@
    "icon": "link",
    "bbox": {
     "x": 281,
-    "y": 510,
+    "y": 552,
     "w": 18,
     "h": 18
    },
@@ -2342,7 +2396,7 @@
    "icon": null,
    "bbox": {
     "x": 318,
-    "y": 495,
+    "y": 537,
     "w": 48,
     "h": 48
    },
@@ -2393,7 +2447,7 @@
    "icon": "more",
    "bbox": {
     "x": 330,
-    "y": 507,
+    "y": 549,
     "w": 24,
     "h": 24
    },
@@ -2446,7 +2500,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 559,
+    "y": 601,
     "w": 48,
     "h": 48
    },
@@ -2497,7 +2551,7 @@
    "icon": null,
    "bbox": {
     "x": 76,
-    "y": 563,
+    "y": 605,
     "w": 230,
     "h": 22
    },
@@ -2548,7 +2602,7 @@
    "icon": "logo:ytm",
    "bbox": {
     "x": 76,
-    "y": 587,
+    "y": 629,
     "w": 14,
     "h": 14
    },
@@ -2599,7 +2653,7 @@
    "icon": "logo:sc",
    "bbox": {
     "x": 92,
-    "y": 587,
+    "y": 629,
     "w": 14,
     "h": 14
    },
@@ -2652,7 +2706,7 @@
    "icon": null,
    "bbox": {
     "x": 112,
-    "y": 585,
+    "y": 627,
     "w": 101.5,
     "h": 18
    },
@@ -2705,7 +2759,7 @@
    "icon": null,
    "bbox": {
     "x": 318,
-    "y": 559,
+    "y": 601,
     "w": 48,
     "h": 48
    },
@@ -2756,7 +2810,7 @@
    "icon": "more",
    "bbox": {
     "x": 330,
-    "y": 571,
+    "y": 613,
     "w": 24,
     "h": 24
    },
@@ -2809,11 +2863,11 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 621,
+    "y": 663,
     "w": 338,
     "h": 34
    },
-   "offscreen": false,
+   "offscreen": true,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
@@ -2843,7 +2897,7 @@
      "dark": "rgb(0, 0, 0)"
     }
    },
-   "occluded": true,
+   "occluded": false,
    "visibleIn": [
     "light",
     "dark"
@@ -2860,7 +2914,7 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 661,
+    "y": 703,
     "w": 370,
     "h": 24
    },

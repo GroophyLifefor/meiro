@@ -66,6 +66,8 @@ object Gestures {
     const val ROW_STOP = 0.60f
     /** The mini player and the full player's cover swiped sideways past this share of their width skip the track. */
     const val SKIP_COMMIT = 0.30f
+    /** A snack swiped sideways past this share of its width goes (either way). */
+    const val SNACK_COMMIT = 0.35f
     /** A tab swipe is sideways only when the finger went more than this many times as far across as down. */
     const val TAB_AXIS_RATIO = 2f
 }
@@ -137,6 +139,10 @@ fun tabSwipeCommits(dx: Float, velocityX: Float, width: Float, flick: Float): Bo
 /** The mini player or the cover swiped [dx] px (left negative) on a width of [width], let go at [velocityX] px/s, skips the track. */
 fun skipCommits(dx: Float, velocityX: Float, width: Float, flick: Float): Boolean =
     dx != 0f && settleCommits(abs(dx), width, Gestures.SKIP_COMMIT, if (dx < 0f) -velocityX else velocityX, flick)
+
+/** The snack swiped [dx] px (left or right) on a width of [width], let go at [velocityX] px/s, goes: the same rule as [skipCommits]. */
+fun snackSwipeCommits(dx: Float, velocityX: Float, width: Float, flick: Float): Boolean =
+    dx != 0f && settleCommits(abs(dx), width, Gestures.SNACK_COMMIT, if (dx < 0f) -velocityX else velocityX, flick)
 
 /** 1 (the next track) for a swipe to the left, -1 (the one before) to the right: the same direction as [swipeDir]. */
 fun skipDir(dx: Float): Int = swipeDir(dx)
@@ -428,5 +434,64 @@ fun Modifier.skipSwipe(enabled: Boolean, onSkip: (dir: Int) -> Unit): Modifier {
         .graphicsLayer {
             translationX = offset
             alpha = 1f - 0.5f * (abs(offset) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        }
+}
+
+/**
+ * The snack swiped sideways (the mock's `snack` gesture kind): it follows the finger and fades; let go past
+ * [Gestures.SNACK_COMMIT] of its width or flicked it leaves that way and [onDismiss] runs (the snack's undo is settled
+ * as when it times out); under that it springs back. A touch on the action button that does not move is a tap.
+ */
+@Composable
+fun Modifier.snackSwipe(onDismiss: () -> Unit): Modifier {
+    val dismiss by rememberUpdatedState(onDismiss)
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    var offset by remember { mutableFloatStateOf(0f) }
+    val back = remember { arrayOfNulls<Job>(1) }
+    return this
+        .pointerInput(Unit) {
+            val flick = Gestures.FLICK_DP_S.dp.toPx()
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val tracker = VelocityTracker()
+                tracker.addPointerInputChange(down)
+                var dx = 0f
+                var dy = 0f
+                var mine = false
+                var letGo = false
+                while (true) {
+                    val ev = awaitPointerEvent()
+                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!ch.pressed) { letGo = true; break }
+                    val d = ch.positionChangeIgnoreConsumed()
+                    dx += d.x
+                    dy += d.y
+                    tracker.addPointerInputChange(ch)
+                    if (!mine) when (dragAxis(dx, dy, viewConfiguration.touchSlop)) {
+                        null -> continue
+                        Axis.Y -> return@awaitEachGesture
+                        Axis.X -> { mine = true; back[0]?.cancel() }
+                    }
+                    ch.consume()
+                    offset = dx
+                }
+                if (!mine) return@awaitEachGesture
+                val v = tracker.calculateVelocity().x
+                val w = size.width.toFloat()
+                val go = letGo && snackSwipeCommits(offset, v, w, flick)
+                val from = offset
+                back[0] = scope.launch {
+                    if (go) {
+                        haptic.performHapticFeedback(Haptics.Commit)
+                        animate(from, if (from < 0f) -w else w, v, Motion.settleSpec()) { x, _ -> offset = x }
+                        dismiss()
+                    } else animate(from, 0f, v, Motion.settleSpec()) { x, _ -> offset = x }
+                }
+            }
+        }
+        .graphicsLayer {
+            translationX = offset
+            alpha = 1f - (abs(offset) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
         }
 }

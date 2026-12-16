@@ -97,7 +97,7 @@ val MockSettings = SettingsUi(
     accountSub = "murat@… · eşitleme güncel, 2 dk önce", accountButton = "Çıkış", server = "meiro.muratkirazkaya.com",
     ytmSub = "Girişli · Murat K. · kanal: kişisel", ytmButton = "Çıkış", loudness = true,
     dailyMix = "Bugün 07:12'de yapıldı", ytCache = "480 MB / 1 GB · 112 şarkı", scCache = "230 MB / 1 GB · 51 şarkı",
-    coverCache = "64 MB · 3.120 kapak", mbCache = "sanatçı 30 gün, şarkı 1 gün · 2,4 MB", history = "1.204 çalma · 30 sn ya da yarısı sayılır",
+    coverCache = "64 MB · 3.120 kapak", mbCache = "sanatçı 30 gün, şarkı 1 gün · 2,4 MB", downloadsSub = "1,4 GB · 212 şarkı. Önbellek değil, indirdiğin şarkılar.", history = "1.204 çalma · 30 sn ya da yarısı sayılır",
     version = "Meiro 0.5.0", ytdlp = "2026.10.12 · her şarkının sesini bulur",
 )
 
@@ -138,8 +138,8 @@ class M6bScreenTest {
     @Test fun settingsScrolled1Dark() = scrolled("settings", "settings-scrolled1", "dark", 500, settings)
     @Test fun settingsScrolled2Light() = scrolled("settings", "settings-scrolled2", "light", 1000, settings)
     @Test fun settingsScrolled2Dark() = scrolled("settings", "settings-scrolled2", "dark", 1000, settings)
-    @Test fun settingsScrolled3Light() = scrolled("settings", "settings-scrolled3", "light", 1464, settings)
-    @Test fun settingsScrolled3Dark() = scrolled("settings", "settings-scrolled3", "dark", 1464, settings)
+    @Test fun settingsScrolled3Light() = scrolled("settings", "settings-scrolled3", "light", 1382, settings)
+    @Test fun settingsScrolled3Dark() = scrolled("settings", "settings-scrolled3", "dark", 1382, settings)
 
     /** The account sheet over the playlist page (the mock opens it there, Kütüphane selected). */
     private fun account(theme: String) = checkScreen(rule, "account", theme) {

@@ -36,6 +36,12 @@ object LinkMapping {
         }
     }
 
+    /** The snack after "Bağla": the all-devices claim only holds for an account that syncs (W8 item 7). */
+    fun doneSnack(signedIn: Boolean): String = if (signedIn) LINK_DONE_SNACK else "Bağlandı"
+
+    /** The snack when "Hepsini bağla" is done: how many of the [total] songs it asked about it linked. */
+    fun allDone(linked: Int, total: Int): String = "$linked / $total parça bağlandı"
+
     /** `linkResult`: the name, the line under it and "%97" (nothing when MusicBrainz gave no score). */
     fun row(c: LinkCandidate) = LinkRowUi(c.name, c.detail, if (c.similarity > 0) "%${c.similarity}" else "", CoverSpec(null, hue(c.id)))
 }

@@ -174,6 +174,13 @@
   .btn.filled{background:var(--primary); color:var(--on-primary)}
   /* The button of a question that cannot be undone (Listeyi sil, Geçmişi temizle): the error colour */
   .btn.filled.danger{background:var(--error); color:var(--surface)}
+  /* A button that has nothing to act on yet (an empty name) */
+  /* A text button in a list row is as big as everywhere else (the row's own text size would make it bigger) */
+  .row .t > .btn.text{display:flex}
+  .btn.dim{opacity:.38; pointer-events:none}
+  /* The note under a field that says why the name cannot be used */
+  .hint{display:none; margin:-4px 16px 6px; font-size:12px; line-height:17px; color:var(--error)}
+  .hint.on{display:block}
   .btn.tonal{background:var(--secondary-container); color:var(--on-secondary-container)}
   .btn.outlined{background:transparent; border:1px solid var(--outline); color:var(--primary)}
   .btn.text{background:transparent; color:var(--primary); padding:0 12px}
@@ -247,6 +254,8 @@
   @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
   /* ayarlar */
+  .row .chk{display:flex; color:var(--primary); flex:none}
+  .row .chk svg{width:24px; height:24px; fill:currentColor}
   .sgroup{padding:22px 16px 8px; font-size:13px; font-weight:500; color:var(--primary)}
   .srow{display:flex; align-items:center; gap:14px; min-height:64px; padding:10px 16px}
   .srow > svg{width:24px; height:24px; fill:var(--on-surface-variant); flex:none}
@@ -424,6 +433,8 @@
 
   .snack{position:absolute; left:12px; right:12px; bottom:160px; z-index:25; background:var(--on-surface); color:var(--surface); border-radius:6px; padding:14px 16px; display:flex; align-items:center; gap:12px; font-size:14px; box-shadow:var(--shadow); opacity:0; transform:translateY(10px); transition:.2s; pointer-events:none}
   .snack.open{opacity:1; transform:none; pointer-events:auto}
+  .snack button.x{margin:-14px 0 -14px auto; padding:0 8px}
+  .snack button.x + button{margin-left:0}
   .snack button{margin:-14px -16px -14px auto; padding:0 16px; min-height:48px; border:0; background:transparent; color:var(--primary-container); font-weight:600}
 
   /* giris */
@@ -553,7 +564,7 @@ const DB = {
   s3:{t:'Around the World (remix)', a:'DJ KB', d:'4:06', srcs:['sc'], st:'unknown', h:190},
   s4:{t:'Nightcall', a:'Kavinsky', al:'OutRun', d:'4:18', srcs:['ytm','sc'], st:'matched', h:300},
   s5:{t:'Stolen Dance', a:'Milky Chance', al:'Sadnecessary', d:'5:13', srcs:['sc'], st:'matched', h:150, dl:true},
-  s6:{t:'After Dark', a:'Mr.Kitty', al:'Time', d:'4:19', srcs:['ytm'], st:'matched', h:330},
+  s6:{t:'After Dark', a:'Mr.Kitty', al:'Time', d:'4:19', srcs:['ytm'], st:'matched', h:330, dlp:40},
   s7:{t:'Gece Yarısı (canlı)', a:'Anıl Kaya', d:'3:41', srcs:['sc'], st:'unknown', h:220},
   s8:{t:'Bedroom Demo 3', a:'kendi kaydım', d:'2:12', srcs:['sc'], st:'other', h:90},
   s9:{t:'Son Arzum', a:'Nilüfer', d:'3:47', srcs:['ytm'], st:'unknown', h:24, dl:true},
@@ -586,7 +597,7 @@ const st = {
   // lyr: the lyrics sheet's loading ('loading') and "not following" ('away') states.
   pl:null, lyr:'',
   // The playlist page's search (plSearch, plQ) and order (plSort: a PLSORT index, plDesc: reversed); the colour (seed, wall).
-  plSearch:false, plQ:'', plSort:0, plDesc:false, seed:'#7c5cff', wall:false,
+  plSearch:false, plQ:'', plSort:0, plDesc:false, plEdit:false, libSort:0, dlFail:false, allKept:false, recent:[], held:[], seed:'#7c5cff', wall:false,
   // The sign-in screen: what is typed, "Giriş yapılıyor…" while it waits, and why it failed (err, until the next edit).
   signin:{srv:'meiro.muratkirazkaya.com', email:'murat@', pw:'••••••••', busy:false, err:''}
 };
@@ -650,7 +661,7 @@ V.home = () => {
     tile('Simülasyon', 'Hidra · Meiro kopyası', 'meiro', 200) +
     tile('Late Night Set', 'SoundCloud seti', 'sc', 20) + '</div>' +
     '<div class="h-sec"><h2>Kaldığın yerden</h2><button class="more" data-act="go" data-to="history">Geçmiş</button></div>' + songRow('s10') + songRow('s4') + songRow('s5');
-  if (st.ytm && st.online) h += '<div class="h-sec"><h2>YouTube Music: Yeni çıkanlar</h2><button class="more">Tümü</button></div><div class="shelf">' +
+  if (st.ytm && st.online) h += '<div class="h-sec"><h2>YouTube Music: Yeni çıkanlar</h2><button class="more" data-act="go" data-to="releases">Tümü</button></div><div class="shelf">' +
     tile('Random Access Memories', 'Daft Punk · Albüm', 'ytm', 36, 'open-album') + tile('OutRun', 'Kavinsky · Albüm', 'ytm', 300, 'open-album') + tile('Time', 'Mr.Kitty · Albüm', 'ytm', 330, 'open-album') + '</div>';
   return h + '<div style="height:24px"></div>';
 };
@@ -691,7 +702,7 @@ V.search = () => {
 V.library = () => {
   const tabs = [['meiro','Meiro listeleri']].concat(st.ytm ? [['ytm','YouTube Music']] : []);
   if (!st.ytm && st.libTab === 'ytm') st.libTab = 'meiro';
-  let h = topbar('Kütüphane', {right:'<button class="ibtn" data-act="sort">' + I('sort') + '</button>'}) +
+  let h = topbar('Kütüphane', {right:'<button class="ibtn" data-act="sheet" data-k="libsort" aria-label="Sırala">' + I('sort') + '</button>'}) +
     '<div class="tabs">' + tabs.map(t => '<button class="' + (st.libTab === t[0] ? 'on' : '') + '" data-act="libtab" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' + offlineBanner();
   if (st.libTab === 'meiro'){
     h += '<div style="height:8px"></div>' +
@@ -716,13 +727,17 @@ V.downloads = () => {
     '<div class="bar"><i style="width:28%;background:var(--primary)"></i><i style="width:9%;background:#ff0033"></i><i style="width:5%;background:#ff5500"></i></div>' +
     '<div class="legend"><span style="--c:var(--primary)">İndirilen 1,4 GB · 212</span><span style="--c:#ff0033">YT önbellek 480 MB</span><span style="--c:#ff5500">SC önbellek 230 MB</span></div></div>' +
     '<div class="h-sec"><h2>İniyor</h2><button class="more">Hepsini durdur</button></div>' +
-    '<div class="row"><div class="cv" style="' + cov(270) + '"></div><div class="t"><b>Daily mix</b><span class="meta"><span class="txt">12 / 30 şarkı · Wi-Fi bekleniyor</span></span><div class="prog"><i style="width:40%"></i></div></div><button class="ibtn">' + I('close') + '</button></div>' +
-    '<div class="h-sec"><h2>Şarkılar</h2><button class="more">Sırala</button></div>' +
+    '<div class="row"><div class="cv" style="' + cov(270) + '"></div><div class="t"><b>Daily mix</b><span class="meta"><span class="txt">12 / 30 şarkı · Wi-Fi bekleniyor</span></span><div class="prog"><i style="width:40%"></i></div><button class="btn text" style="margin-left:-12px; margin-top:2px" data-act="snack" data-m="İndirme şimdi sürüyor">Şimdi indir</button></div><button class="ibtn">' + I('close') + '</button></div>' +
+    (st.dlFail ? '<div class="h-sec"><h2>İndirilemedi</h2><button class="more" data-act="snack" data-m="Yeniden deneniyor">Hepsini dene</button></div>' +
+      [['s9','Nilüfer · indirilemedi'],['s11','Gülay · indirilemedi']].map(f => '<div class="row"><div class="cv" style="' + cov(DB[f[0]].h) + '"></div><div class="t"><b>' + DB[f[0]].t + '</b><span class="meta"><span class="txt">' + f[1] + '</span></span></div><button class="btn text" data-act="snack" data-m="Yeniden deneniyor">Tekrar dene</button><button class="ibtn">' + I('close') + '</button></div>').join('') : '') +
+    '<div class="h-sec"><h2>Şarkılar</h2><button class="more">Sırala · en yeni</button></div>' +
     songRow('s5', {sub:'Milky Chance · 9,1 MB'}) + songRow('s9', {sub:'Nilüfer · 6,8 MB'}) + songRow('s4', {sub:'Kavinsky · 8,2 MB'}) +
     '<div class="note">İndirilenler önbellek temizliğinden etkilenmez. Çevrimdışıyken çalma önce buradan başlar.</div><div style="height:24px"></div>';
 };
 // The playlist page's orders (the desktop's playlist sort: original, title, artist, duration). A tap on the chosen one
 // again reverses it; "Ekleme sırası" reversed reads the list backwards. The page opens in the list's own order.
+// The Library's order: the last played list first (the default), the order they were made in, or by name.
+const LIBSORT = [['Son çalınan','history'],['Eklenme','add'],['Ad','lines']];
 const PLSORT = [['Ekleme sırası','add'],['Ad','lines'],['Sanatçı','person'],['Süre','history']];
 const secs = d => d.split(':').reduce((a, x) => a * 60 + +x, 0);
 function plRows(ids){
@@ -733,26 +748,31 @@ function plRows(ids){
   return st.plDesc ? r.reverse() : r;
 }
 V.playlist = () => {
-  // Share and "Sırayı düzenle" do nothing on a Meiro list: it has no public link, and the desktop has no way to move a
-  // list's songs (both wait for Murat). On a YouTube Music list the app's share opens Android's share sheet with its link.
+  // "Sırayı düzenle" shows a drag handle on every row (the queue's): a row dragged to another place saves the order. On a
+  // YouTube Music list the app's share opens Android's share sheet with its link.
   return topbar('Gece Sürüşü', {back:true, noAvatar:true, fade:true, right:'<button class="ibtn" data-act="psearch" aria-label="Listede ara">' + I('search') + '</button><button class="ibtn" data-act="listmenu">' + I('more') + '</button>'}) +
     (st.plSearch ? '<label class="searchbar">' + I('search') + '<input id="pq" placeholder="Listede ara" value="' + (st.plQ || '') + '"><button class="ibtn" data-act="psearch" aria-label="Kapat">' + I('close') + '</button></label>' : '') +
     '<div class="hero"><div class="big" style="' + cov(280, 80) + '"></div><h2>Gece Sürüşü</h2>' +
     '<div class="kind"><span class="src">' + LOGO.meiro + '</span>Meiro listesi · 28 parça · 1 sa 52 dk</div>' +
     '<div class="hero actions"><button class="ibtn" aria-label="İndir">' + I('download') + '</button><button class="ibtn" aria-label="Karıştır">' + I('shuffle') + '</button>' +
-    '<button class="play" data-act="hero-play" data-k="gece" data-id="s4" aria-label="Çal">' + I(st.pl === 'gece' && st.playing ? 'pause' : 'play') + '</button><button class="ibtn" aria-label="Sırayı düzenle">' + I('edit') + '</button><button class="ibtn" aria-label="Paylaş">' + I('share') + '</button></div></div>' +
-    '<div class="tools"><span class="sub grow">YT 18 · SC 10 · eşleşen 24</span><button class="btn text" data-act="sheet" data-k="plsort">' + I('sort') + PLSORT[st.plSort][0] + (st.plDesc ? ' · azalan' : '') + '</button></div>' +
-    plRows(['s4','s5','s6','s7','s8','s10','s12']).map(id => songRow(id)).join('') +
+    '<button class="play" data-act="hero-play" data-k="gece" data-id="s4" aria-label="Çal">' + I(st.pl === 'gece' && st.playing ? 'pause' : 'play') + '</button><button class="ibtn' + (st.plEdit ? ' on' : '') + '" data-act="pl-edit" aria-label="Sırayı düzenle">' + I('edit') + '</button><button class="ibtn" aria-label="Paylaş">' + I('share') + '</button></div></div>' +
+    '<div class="tools"><span class="sub grow">YT 18 · SC 10 · eşleşen 24</span>' + (st.plEdit ? '<button class="btn text" data-act="pl-edit">Bitti</button>' : '<button class="btn text" data-act="sheet" data-k="plsort">' + I('sort') + PLSORT[st.plSort][0] + (st.plDesc ? ' · azalan' : '') + '</button>') + '</div>' +
+    plRows(['s4','s5','s6','s7','s8','s10','s12']).map(id => songRow(id, st.plEdit ? {drag:true} : null)).join('') +
     (st.plQ ? '' : '<div class="h-sec"><h2>Benzer şarkılar</h2></div>' + songRow('s1') + songRow('s11')) + '<div style="height:24px"></div>';
 };
 V.mix = () => {
-  return topbar('Daily mix', {back:true, noAvatar:true, fade:true, right:'<button class="ibtn">' + I('more') + '</button>'}) +
+  return topbar('Daily mix', {back:true, noAvatar:true, fade:true, right:'<button class="ibtn" data-act="sheet" data-k="mixmenu">' + I('more') + '</button>'}) +
     '<div class="hero"><div class="big" style="background:linear-gradient(135deg,#5b3fb0,#a2365f)"></div><h2>Daily mix</h2>' +
     '<div class="kind"><span class="src">' + LOGO.meiro + '</span>Bugün için · 30 parça · her sabah yenilenir</div>' +
-    '<div class="hero actions"><button class="ibtn">' + I('download') + '</button><button class="ibtn">' + I('shuffle') + '</button><button class="play" data-act="hero-play" data-k="daily" data-id="s10">' + I(st.pl === 'daily' && st.playing ? 'pause' : 'play') + '</button><button class="ibtn" data-act="go" data-to="settings">' + I('settings') + '</button><button class="ibtn">' + I('share') + '</button></div></div>' +
+    '<div class="hero actions"><button class="ibtn">' + I('download') + '</button><button class="ibtn">' + I('shuffle') + '</button><button class="play" data-act="hero-play" data-k="daily" data-id="s10">' + I(st.pl === 'daily' && st.playing ? 'pause' : 'play') + '</button><button class="ibtn" data-act="go" data-to="settings">' + I('settings') + '</button><button class="ibtn" data-act="snack" data-m="Paylaşılacak liste hazır" aria-label="Paylaş">' + I('share') + '</button></div></div>' +
     '<div class="note" style="margin-bottom:8px">Neden önerildiği her şarkının altında. Bir şarkıyı beğenmezsen ⋮ → "Bunu önerme".</div>' +
     MIX.map(m => songRow(m[0], {why:m[1]})).join('') + '<div style="height:24px"></div>';
 };
+// "Yeni çıkanlar · Tümü": every release of the shelf as a list page of albums.
+V.releases = () => topbar('Yeni çıkanlar', {back:true, noAvatar:true}) +
+  '<div style="height:8px"></div>' +
+  listRow('Random Access Memories', 'Daft Punk · Albüm', 'ytm', 36, 'open-album') + listRow('OutRun', 'Kavinsky · Albüm', 'ytm', 300, 'open-album') + listRow('Time', 'Mr.Kitty · Albüm', 'ytm', 330, 'open-album') +
+  '<div class="note">YouTube Music\'in senin için seçtiği yeni çıkanlar.</div><div style="height:24px"></div>';
 V.album = () => {
   return topbar('Random Access Memories', {back:true, noAvatar:true, fade:true, right:'<button class="ibtn" data-act="listmenu">' + I('more') + '</button>'}) +
     '<div class="hero"><div class="big" style="' + cov(36, 80) + '"></div><h2>Random Access Memories</h2>' +
@@ -824,8 +844,7 @@ V.settings = () => {
     '<div class="srow">' + I('person') + '<div class="k"><b>Meiro hesabı</b><span>murat@… · eşitleme güncel, 2 dk önce</span></div><button class="btn text">Çıkış</button></div>' +
     '<div class="srow">' + I('sync') + '<div class="k"><b>Sunucu</b><span>meiro.muratkirazkaya.com</span></div><button class="btn text">Değiştir</button></div>' +
     // Signed out the row opens the sign-in page; signed in its "Çıkış" signs out (no question, as on the desktop).
-    '<div class="srow"' + (st.ytm ? '' : ' data-act="go" data-to="ytmlogin"') + '><span class="src" style="width:24px;justify-content:center">' + LOGO.ytm + '</span><div class="k"><b>YouTube Music <span class="tag yt">isteğe bağlı</span></b><span>' + (st.ytm ? 'Girişli · Murat K. · kanal: kişisel' : 'Giriş yok. Arama ve çalma hesapsız çalışır.') + '</span></div><button class="btn text"' + (st.ytm ? ' data-act="ytm-out"' : '') + '>' + (st.ytm ? 'Çıkış' : 'Giriş') + '</button></div>' +
-    '<div class="srow"><span class="src" style="width:24px;justify-content:center"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d51007"/></svg></span><div class="k"><b>Last.fm</b><span>Bağlı değil</span></div><button class="btn text">Bağla</button></div>' +
+    '<div class="srow"' + (st.ytm ? '' : ' data-act="go" data-to="ytmlogin"') + '><span class="src" style="width:24px;justify-content:center">' + LOGO.ytm + '</span><div class="k"><b>YouTube Music <span class="tag yt">isteğe bağlı</span></b><span>' + (st.ytm ? 'Girişli · Murat K. · kanal: kişisel' : 'Giriş yok. Arama ve çalma hesapsız çalışır.') + '</span></div><button class="btn text"' + (st.ytm ? ' data-act="sheet" data-k="ytmout"' : '') + '>' + (st.ytm ? 'Çıkış' : 'Giriş') + '</button></div>' +
     '<div class="sgroup">Görünüm</div>' +
     '<div class="srow">' + I('palette') + '<div class="k"><b>Tema</b></div></div><div class="seg"><button class="on">Sistem</button><button>Açık</button><button>Koyu</button></div>' +
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Duvar kağıdından renk</b><span>Android 12+ için. Kapalıyken aşağıdaki renk.</span></div>' + '<span class="sw' + (st.wall ? ' on' : '') + '" data-act="wall"></span>' + '</div>' +
@@ -835,8 +854,7 @@ V.settings = () => {
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Rengi kapaktan al</b><span>Oynatıcı çalan şarkının kapağına göre renklenir.</span></div>' + sw(true) + '</div>' +
     '<div class="sgroup">Çalma</div>' +
     '<div class="srow">' + I('volume') + '<div class="k"><b>Ses seviyesini dengele</b></div>' + sw(true) + '</div>' +
-    '<div class="srow"><span style="width:24px"></span><div class="k"><b>Kaynak sırası</b><span>İki sağlayıcıda olan şarkı önce: YouTube Music, sonra SoundCloud. Önce indirilen dosya çalar.</span></div><button class="btn text">Düzenle</button></div>' +
-    '<div class="srow"><span style="width:24px"></span><div class="k"><b>Mobil veride ses kalitesi</b><span>Düşük (≈ 70 kbps). Wi-Fi\'de en yüksek.</span></div><button class="btn text">Değiştir</button></div>' +
+    '<div class="srow"><span style="width:24px"></span><div class="k"><b>Mobil veride ses kalitesi</b><span>Mobil veride düşük (en çok ≈ 70 kbps). Wi-Fi\'de en yüksek. Şarkı başlarken seçilir.</span></div><button class="btn text">Değiştir</button></div>' +
     '<div class="sgroup">Öneriler</div>' +
     '<div class="srow">' + I('spark') + '<div class="k"><b>Şarkı öner</b><span>Daily mix ve kuyruğa öneri. Meiro hesabındaki tüm dinlemelerden öğrenir.</span></div>' + sw(true) + '</div>' +
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Yeni sanatçılar</b><span>Önerilerin %30\'u hiç dinlemediğin sanatçılardan</span></div><span class="slider"><i style="width:30%"></i><b style="left:30%"></b></span></div>' +
@@ -847,6 +865,7 @@ V.settings = () => {
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>SoundCloud önbelleği</b><span>230 MB / 1 GB · 51 şarkı</span></div><button class="btn text">Temizle</button></div>' +
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Kapak önbelleği</b><span>64 MB · 3.120 kapak</span></div><button class="btn text">Temizle</button></div>' +
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>MusicBrainz önbelleği</b><span>sanatçı 30 gün, şarkı 1 gün · 2,4 MB</span></div><button class="btn text">Temizle</button></div>' +
+    '<div class="srow"><span style="width:24px"></span><div class="k"><b>Bütün indirilenleri sil</b><span>1,4 GB · 212 şarkı. Önbellek değil, indirdiğin şarkılar.</span></div><button class="btn text" data-act="sheet" data-k="deldl">Hepsini sil</button></div>' +
     '<div class="sgroup">Geçmiş</div>' +
     '<div class="srow">' + I('history') + '<div class="k"><b>Dinleme geçmişi</b><span>1.204 çalma · 30 sn ya da yarısı sayılır</span></div><button class="btn text" data-act="go" data-to="history">Aç</button></div>' +
     '<div class="sgroup">Hakkında</div>' +
@@ -895,7 +914,7 @@ V['downloads-empty'] = () => topbar('İndirilenler') + offlineBanner() +
   '<div class="bar"><i style="width:9%;background:#ff0033"></i><i style="width:5%;background:#ff5500"></i></div>' +
   '<div class="legend"><span style="--c:var(--primary)">İndirilen 0 B · 0</span><span style="--c:#ff0033">YT önbellek 480 MB</span><span style="--c:#ff5500">SC önbellek 230 MB</span></div></div>' +
   '<div class="empty">' + I('download') + '<b>Henüz indirilen yok</b><p>Bir şarkının ya da listenin ⋮ menüsünden İndir de; çevrimdışıyken de çalar.</p><button class="btn tonal" data-act="tab" data-t="library">Kütüphaneye git</button></div>';
-V['library-ytm-loading'] = () => topbar('Kütüphane', {right:'<button class="ibtn" data-act="sort">' + I('sort') + '</button>'}) +
+V['library-ytm-loading'] = () => topbar('Kütüphane', {right:'<button class="ibtn" data-act="sheet" data-k="libsort" aria-label="Sırala">' + I('sort') + '</button>'}) +
   '<div class="tabs"><button data-act="libtab" data-t="meiro">Meiro listeleri</button><button class="on">YouTube Music</button></div>' + skelRows(6);
 
 V['playlist-more'] = () => V.playlist().replace(/<div style="height:24px"><\/div>$/, '<div class="more-load"><span class="spinner"></span></div><div style="height:24px"></div>');
@@ -952,7 +971,12 @@ const SCREENS = [
     ['loading','Yükleniyor','İskelet ekran.'],
     ['empty','Boş kütüphane','İlk kullanım.'],
     ['error','Hata','Bir sağlayıcı düşünce öbürü yine sonuç verir.'],
-    ['playerr','Çalınamayan şarkı','Neden sanatçının yerinde. Sırada şarkı varsa ona geçilir ve haber verilir.']]]
+    ['playerr','Çalınamayan şarkı','Neden sanatçının yerinde. Sırada şarkı varsa ona geçilir ve haber verilir.'],
+    ['downloads-failed','İndirilemedi bölümü','İndirilemeyen şarkılar "Tekrar dene" ile kalır; Hepsini dene hepsini ister.'],
+    ['libsort','Kütüphane sırası','Son çalınan, Eklenme, Ad; seçili olanın yanında tik.'],
+    ['releases','Yeni çıkanlar: Tümü','Ana sayfadaki Tümü: yeni çıkan albümlerin listesi.'],
+    ['pledit','Listeyi düzenle','Sırayı düzenle açık: her satırda sürükleme tutacağı, "Bitti" ile kapanır.'],
+    ['mixmenu','Daily mix menüsü','Kopyala, hepsini indir, kuyruğa ekle.']]]
 ];
 
 /* ---------- cizim ---------- */
@@ -1011,15 +1035,20 @@ function renderNP(){
 function openSheet(kind, id){
   st.sheetKind = kind;
   const sh = $('sheet');
-  sh.className = 'sheet' + (['qsheet','link','addto'].includes(kind) ? ' tall' : '');
+  sh.className = 'sheet' + (['qsheet','link'].includes(kind) ? ' tall' : '');
   sh.innerHTML = '<div class="handle"></div>' + SHEET[kind](id);
   // Read the layout so the closed position is applied before opening, and the
   // slide plays; a deferred open could fire after a later close.
   void sh.offsetHeight;
   sh.classList.add('open'); $('scrim').classList.add('open');
+  // The new-list name is selected, so typing replaces it.
+  if (kind === 'newlist') { const i = $('nl'); i.focus(); i.select(); }
 }
 function closeSheet(){ $('sheet').classList.remove('open'); $('scrim').classList.remove('open'); st.sheetKind = null; }
 const SHEET = {};
+SHEET.libsort = () => '<div class="shead"><h3>Sırala</h3></div><div class="div"></div>' +
+  LIBSORT.map((f, i) => '<button class="mi" data-act="libsort" data-f="' + i + '">' + I(f[1]) + f[0] + (st.libSort === i ? '<span class="r">' + I('check') + '</span>' : '') + '</button>').join('') +
+  '<div class="note">Seçtiğin sıra bu telefonda hatırlanır.</div>';
 SHEET.plsort = () => '<div class="shead"><h3>Sırala</h3></div><div class="div"></div>' +
   PLSORT.map((f, i) => '<button class="mi" data-act="plsort" data-f="' + i + '">' + I(f[1]) + f[0] + (st.plSort === i ? '<span class="r">' + (st.plDesc ? 'azalan' : 'artan') + I('check') + '</span>' : '') + '</button>').join('') +
   '<div class="note">Seçili sıraya yeniden dokununca ters çevrilir.</div>';
@@ -1035,37 +1064,52 @@ SHEET.menu = id => {
     '<button class="mi" data-act="snack" data-undo="1" data-m="Sıradaki olarak eklendi">' + I('playnext') + 'Sıradaki olarak çal</button>' +
     '<button class="mi" data-act="snack" data-undo="1" data-m="Kuyruğun sonuna eklendi">' + I('queue') + 'Kuyruğa ekle</button>' +
     '<button class="mi" data-act="sheet" data-k="addto" data-id="' + id + '">' + I('add') + 'Listeye ekle</button>' +
-    (s.dl ? '<button class="mi" data-act="snack" data-undo="1" data-m="“' + s.t + '” indirilenlerden kaldırıldı">' + I('done') + 'İndirildi · kaldır</button>' : '<button class="mi" data-act="snack" data-m="İndirme başladı">' + I('download') + 'İndir</button>') +
-    '<button class="mi" data-act="sheet" data-k="link" data-id="' + id + '">' + I('link') + 'MusicBrainz\'e bağla<span class="r">' + (s.st === 'matched' ? 'eşleşti' : s.st === 'other' ? 'diğer' : 'unknown') + '</span></button>' +
+    (s.dlp ? '<button class="mi" data-act="snack" data-undo="1" data-m="İndirme durduruldu">' + I('close') + 'İniyor · %' + s.dlp + '</button>' : s.dl ? '<button class="mi" data-act="snack" data-undo="1" data-m="“' + s.t + '” indirilenlerden kaldırıldı">' + I('done') + 'İndirildi · kaldır</button>' : '<button class="mi" data-act="snack" data-m="İndirme başladı">' + I('download') + 'İndir</button>') +
+    '<button class="mi" data-act="sheet" data-k="link" data-id="' + id + '">' + I('link') + 'MusicBrainz\'e bağla<span class="r">' + (s.st === 'matched' ? 'eşleşti' : s.st === 'other' ? 'diğer' : 'bağsız') + '</span></button>' +
     '<button class="mi">' + I('sync') + 'Kaynağı değiştir<span class="r">' + s.srcs.map(x => '<span class="src">' + LOGO[x] + '</span>').join('') + '</span></button>' +
     '<div class="div"></div>' +
     '<button class="mi" data-act="go-close" data-to="artist">' + I('person') + 'Sanatçıya git</button>' +
     (s.al ? '<button class="mi" data-act="go-close" data-to="album">' + I('album') + 'Albüme git</button>' : '') +
     '<button class="mi">' + I('share') + 'Bağlantıyı paylaş</button>' +
-    '<button class="mi warn" data-act="snack" data-m="Bir daha önerilmeyecek">' + I('close') + 'Bunu önerme</button></div>';
+    '<button class="mi warn" data-act="snack" data-undo="1" data-extra="Sanatçıyı da" data-extra-snack="Bu sanatçı bir daha önerilmeyecek" data-m="Bir daha önerilmeyecek">' + I('close') + 'Bunu önerme</button></div>';
 };
 SHEET.link = id => {
   const s = DB[id];
   return '<div class="shead"><h3>MusicBrainz kaydı</h3><button class="ibtn" data-act="close-sheet">' + I('close') + '</button></div>' +
     '<div class="note" style="margin-top:-6px">"' + s.t + '" · ' + s.a + '. Popülerlik ve benzerliğe göre sıralı, doğru olanı seç.</div>' +
-    '<label class="searchbar" style="margin:10px 16px">' + I('search') + '<input value="' + s.t + ' ' + s.a + '"></label><div class="sbody">' +
+    '<label class="searchbar" style="margin:10px 16px">' + I('search') + '<input value="' + s.t + ' ' + s.a + '"><button class="ibtn" data-act="mb-clear" aria-label="Temizle">' + I('close') + '</button></label><div class="sbody">' +
     MB.map((r, i) => '<button class="res' + (st.mbSel === i ? ' sel' : '') + '" data-act="mbsel" data-i="' + i + '"><span class="radio"></span><div class="cv" style="' + cov(r.h) + '"></div><div class="t"><b>' + r.t + '</b><span>' + r.s + '</span></div><span class="sim">%' + r.sim + '</span></button>').join('') +
     '</div><div class="acts"><button class="btn outlined" data-act="mb-other">Hiçbiri: "diğer"</button><span class="sp"></span><button class="btn filled" data-act="mb-ok">Bağla</button></div>';
 };
-SHEET.addto = id => '<div class="shead"><h3>Listeye ekle</h3><button class="ibtn" data-act="close-sheet">' + I('close') + '</button></div><div class="sbody">' +
-  '<button class="mi" data-act="new-playlist">' + I('add') + 'Yeni liste</button><div class="div"></div>' +
-  [['Gece Sürüşü','28 parça',280],['Simülasyon','11 parça',200],['Keşifler','37 parça',120]].map(l => '<div class="row" data-act="snack" data-m="“' + l[0] + '” listesine eklendi"><div class="cv" style="' + cov(l[2], 80) + '"></div><div class="t"><b>' + l[0] + '</b><span class="meta"><span class="src">' + LOGO.meiro + '</span><span class="txt">' + l[1] + '</span></span></div></div>').join('') + '</div>';
+// Add to a list: "Son kullanılan" (the lists a song went to last, newest first) comes first once there is one; a list that
+// already holds the song has a check, and a tap on it takes the song out. The sheet is as tall as its content (88% at most).
+// With more than 8 lists a field filters them by name (the mock has three).
+const ADDTO = [['Gece Sürüşü','28 parça',280],['Simülasyon','11 parça',200],['Keşifler','37 parça',120]];
+SHEET.addto = id => {
+  const row = l => '<div class="row" data-act="addto-pick" data-n="' + l[0] + '"><div class="cv" style="' + cov(l[2], 80) + '"></div><div class="t"><b>' + l[0] + '</b><span class="meta"><span class="src">' + LOGO.meiro + '</span><span class="txt">' + l[1] + '</span></span></div>' + (st.held.includes(l[0]) ? '<span class="chk">' + I('check') + '</span>' : '') + '</div>';
+  const recent = st.recent.map(n => ADDTO.find(l => l[0] === n)).filter(Boolean);
+  return '<div class="shead"><h3>Listeye ekle</h3><button class="ibtn" data-act="close-sheet">' + I('close') + '</button></div><div class="sbody">' +
+    '<button class="mi" data-act="new-playlist">' + I('add') + 'Yeni liste</button><div class="div"></div>' +
+    (ADDTO.length > 8 ? '<label class="searchbar" style="margin:8px 16px">' + I('search') + '<input placeholder="Listelerde ara"></label>' : '') +
+    (recent.length ? '<div class="sgroup" style="padding-top:10px">Son kullanılan</div>' + recent.map(row).join('') + '<div class="sgroup" style="padding-top:14px">Tüm listeler</div>' : '') +
+    ADDTO.map(row).join('') + '</div>';
+};
 SHEET.account = () => '<div class="shead"><span class="avatar" style="width:48px;height:48px;font-size:18px">M</span><div class="t"><b>Meiro hesabı</b><span>murat@… · eşitleme güncel</span></div></div><div class="div"></div>' +
   '<button class="mi" data-act="go-close" data-to="history">' + I('history') + 'Dinleme geçmişi</button>' +
   '<button class="mi" data-act="go-close" data-to="stats">' + I('stats') + 'Özet</button>' +
   '<button class="mi" data-act="go-close" data-to="settings">' + I('settings') + 'Ayarlar</button>' +
   '<button class="mi">' + I('sync') + 'Şimdi eşitle<span class="r">2 dk önce</span></button>' +
-  '<div class="div"></div><button class="mi">' + I('back') + 'Çıkış yap</button>';
+  '<div class="div"></div><button class="mi" data-act="sheet" data-k="signout">' + I('back') + 'Çıkış yap</button>';
 SHEET.listmenu = () => '<div class="shead"><h3>Liste</h3></div><div class="div"></div>' +
-  '<button class="mi" data-act="snack" data-m="Meiro listesi olarak kopyalandı">' + I('copy') + 'Meiro listesi olarak kopyala</button>' +
-  '<button class="mi">' + I('download') + 'Hepsini indir</button><button class="mi">' + I('edit') + 'Yeniden adlandır</button>' +
-  '<button class="mi">' + I('link') + 'Hepsini MusicBrainz\'e bağla<span class="r">4 unknown</span></button>' +
+  '<button class="mi" data-act="snack" data-open="Aç" data-m="Meiro listesi olarak kopyalandı">' + I('copy') + 'Meiro listesi olarak kopyala</button>' +
+  '<button class="mi" data-act="snack" data-m="İndirme başladı">' + I('download') + 'Hepsini indir</button>' + (st.allKept ? '<button class="mi" data-act="snack" data-undo="1" data-m="İndirilenler kaldırıldı">' + I('done') + 'İndirilenleri kaldır</button>' : '') + '<button class="mi">' + I('edit') + 'Yeniden adlandır</button>' +
+  '<button class="mi">' + I('link') + 'Hepsini MusicBrainz\'e bağla<span class="r">4 bağsız</span></button>' +
   '<button class="mi warn" data-act="sheet" data-k="dellist">' + I('del') + 'Listeyi sil</button>';
+// The Daily mix's own menu: it is not a list of the user's (no rename, no delete, no link).
+SHEET.mixmenu = () => '<div class="shead"><h3>Daily mix</h3></div><div class="div"></div>' +
+  '<button class="mi" data-act="snack" data-open="Aç" data-m="Meiro listesi olarak kopyalandı">' + I('copy') + 'Meiro listesi olarak kopyala</button>' +
+  '<button class="mi" data-act="snack" data-m="İndirme başladı">' + I('download') + 'Hepsini indir</button>' +
+  '<button class="mi" data-act="snack" data-undo="1" data-m="30 şarkı kuyruğun sonuna eklendi">' + I('queue') + 'Kuyruğa ekle</button>';
 SHEET.qsheet = () => {
   const t = st.qTab;
   let body = '';
@@ -1091,13 +1135,24 @@ SHEET.qsheet = () => {
 SHEET.dellist = () => '<div class="shead"><h3>Listeyi sil</h3></div>' +
   '<div class="note">“Gece Sürüşü” Meiro\'dan silinir, bu geri alınamaz.</div>' +
   '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled danger" data-act="snack" data-m="“Gece Sürüşü” silindi">Sil</button></div>';
+// Deleting every download asks first: it frees the space but the songs must be downloaded again.
+SHEET.deldl = () => '<div class="shead"><h3>Bütün indirilenleri sil</h3></div>' +
+  '<div class="note">212 şarkı (1,4 GB) bu telefondan silinir, çevrimdışı çalmaz. Bu geri alınamaz.</div>' +
+  '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled danger" data-act="snack" data-m="Bütün indirilenler silindi · 1,4 GB boşaldı">Sil</button></div>';
+// Signing out asks first (the account's lists and plays stay on the phone; YouTube Music's login does not).
+SHEET.signout = () => '<div class="shead"><h3>Çıkış yap</h3></div>' +
+  '<div class="note">Bu cihazdaki listeler ve çalmalar kalır. Meiro hesabına yeniden girene kadar eşitleme durur.</div>' +
+  '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled danger" data-act="snack" data-m="Meiro hesabından çıkıldı">Çık</button></div>';
+SHEET.ytmout = () => '<div class="shead"><h3>YouTube Music\'ten çık</h3></div>' +
+  '<div class="note">YouTube Music girişi bu cihazdan kalkar. Meiro listelerin etkilenmez.</div>' +
+  '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled danger" data-act="ytm-out-ok">Çık</button></div>';
 // Clearing the history cannot be undone and reaches every device, so it asks first (as the desktop does).
 SHEET.clearhist = () => '<div class="shead"><h3>Geçmişi temizle</h3></div>' +
   '<div class="note">Bütün cihazlardaki çalmalar Meiro hesabından silinir, bu geri alınamaz.</div>' +
   '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled danger" data-act="snack" data-m="Dinleme geçmişi temizlendi">Temizle</button></div>';
-SHEET.newlist = () => '<div class="shead"><h3>Yeni liste</h3></div><div class="field focus" style="margin:10px 16px"><label style="background:var(--surface-container-low)">Ad</label><input value="Yaz akşamları"></div>' +
+SHEET.newlist = () => '<div class="shead"><h3>Yeni liste</h3></div><div class="field focus" style="margin:10px 16px"><label style="background:var(--surface-container-low)">Ad</label><input id="nl" value="Listem #4"></div><div class="hint" id="nl-hint">Bu adda bir liste var</div>' +
   '<div class="note">Meiro hesabında tutulur. İçine YouTube Music ve SoundCloud şarkıları birlikte eklenebilir.</div>' +
-  '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled" data-act="snack" data-m="“Yaz akşamları” oluşturuldu">Oluştur</button></div>';
+  '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled" id="nl-ok" data-act="snack" data-open="Aç" data-m="“Listem #4” oluşturuldu">Oluştur</button></div>';
 
 function renderLock(){
   const s = DB[st.now];
@@ -1117,10 +1172,11 @@ function renderLock(){
    message shown again starts both over (the fade too). The mock only draws it: "Geri al" closes the snack. The buttons
    are 48px tall (the bar stays 48px: they use its padding). */
 let snackT;
-function snack(m, undo, fn){
+function snack(m, undo, fn, label, extra){
   const s = $('snack');
+  if (label) undo = true; // a button of its own ("Aç", "Giriş") waits as long as an undo
   st.undoFn = fn || null;
-  s.innerHTML = m + (undo ? '<button data-act="undo-snack">Geri al</button>' : '<button data-act="hide-snack">Tamam</button>');
+  s.innerHTML = m + (extra ? '<button class="x" data-act="snack-extra">' + extra + '</button>' : '') + (label ? '<button data-act="undo-snack">' + label + '</button>' : undo ? '<button data-act="undo-snack">Geri al</button>' : '<button data-act="hide-snack">Tamam</button>');
   s.style.transition = 'none'; s.classList.remove('open'); void s.offsetWidth; s.style.transition = '';
   s.classList.add('open'); clearTimeout(snackT); snackT = setTimeout(() => s.classList.remove('open'), undo ? 4000 : 2600);
 }
@@ -1189,7 +1245,7 @@ function qRemove(id){
      (the finger's move halved, the circle at most 72 px down); let go with the circle 56 px down (a 112 px pull) it keeps
      turning while the page reads again (the lists are synced, YouTube Music's library and shelves are read; at least PTR_MS ms, so
      a quick read still shows it), else it goes back up. A list scrolled down scrolls instead. */
-const GEST = {PTR: 56, PTR_MS: 800, SLOP: 8, FLICK: 0.35 /* px per ms: 350 dp/s */, SHEET: .35, TAB: .25, ROW: .4, ROW_STOP: .6, SKIP: .3, LONG: 400, TAB_MS: 200, BACK: 'transform .28s cubic-bezier(.2,0,0,1)'};
+const GEST = {PTR: 56, PTR_MS: 800, SLOP: 8, FLICK: 0.35 /* px per ms: 350 dp/s */, SHEET: .35, TAB: .25, ROW: .4, ROW_STOP: .6, SKIP: .3, SNACK: .35, LONG: 400, TAB_MS: 200, BACK: 'transform .28s cubic-bezier(.2,0,0,1)'};
 let gst = null, gSwallow = false;
 // Let go: a flick faster than FLICK decides by its direction alone (toward the commit is positive), a slower move by how far it went.
 function gGo(dist, size, share, toward){ return Math.abs(toward) > GEST.FLICK ? toward > 0 : dist > share * size; }
@@ -1237,11 +1293,13 @@ document.addEventListener('pointerdown', e => {
   // The mini player and the full player's cover follow a sideways finger and skip to the next or the previous track.
   const sk = !open && (t.closest('.mini') || (st.npOpen && t.closest('.np .art')));
   if (sk) g.skipEl = sk;
+  // The snack follows a sideways finger and goes when it is dragged far enough or flicked (either way).
+  if (t.closest('#snack.open')) g.snackEl = $('snack');
   if (!open && st.npOpen && $('np').contains(t) && !t.closest('.seek')) g.np = true;
   if (!open && !st.npOpen && t.closest('.mini')) g.mini = true;
   g.ptr = !open && !st.npOpen && !st.stack.length && ['home','library'].includes(st.tab) && $('content').scrollTop <= 0 && $('content').contains(t) && !t.closest('.shelf, .chips, .seek') && !$('lock').classList.contains('open');
   g.tab = !open && !st.npOpen && !st.stack.length && !$('lock').classList.contains('open') && $('content').contains(t) && !t.closest('.shelf, .chips, .seek');
-  if (g.sheet || g.row || g.tab || g.np || g.mini || g.longRow || g.qdrag || g.ptr) { gst = g; if (g.longRow) g.timer = setTimeout(gLong, GEST.LONG); }
+  if (g.sheet || g.row || g.tab || g.np || g.mini || g.longRow || g.qdrag || g.ptr || g.snackEl) { gst = g; if (g.longRow) g.timer = setTimeout(gLong, GEST.LONG); }
 }, true);
 document.addEventListener('pointermove', e => {
   const g = gst;
@@ -1262,6 +1320,7 @@ document.addEventListener('pointermove', e => {
     else if (!x && g.np && dy < 0) g.kind = 'lyr';
     else if (!x && g.mini && dy < 0) g.kind = 'mini';
     else if (x && g.row && dx < 0) g.kind = 'row';
+    else if (x && g.snackEl) g.kind = 'snack';
     else if (x && g.skipEl) g.kind = 'skip';
     else if (!x && g.ptr && dy > 0) g.kind = 'ptr';
     else if (x2 && g.tab) g.kind = 'tab';
@@ -1278,6 +1337,7 @@ document.addEventListener('pointermove', e => {
       g.el = sh; g.h = sh.offsetHeight; sh.style.transition = $('scrim').style.transition = 'none';
     }
     if (g.kind === 'skip') { g.el = g.skipEl; g.el.style.transition = 'none'; }
+    if (g.kind === 'snack') { g.el = g.snackEl; g.el.style.transition = 'none'; }
     if (g.kind === 'ptr') { g.el = $('ptr'); g.el.style.transition = 'none'; g.el.classList.remove('busy'); g.el.classList.add('on'); }
     if (g.kind === 'qdrag') {
       g.el = g.qdrag; g.body = g.el.closest('.sbody'); g.rows = [...g.body.querySelectorAll('.row[data-q]')];
@@ -1296,6 +1356,7 @@ document.addEventListener('pointermove', e => {
   if (g.kind === 'np') { g.off = Math.max(0, dy); g.el.style.transform = 'translateY(' + g.off + 'px)'; }
   if (g.kind === 'mini') { g.off = Math.max(-g.h, Math.min(0, dy)); g.el.style.transform = 'translateY(' + (g.h + g.off) + 'px)'; }
   if (g.kind === 'lyr') { g.off = Math.max(-g.h, Math.min(0, dy)); const k = -g.off / g.h; g.el.style.transform = 'translateY(' + (1.05 * g.h * (1 - k)) + 'px)'; $('scrim').style.opacity = k; }
+  if (g.kind === 'snack') { g.off = dx; g.el.style.transform = 'translateX(' + dx + 'px)'; g.el.style.opacity = 1 - Math.min(1, Math.abs(dx) / g.el.offsetWidth); }
   if (g.kind === 'skip') { g.off = dx; g.el.style.transform = 'translateX(' + dx + 'px)'; g.el.style.opacity = 1 - Math.min(1, Math.abs(dx) / g.el.offsetWidth) * .5; }
   if (g.kind === 'row') {
     const w = g.el.offsetWidth, p = Math.min(1, gRow(-Math.min(0, dx), w) / (GEST.ROW * w));
@@ -1387,6 +1448,12 @@ function gEnd(e){
       setTimeout(() => { el.classList.remove('on', 'busy'); el.style.transform = ''; }, GEST.PTR_MS);
     } else { el.classList.remove('on'); el.style.transform = ''; el.firstChild.style.transform = ''; }
   }
+  if (g.kind === 'snack') {
+    const w = g.el.offsetWidth, go = !cancel && gGo(Math.abs(g.off), w, GEST.SNACK, g.off < 0 ? -v.x : v.x);
+    g.el.style.transition = GEST.BACK + ', opacity .2s'; void g.el.offsetHeight;
+    if (go) { g.el.style.transform = 'translateX(' + (g.off < 0 ? -w : w) + 'px)'; g.el.style.opacity = 0; clearTimeout(snackT); const el = g.el; setTimeout(() => { el.classList.remove('open'); el.style.transition = 'none'; el.style.transform = el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 280); }
+    else { g.el.style.transform = ''; g.el.style.opacity = ''; }
+  }
   if (g.kind === 'skip') {
     const dir = g.off < 0 ? 1 : -1, w = g.el.offsetWidth, was = g.skipEl.className.split(' ')[0] === 'mini' ? '.mini' : '.np .art';
     const go = !cancel && g.off !== 0 && gGo(Math.abs(g.off), w, GEST.SKIP, dir > 0 ? -v.x : v.x);
@@ -1419,7 +1486,7 @@ function goTo(key){
   reset();
   const tabs = ['home','search','library','downloads'];
   st.signin.busy = false; st.signin.err = ''; st.pl = null;
-  st.searchDone = false; st.sview = ''; st.stack = []; st.histFilter = 'Hepsi'; st.libTab = 'meiro'; st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false;
+  st.searchDone = false; st.sview = ''; st.stack = []; st.histFilter = 'Hepsi'; st.libTab = 'meiro'; st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false; st.plEdit = false; st.libSort = 0; st.dlFail = false;
   if (key !== 'offline') st.online = $('tNet').classList.contains('on');
   if (key === 'album-offline') st.online = false;
   if (tabs.includes(key)) { st.tab = key; }
@@ -1447,6 +1514,10 @@ function goTo(key){
   else if (key === 'playerr') { st.tab = 'library'; st.stack = ['empty']; st.now = 's12'; st.err = DB.s12.bad; st.playing = false; }
   // The playlist page with its search open and "ka" typed, and its order sheet.
   else if (key === 'plsearch') { st.stack = ['playlist']; st.plSearch = true; st.plQ = 'ka'; }
+  else if (key === 'downloads-failed') { st.tab = 'downloads'; st.stack = []; st.dlFail = true; }
+  else if (key === 'libsort') { st.tab = 'library'; render(); openSheet('libsort'); return; }
+  else if (key === 'pledit') { st.stack = ['playlist']; st.plEdit = true; }
+  else if (key === 'mixmenu') { st.stack = ['mix']; render(); openSheet('mixmenu'); return; }
   else if (key === 'plsort') { st.stack = ['playlist']; render(); openSheet('plsort'); return; }
   else if (['menu','link','addto','account','dellist'].includes(key)) { st.tab = 'library'; st.stack = ['playlist']; render(); openSheet(key, key === 'account' ? null : 's7'); return; }
   else {
@@ -1477,11 +1548,21 @@ document.addEventListener('click', e => {
     // on the page's button stands in for that. If YouTube Music does not take the session the page stays and the
     // snack says why ("YouTube Music girişi olmadı: …").
     case 'ytm-in': st.ytm = true; st.stack.pop(); render(); snack('YouTube Music\'e girildi · Murat K.'); break;
+    case 'ytm-out-ok': closeSheet(); st.ytm = false; render(); snack('YouTube Music oturumu kapatıldı'); break;
     case 'ytm-out': st.ytm = false; render(); snack('YouTube Music oturumu kapatıldı'); break;
     case 'go': if (el.dataset.to === 'history') { st.histFilter = 'Hepsi'; st.histSearch = false; st.histQ = ''; } navSlide(1, () => { st.stack.push(el.dataset.to); current = el.dataset.to; st.npOpen = false; render(); $('content').scrollTop = 0; }); break;
     case 'go-close': closeSheet(); st.npOpen = false; navSlide(1, () => { st.stack.push(el.dataset.to); render(); $('content').scrollTop = 0; }); break;
     case 'open-playlist': st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false; navSlide(1, () => { st.stack.push('playlist'); render(); $('content').scrollTop = 0; }); break;
     case 'psearch': st.plSearch = !st.plSearch; st.plQ = ''; render(); if (st.plSearch) $('pq').focus(); break;
+    case 'addto-pick': {
+      const n = el.dataset.n, had = st.held.includes(n);
+      closeSheet();
+      if (had) { st.held = st.held.filter(x => x !== n); snack('“' + n + '” listesinden çıkarıldı', true, () => { st.held.push(n); }); }
+      else { st.held.push(n); st.recent = [n].concat(st.recent.filter(x => x !== n)); snack('“' + n + '” listesine eklendi', true, () => { st.held = st.held.filter(x => x !== n); }, null, 'Değiştir'); }
+      break;
+    }
+    case 'pl-edit': st.plEdit = !st.plEdit; render(); break;
+    case 'libsort': st.libSort = +el.dataset.f; closeSheet(); render(); break;
     case 'plsort': { const f = +el.dataset.f; if (st.plSort === f) st.plDesc = !st.plDesc; else st.plSort = f; closeSheet(); render(); break; }
     // Android's share sheet with the album's YouTube Music link (the desktop's "Copy link"); nothing to show here.
     case 'share': break;
@@ -1531,12 +1612,14 @@ document.addEventListener('click', e => {
     case 'qsheet': st.qTab = el.dataset.q; openSheet('qsheet'); break;
     case 'qtab': st.qTab = el.dataset.q; $('sheet').innerHTML = '<div class="handle"></div>' + SHEET.qsheet(); break;
     case 'close-sheet': closeSheet(); break;
+    case 'mb-clear': { const i = $('sheet').querySelector('.searchbar input'); i.value = ''; i.focus(); break; }
     case 'mbsel': st.mbSel = +el.dataset.i; $('sheet').querySelectorAll('.res').forEach((r, i) => r.classList.toggle('sel', i === st.mbSel)); break;
     case 'mb-ok': DB.s7.st = 'matched'; closeSheet(); render(); snack('Bağlandı · bütün cihazlarda görünür'); break;
     case 'mb-other': DB.s7.st = 'other'; closeSheet(); render(); snack('"Diğer" olarak işaretlendi'); break;
-    case 'snack': closeSheet(); snack(el.dataset.m, !!el.dataset.undo); break;
+    case 'snack': closeSheet(); snack(el.dataset.m, !!el.dataset.undo, null, el.dataset.open, el.dataset.extra); st.extraFn = el.dataset.extraSnack ? () => snack(el.dataset.extraSnack, true) : null; break;
     // The queue's "Temizle" keeps its sheet open and offers the undo.
     case 'snack-keep': snack(el.dataset.m, true); break;
+    case 'snack-extra': clearTimeout(snackT); $('snack').classList.remove('open'); if (st.extraFn) { const f = st.extraFn; st.extraFn = null; f(); break; } if (st.undoFn) st.undoFn(); st.undoFn = null; if (st.sheetKind === null) openSheet('addto'); break; // "Değiştir" takes the song back out and asks where to
     case 'hide-snack': case 'undo-snack': clearTimeout(snackT); $('snack').classList.remove('open'); if (a === 'undo-snack' && st.undoFn) st.undoFn(); st.undoFn = null; break;
     case 'q-remove': qRemove(id); openSheet('qsheet'); break;
     case 'libtab': st.libTab = el.dataset.t; render(); break;
@@ -1563,6 +1646,11 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('input', e => {
+  // New list: the button is dim while the name is empty, and a name another list has gets a hint.
+  if (e.target.id === 'nl') {
+    const v = e.target.value.trim(), dup = ['Gece Sürüşü', 'Simülasyon', 'Keşifler'].some(n => n.toLowerCase() === v.toLowerCase());
+    $('nl-hint').classList.toggle('on', dup); $('nl-ok').classList.toggle('dim', !v || dup);
+  }
   const f = e.target.dataset && e.target.dataset.sf;
   if (!f) return;
   st.signin[f] = e.target.value;

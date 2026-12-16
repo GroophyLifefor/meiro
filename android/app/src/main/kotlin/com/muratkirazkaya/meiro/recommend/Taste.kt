@@ -46,12 +46,21 @@ class Profile private constructor(
     private val last: Map<String, Instant>,
     private val plays: Map<String, Int>,
     private val left: Map<String, Int>,
+    /** How many times each song was left early (a skip vote). */
+    private val skips: Map<String, Int> = emptyMap(),
+    private val banned: Dislikes = Dislikes(),
 ) {
     /** The score of an artist, 0 when nothing is known of them. */
     fun artist(artist: String): Double = artists[Taste.artistKey(artist)] ?: 0.0
 
     /** The score of a song, 0 when nothing is known of it. */
     fun track(title: String, artist: String): Double = tracks[Taste.trackKey(title, artist)] ?: 0.0
+
+    /** The song, or its artist, is one the listener asked never to be recommended ("Bunu önerme"). */
+    fun banned(title: String, artist: String): Boolean = banned.bans(title, artist)
+
+    /** How many times the song was left early. */
+    fun trackSkips(title: String, artist: String): Int = skips[Taste.trackKey(title, artist)] ?: 0
 
     /** Whether the listener has played or acted on the artist (even a negative score). */
     fun known(artist: String): Boolean = artists.containsKey(Taste.artistKey(artist))
@@ -85,11 +94,12 @@ class Profile private constructor(
             if (a.score != b.score) b.score.compareTo(a.score) else LibraryStore.compareUtf8(a.key, b.key)
         }
 
-        internal fun build(plays: List<Play>, signals: List<Signal>, now: Instant): Profile {
+        internal fun build(plays: List<Play>, signals: List<Signal>, now: Instant, dislikes: Dislikes = Dislikes()): Profile {
             val artists = HashMap<String, Double>(); val tracks = HashMap<String, Double>()
             val names = HashMap<String, String>(); val last = HashMap<String, Instant>()
             val count = HashMap<String, Int>(); val left = HashMap<String, Int>()
             val heard = HashMap<String, Int>()
+            val skips = HashMap<String, Int>()
             for (play in plays.sortedBy { it.at }) {
                 if (play.at.isAfter(now)) continue
                 val key = Taste.trackKey(play.title, play.artist)
@@ -109,6 +119,7 @@ class Profile private constructor(
                     count[artist] = (count[artist] ?: 0) + 1
                     if (vote < 0) left[artist] = (left[artist] ?: 0) + 1
                 }
+                if (vote < 0) skips[key] = (skips[key] ?: 0) + 1
                 val prev = last[key]
                 if (prev == null || play.at.isAfter(prev)) last[key] = play.at
             }
@@ -125,7 +136,7 @@ class Profile private constructor(
                     if (names[artist].isNullOrEmpty()) names[artist] = s.artist
                 }
             }
-            return Profile(now, artists, tracks, names, last, count, left)
+            return Profile(now, artists, tracks, names, last, count, left, skips, dislikes)
         }
     }
 }
@@ -138,6 +149,9 @@ object Taste {
     const val VOTE_SAVED = 2.0
     const val VOTE_DOWNLOADED = 2.0
     const val REPEAT = 0.8
+    /** A song left early this many times is played down in the ranking (not left out as a dislike is). */
+    const val SKIPS_TO_DEMOTE = 2
+    const val DEMOTED = 0.25
     val HALF_LIFE: Duration = Duration.ofDays(30)
     const val EXPLICIT_SLOWDOWN = 3L
 
@@ -150,7 +164,7 @@ object Taste {
 
     fun artistKey(artist: String): String = Match.normalize(artist)
 
-    fun build(plays: List<Play>, signals: List<Signal>, now: Instant): Profile = Profile.build(plays, signals, now)
+    fun build(plays: List<Play>, signals: List<Signal>, now: Instant, dislikes: Dislikes = Dislikes()): Profile = Profile.build(plays, signals, now, dislikes)
 
     /** What one play says (`voteOf`): heard through, heard in part, or left early. */
     fun voteOf(play: Play): Double {

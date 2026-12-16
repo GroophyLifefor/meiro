@@ -1,5 +1,6 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.TrackMenuMapping
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,6 +19,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.muratkirazkaya.meiro.ui.components.LocalSheetProgress
 import com.muratkirazkaya.meiro.ui.components.sheetScrim
 import com.muratkirazkaya.meiro.ui.components.sheetSlide
@@ -63,6 +66,10 @@ data class TrackMenuUi(
     val liked: Boolean = false,
     /** Opened from a row of the queue (not the track playing): "Kuyruktan çıkar" takes it out of the queue (the mock's `st.menuQ`). */
     val inQueue: Boolean = false,
+    /** "Kaynağı değiştir" works only for the track playing and for a row of one of the user's lists; elsewhere it is left out. */
+    val canSwitchSource: Boolean = true,
+    /** The track is on its way: how far it is, in percent. "İniyor · %NN" in place of "İndir"; a tap stops it. */
+    val downloading: Int? = null,
 )
 
 class TrackMenuActions(
@@ -180,13 +187,13 @@ fun TrackMenuSheet(ui: TrackMenuUi, bars: SystemBars, actions: TrackMenuActions 
             MenuItem("menu.queue", MeiroIcons.Queue, "Kuyruğa ekle", actions.onQueue)
             MenuItem("menu.addto", MeiroIcons.Add, "Listeye ekle", actions.onAddTo)
             MenuItem(
-                "menu.download", if (ui.downloaded) MeiroIcons.Done else MeiroIcons.Download,
-                if (ui.downloaded) "İndirildi · kaldır" else "İndir", actions.onDownload,
+                "menu.download", if (ui.downloading != null) MeiroIcons.Close else if (ui.downloaded) MeiroIcons.Done else MeiroIcons.Download,
+                if (ui.downloading != null) "İniyor · %${ui.downloading}" else if (ui.downloaded) "İndirildi · kaldır" else "İndir", actions.onDownload,
             )
             MenuItem("menu.link", MeiroIcons.Link, "MusicBrainz'e bağla", actions.onLink) {
                 MText(ui.link, MeiroType.MenuRight, c.onSurfaceVariant, "menu.link.state", maxLines = 1)
             }
-            MenuItem("menu.source", MeiroIcons.Sync, "Kaynağı değiştir", actions.onSource) {
+            if (ui.canSwitchSource) MenuItem("menu.source", MeiroIcons.Sync, "Kaynağı değiştir", actions.onSource) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     for (s in ui.sources) SourceLogo24("menu.source.${s.name.lowercase()}", s)
                 }
@@ -213,7 +220,13 @@ private fun SourceLogo24(key: String, source: Provider) {
  * "Hepsini indir", "Yeniden adlandır", "Hepsini MusicBrainz'e bağla" (with "N unknown" on the right), "Listeyi sil".
  * An album (not the user's own list) cannot be renamed or deleted, so [own] false leaves those two out.
  */
-data class ListMenuUi(val unknown: Int, val own: Boolean)
+/** [unknown] is how many tracks have no link yet; null for a YouTube Music list that is not read (its tracks are not known yet). */
+data class ListMenuUi(
+    val unknown: Int?, val own: Boolean,
+    /** The Daily mix's menu: copy, download, add to the queue; nothing else. */ val mix: Boolean = false,
+    /** Every track of the list is downloaded: "İndirilenleri kaldır" is offered. */
+    val allKept: Boolean = false,
+)
 
 class ListMenuActions(
     val onDismiss: () -> Unit = {},
@@ -222,20 +235,26 @@ class ListMenuActions(
     val onRename: () -> Unit = {},
     val onLinkAll: () -> Unit = {},
     val onDelete: () -> Unit = {},
+    /** The Daily mix's "Kuyruğa ekle": all its tracks go to the end of the queue. */
+    val onQueue: () -> Unit = {},
+    /** "İndirilenleri kaldır": the list's downloaded tracks go (with "Geri al"). */
+    val onRemoveDownloads: () -> Unit = {},
 )
 
 @Composable
 fun ListMenuSheet(ui: ListMenuUi, bars: SystemBars, actions: ListMenuActions = ListMenuActions()) {
     val c = Meiro.colors
     MenuSheetFrame("lmenu", bars, actions.onDismiss) {
-        SheetTitleHead("lmenu", "Liste")
+        SheetTitleHead("lmenu", if (ui.mix) "Daily mix" else "Liste")
         SheetDivider("lmenu.div")
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             MenuItem("lmenu.copy", MeiroIcons.Copy, "Meiro listesi olarak kopyala", actions.onCopy)
             MenuItem("lmenu.download", MeiroIcons.Download, "Hepsini indir", actions.onDownload)
+            if (ui.allKept) MenuItem("lmenu.removeDownloads", MeiroIcons.Done, "İndirilenleri kaldır", actions.onRemoveDownloads)
+            if (ui.mix) { MenuItem("lmenu.queue", MeiroIcons.Queue, "Kuyruğa ekle", actions.onQueue); return@Column }
             if (ui.own) MenuItem("lmenu.rename", MeiroIcons.Edit, "Yeniden adlandır", actions.onRename)
             MenuItem("lmenu.link", MeiroIcons.Link, "Hepsini MusicBrainz'e bağla", actions.onLinkAll) {
-                MText("${ui.unknown} unknown", MeiroType.MenuRight, c.onSurfaceVariant, "lmenu.link.state", maxLines = 1)
+                if (ui.unknown != null) MText("${ui.unknown} ${TrackMenuMapping.UNLINKED}", MeiroType.MenuRight, c.onSurfaceVariant, "lmenu.link.state", maxLines = 1)
             }
             if (ui.own) MenuItem("lmenu.delete", MeiroIcons.Del, "Listeyi sil", actions.onDelete, warn = true)
         }
@@ -243,40 +262,65 @@ fun ListMenuSheet(ui: ListMenuUi, bars: SystemBars, actions: ListMenuActions = L
 }
 
 /**
- * The add-to sheet (`SHEET.addto`, a tall sheet): "Listeye ekle" with the close button, "Yeni liste", a line, and the
- * user's lists (cover, name, the Meiro logo and "N parça"). A tap on a list adds the track to it.
+ * The add-to sheet (`SHEET.addto`; as tall as its content, 88% at most): "Listeye ekle" with the close button, "Yeni
+ * liste", a line, a filter field when there are [filterable] many lists, "Son kullanılan" with the lists a track went to
+ * last (once there are any), and the user's lists (cover, name, the Meiro logo and "N parça"). A list that holds the track
+ * has a check; a tap on a list adds the track to it, or takes it out when the list holds it.
  */
 @Composable
 fun AddToSheet(
     lists: List<ListRowData>, bars: SystemBars, onDismiss: () -> Unit, onNew: () -> Unit, onPick: (String) -> Unit,
+    recent: List<ListRowData> = emptyList(), filterable: Boolean = false,
 ) {
     val c = Meiro.colors
-    MenuSheetFrame("addto", bars, onDismiss, tall = true) {
+    var filter by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    val q = com.muratkirazkaya.meiro.data.Match.normalize(filter)
+    val shown = if (q.isEmpty()) lists else lists.filter { com.muratkirazkaya.meiro.data.Match.normalize(it.name).contains(q) }
+    MenuSheetFrame("addto", bars, onDismiss, scrimKey = true) {
         SheetTitleHead("addto", "Listeye ekle", onDismiss)
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth()) {
             item("new") {
                 MenuItem("addto.new", MeiroIcons.Add, "Yeni liste", onNew)
                 SheetDivider("addto.div")
             }
-            items(lists.size, key = { lists[it].id }) { i ->
-                val l = lists[i]
-                val p = "addto.row${i + 1}"
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 64.dp).clickableNoIndication { onPick(l.id) }
-                        .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-                    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-                ) {
-                    Cover(l.cover, 8.dp, "$p.cover", Modifier.size(48.dp))
-                    Column(Modifier.weight(1f)) {
-                        MText(l.name, MeiroType.ListTitle, c.onSurface, "$p.title", Modifier.fillMaxWidth(), maxLines = 1)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            SourceLogo("$p.logo", l.logo, false)
-                            MText(l.meta, MeiroType.ListMeta, c.onSurfaceVariant, "$p.meta", Modifier.weight(1f, fill = false), maxLines = 1)
-                        }
-                    }
-                }
+            if (filterable) item("filter") {
+                com.muratkirazkaya.meiro.ui.components.SearchField(
+                    filter, { filter = it }, {}, { filter = "" }, Modifier.padding(horizontal = 0.dp),
+                    placeholder = "Listelerde ara", keyPrefix = "addto.filter",
+                )
+            }
+            if (recent.isNotEmpty() && q.isEmpty()) {
+                item("recent.h") { AddToGroup("addto.recent", "Son kullanılan") }
+                items(recent.size, key = { "r:" + recent[it].id }) { i -> AddToRow("addto.recent${i + 1}", recent[i], onPick) }
+                item("all.h") { AddToGroup("addto.all", "Tüm listeler") }
+            }
+            items(shown.size, key = { shown[it].id }) { i -> AddToRow("addto.row${i + 1}", shown[i], onPick) }
+        }
+    }
+}
+
+@Composable
+private fun AddToGroup(p: String, title: String) {
+    MText(title, MeiroType.SettingsGroup, Meiro.colors.primary, "$p.label", Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp), maxLines = 1)
+}
+
+@Composable
+private fun AddToRow(p: String, l: ListRowData, onPick: (String) -> Unit) {
+    val c = Meiro.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickableNoIndication { onPick(l.id) }
+            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Cover(l.cover, 8.dp, "$p.cover", Modifier.size(48.dp))
+        Column(Modifier.weight(1f)) {
+            MText(l.name, MeiroType.ListTitle, c.onSurface, "$p.title", Modifier.fillMaxWidth(), maxLines = 1)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                SourceLogo("$p.logo", l.logo, false)
+                MText(l.meta, MeiroType.ListMeta, c.onSurfaceVariant, "$p.meta", Modifier.weight(1f, fill = false), maxLines = 1)
             }
         }
+        if (l.holds) Box(Modifier.size(48.dp), Alignment.Center) { MIcon(MeiroIcons.Check, c.primary, "$p.check") }
     }
 }
 
@@ -315,6 +359,26 @@ fun ConfirmSheet(p: String, title: String, note: String, confirm: String, bars: 
                 Alignment.Center,
             ) { MText(confirm, MeiroType.ButtonLabel, c.surface, "$p.delete.label", maxLines = 1) }
         }
+    }
+}
+
+/** The Library's order (`SHEET.libsort`): "Sırala", a line, the three orders (the one in use with a check) and the note. */
+@Composable
+fun LibrarySortSheet(sort: com.muratkirazkaya.meiro.ui.LibrarySort, bars: SystemBars, onDismiss: () -> Unit, onPick: (com.muratkirazkaya.meiro.ui.LibrarySort) -> Unit) {
+    val c = Meiro.colors
+    MenuSheetFrame("libsort", bars, onDismiss, scrimKey = true) {
+        SheetTitleHead("libsort", "Sırala")
+        SheetDivider("libsort.div")
+        for (f in com.muratkirazkaya.meiro.ui.LibrarySort.entries) {
+            val key = "libsort." + f.name.lowercase()
+            val icon = when (f) {
+                com.muratkirazkaya.meiro.ui.LibrarySort.Recent -> MeiroIcons.History
+                com.muratkirazkaya.meiro.ui.LibrarySort.Added -> MeiroIcons.Add
+                com.muratkirazkaya.meiro.ui.LibrarySort.Name -> MeiroIcons.Lines
+            }
+            MenuItem(key, icon, f.label, { onPick(f) }, right = if (sort != f) null else { { MIcon(MeiroIcons.Check, c.onSurfaceVariant, "$key.check") } })
+        }
+        MText("Seçtiğin sıra bu telefonda hatırlanır.", MeiroType.Note, c.onSurfaceVariant, "libsort.note", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
     }
 }
 

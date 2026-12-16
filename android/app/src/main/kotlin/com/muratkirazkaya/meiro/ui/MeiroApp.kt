@@ -205,6 +205,7 @@ private const val ALBUM_ROUTE = "album/{id}?tab={tab}"
 private const val ARTIST_ROUTE = "artist/{id}?tab={tab}"
 private const val MB_ARTIST_ROUTE = "mbartist/{id}?tab={tab}"
 private const val HISTORY_ROUTE = "history?tab={tab}"
+private const val RELEASES_ROUTE = "releases?tab={tab}"
 private const val STATS_ROUTE = "stats?tab={tab}"
 private const val SETTINGS_ROUTE = "settings?tab={tab}"
 private const val YTM_LOGIN_ROUTE = "ytmlogin?tab={tab}"
@@ -224,7 +225,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     // does; an album or artist page carries the tab it was opened from (it can be several pages deep).
     val from = when (route) {
         PLAYLIST_ROUTE, MIX_ROUTE -> nav.previousBackStackEntry?.destination?.route
-        ALBUM_ROUTE, ARTIST_ROUTE, MB_ARTIST_ROUTE, HISTORY_ROUTE, STATS_ROUTE, SETTINGS_ROUTE, YTM_LOGIN_ROUTE, YTM_LIST_ROUTE -> entry?.arguments?.getString("tab")
+        ALBUM_ROUTE, ARTIST_ROUTE, MB_ARTIST_ROUTE, HISTORY_ROUTE, RELEASES_ROUTE, STATS_ROUTE, SETTINGS_ROUTE, YTM_LOGIN_ROUTE, YTM_LIST_ROUTE -> entry?.arguments?.getString("tab")
         else -> route
     }
     val selected = Tab.entries.firstOrNull { it.route == from } ?: if (route == PLAYLIST_ROUTE) Tab.Library else Tab.Home
@@ -243,10 +244,13 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     // M6b: the history, the stats and the settings keep the tab they were opened from selected.
     val openHistory = { if (route != HISTORY_ROUTE) nav.navigate("history?tab=${selected.route}") else Unit }
     val openStats = { nav.navigate("stats?tab=${selected.route}") }
+    val openReleases = { if (route != RELEASES_ROUTE) nav.navigate("releases?tab=${selected.route}") else Unit }
     val openSettings = { nav.navigate("settings?tab=${selected.route}") }
     var accountOpen by rememberSaveable { mutableStateOf(false) }
     var histMenu by rememberSaveable { mutableStateOf(false) }
     var clearAsk by rememberSaveable { mutableStateOf(false) }
+    // A sign-out asks first: "meiro" for the account, "ytm" for YouTube Music, "" for neither (W8 item 9).
+    var signOutAsk by rememberSaveable { mutableStateOf("") }
     var syncing by remember { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var newName by rememberSaveable { mutableStateOf("") }
@@ -260,11 +264,15 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     val snackUndo: (String, SnackUndo?) -> Unit = { m, u -> snacks.show(m, u) }
     // Leaving the shell closes the snack, so a removal waiting for it to close is carried out.
     androidx.compose.runtime.DisposableEffect(snacks) { onDispose { snacks.hide() } }
-    val openSheet = { newName = ""; sheet = true }
+    val openSheet = { newName = ListNaming.defaultName(c.libraries.list().map { it.name }); sheet = true }
     // The full player (the mock's `.np`, opened by the mini player or the playing track's row) and its queue sheet.
     var npOpen by rememberSaveable { mutableStateOf(false) }
     // The tab the queue sheet shows ("Sıradakiler", "Sözler", "Benzerler"), null while it is closed.
     var sheetTab by rememberSaveable { mutableStateOf<com.muratkirazkaya.meiro.ui.screens.PlayerTab?>(null) }
+    val openYtmLoginFromPlayer = { sheetTab = null; npOpen = false; nav.navigate("ytmlogin?tab=${selected.route}") }
+    // The list the queue plays from is remembered as the last played (the Library's "Son çalınan").
+    val playedContext = PlaybackHost.core.collectAsState().value?.queue?.context
+    LaunchedEffect(playedContext?.kind, playedContext?.id) { if (playedContext?.kind == ContextKind.Playlist) c.noteListPlayed(playedContext.id) }
     LaunchedEffect(playing == null) { if (playing == null) { npOpen = false; sheetTab = null } }
     val openPlayer = { if (PlaybackHost.ui.value != null) npOpen = true }
     // Where the full player is between closed and open: a finger holds it (a pull down on it, a swipe up on the mini player).
@@ -280,7 +288,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     val openers = remember {
         MenuOpeners(
             { t -> if (rowPlayNext[0]) { enqueueWithUndo(ctx, t.item, true, snackUndo) } else menus.track = t },
-            { menus.list = it }, { menus.link = it }, { menus.sort = it },
+            { menus.list = it }, { menus.link = it }, { menus.sort = it }, { menus.libSort = it },
         )
     }
     val swipePlayNext: (() -> Unit) -> Unit = remember { { more -> rowPlayNext[0] = true; try { more() } finally { rowPlayNext[0] = false } } }
@@ -292,7 +300,11 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     // M5: the downloaded marks, the offline banner, and the downloads' own snacks (a download that failed).
     val downloaded by c.downloads.keys.collectAsState()
     val online by com.muratkirazkaya.meiro.downloads.Online.state.collectAsState()
-    LaunchedEffect(c) { c.downloadEvents.collect { snack(it) } }
+    LaunchedEffect(c) {
+        c.downloadEvents.collect { e ->
+            if (e.retry) snackUndo(e.message, SnackUndo({ c.downloader.retryAll() }, label = "Tekrar dene")) else snack(e.message)
+        }
+    }
     // A track passed over because it did not play (the mock's `playerr` snack, the desktop's notice).
     LaunchedEffect(c) { PlaybackHost.notices.collect { snack(it) } }
     // M6f: YouTube Music stopped taking the session (the desktop's `sessionExpiredNotice`).
@@ -400,7 +412,10 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 popExitTransition = { swipeExit(tabSwipeDir[0], initialState.destination.route, targetState.destination.route) ?: popExit(initialState.destination.route, targetState.destination.route) },
             ) {
                 composable(Tab.Home.route) {
-                    HomeRoute(c, email, onOpen = openPlaylist, onMix = openMix, onSnack = { snack(it) }, onStats = openStats, onHistory = openHistory, onYtmList = openYtmList, onAlbum = openAlbum, state = tabStates.home)
+                    HomeRoute(c, email, onOpen = openPlaylist, onMix = openMix, onSnack = { snack(it) }, onStats = openStats, onHistory = openHistory, onYtmList = openYtmList, onAlbum = openAlbum, onReleases = openReleases, state = tabStates.home)
+                }
+                composable(RELEASES_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) {
+                    ReleasesRoute(c, onBack = { nav.popBackStack() }, onAlbum = openAlbum)
                 }
                 composable(Tab.Search.route) { SearchRoute(c, openAlbum, openArtist, openYtmList, openPlaylist, tabStates.search, tabStates.searchFocus) }
                 composable(Tab.Library.route) {
@@ -409,9 +424,9 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                         tabStates = tabStates, ytmSelected = libraryYtm, onYtmSelected = { libraryYtm = it },
                     )
                 }
-                composable(Tab.Downloads.route) { DownloadsRoute(c, onSnack = { snack(it) }, state = tabStates.downloads, onLibrary = { openTab(Tab.Library) }) }
+                composable(Tab.Downloads.route) { DownloadsRoute(c, onSnack = { snack(it) }, onSnackUndo = snackUndo, state = tabStates.downloads, onLibrary = { openTab(Tab.Library) }) }
                 composable(ALBUM_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Search.route })) { e ->
-                    AlbumRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSnack = { snack(it) }, onArtist = openArtist)
+                    AlbumRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSnack = { snack(it) }, onArtist = openArtist, onSnackOpen = { m, id -> snackUndo(m, SnackUndo({ openPlaylist(id) }, label = "Aç")) })
                 }
                 composable(ARTIST_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Search.route })) { e ->
                     ArtistRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, openAlbum, openArtist, openYtmList)
@@ -426,7 +441,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 composable(STATS_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) { StatsRoute(c, signedIn, onBack = { nav.popBackStack() }) }
                 composable(SETTINGS_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) {
                     SettingsRoute(
-                        c, email, signedIn, onBack = { nav.popBackStack() }, onHistory = openHistory, onExit = onExit, onSnack = { snack(it) },
+                        c, email, signedIn, onBack = { nav.popBackStack() }, onHistory = openHistory, onExit = onExit, onSnack = { snack(it) }, onAskSignOut = { signOutAsk = it },
                         onYtmLogin = { nav.navigate("ytmlogin?tab=${selected.route}") },
                     )
                 }
@@ -443,14 +458,15 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         }
         BackHandler(enabled = sheet) { sheet = false }
         SheetPresence(if (sheet) Unit else null) {
+            val check = ListNaming.check(newName, c.libraries.list().map { it.name })
             val create = {
                 val n = newName.trim()
-                if (n.isNotEmpty()) {
+                if (check == ListNaming.Check.Ok) {
                     sheet = false
-                    scope.launch { c.createList(n); snack("\u201C$n\u201D oluşturuldu") }
+                    scope.launch { val id = c.createList(n); snackUndo("\u201C$n\u201D oluşturuldu", SnackUndo({ openPlaylist(id) }, label = "Aç")) }
                 }
             }
-            NewListSheet(newName, { newName = it }, { sheet = false }, create, bars)
+            NewListSheet(newName, { newName = it }, { sheet = false }, create, bars, hint = ListNaming.hint(check), enabled = ListNaming.enabled(check))
         }
         // The player's background: the cover's colours, read here for the track that plays so the player opens with them and
         // a new track fades to its own ("Rengi kapaktan al" off: the mock's hue gradient).
@@ -481,7 +497,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                     CompositionLocalProvider(LocalPlayerDragGuard provides playerGuard) {
                         PlayerRoute(
                             c, p, bars, sheetTab, { sheetTab = it }, onClose = { sheetTab = null; npOpen = false }, onSnack = { snack(it) }, onSnackUndo = snackUndo,
-                            pull = lyricsPull, nav = MenuNav(openArtist, openAlbum, closePlayer = { sheetTab = null; npOpen = false }), onContext = openContext,
+                            pull = lyricsPull, nav = MenuNav(openArtist, openAlbum, closePlayer = { sheetTab = null; npOpen = false }, openList = openPlaylist, openYtmLogin = openYtmLoginFromPlayer), onContext = openContext,
                             backdrop = backdrop, live = live,
                         )
                     }
@@ -491,7 +507,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         BackHandler(enabled = npOpen) { if (sheetTab != null) sheetTab = null else npOpen = false }
         // The status and navigation bar icons turn light as the (dark) player passes half open, and back as it closes.
         com.muratkirazkaya.meiro.ui.components.PlayerSystemBars(playerSlide, Meiro.dark)
-        MenuLayer(c, menus, bars, MenuNav(openArtist, openAlbum, closePlayer = { sheetTab = null; npOpen = false }), snack = { snack(it) }, snackUndo = snackUndo)
+        MenuLayer(c, menus, bars, MenuNav(openArtist, openAlbum, closePlayer = { sheetTab = null; npOpen = false }, openList = openPlaylist, openYtmLogin = openYtmLoginFromPlayer), snack = { snack(it) }, snackUndo = snackUndo)
         // M6b: the account sheet (every tab's avatar), the history menu and the question before clearing the history.
         if (accountOpen) BackHandler { accountOpen = false }
         SheetPresence(if (accountOpen) Unit else null) {
@@ -507,12 +523,17 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                     onStats = { accountOpen = false; openStats() },
                     onSettings = { accountOpen = false; openSettings() },
                     onSync = {
-                        if (signedIn && !syncing) {
+                        // Signed out the row says "Giriş yap" and goes to the sign-in page; signed in the snack says how it went.
+                        if (!signedIn) { accountOpen = false; onExit() }
+                        else if (!syncing) {
                             syncing = true
-                            scope.launch { try { c.sync("manual") } finally { syncing = false } }
+                            scope.launch {
+                                try { c.sync("manual") } finally { syncing = false }
+                                snack(AccountMapping.syncDone(c.engine.lastError, c.engine.expired))
+                            }
                         }
                     },
-                    onSignOut = { accountOpen = false; onExit() },
+                    onSignOut = { accountOpen = false; if (signedIn) signOutAsk = "meiro" else onExit() },
                 ),
             )
         }
@@ -534,6 +555,29 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 ),
             )
         }
+        if (signOutAsk.isNotEmpty()) BackHandler { signOutAsk = "" }
+        SheetPresence(signOutAsk.takeIf { it.isNotEmpty() }) { which ->
+            if (which == "deldl") {
+                val (kept, bytes) = remember { c.downloads.usage().let { it.second to it.first } }
+                com.muratkirazkaya.meiro.ui.screens.ConfirmSheet(
+                    "deldl", "Bütün indirilenleri sil", "$kept şarkı (${com.muratkirazkaya.meiro.ui.components.sizeText(bytes)}) bu telefondan silinir, çevrimdışı çalmaz. Bu geri alınamaz.", "Sil", bars,
+                    onCancel = { signOutAsk = "" },
+                ) {
+                    signOutAsk = ""
+                    scope.launch { val (n, b) = c.deleteAllDownloads(); snack("Bütün indirilenler silindi · ${com.muratkirazkaya.meiro.ui.components.sizeText(b)} boşaldı") }
+                }
+            } else if (which == "meiro") com.muratkirazkaya.meiro.ui.screens.ConfirmSheet(
+                "signout", "Çıkış yap", "Bu cihazdaki listeler ve çalmalar kalır. Meiro hesabına yeniden girene kadar eşitleme durur.", "Çık", bars,
+                onCancel = { signOutAsk = "" },
+            ) { signOutAsk = ""; onExit() }
+            else com.muratkirazkaya.meiro.ui.screens.ConfirmSheet(
+                "ytmout", "YouTube Music'ten çık", "YouTube Music girişi bu cihazdan kalkar. Meiro listelerin etkilenmez.", "Çık", bars,
+                onCancel = { signOutAsk = "" },
+            ) {
+                signOutAsk = ""
+                scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.ytmAccount.signOut() }; snack("YouTube Music oturumu kapatıldı") }
+            }
+        }
         if (clearAsk) BackHandler { clearAsk = false }
         SheetPresence(if (clearAsk) Unit else null) {
             com.muratkirazkaya.meiro.ui.screens.ClearHistorySheet(signedIn, bars, onCancel = { clearAsk = false }) {
@@ -543,7 +587,8 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
         }
         // The timer is keyed on the counter, not the text: the same message shown again starts it over.
         snacks.message?.let { LaunchedEffect(snacks.seq) { delay(snacks.millis); snacks.hide() } }
-        SnackHost(snacks.message, snacks.undo != null, snacks.seq, { if (snacks.undo != null) snacks.takeUndo() else snacks.hide() }, Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 160.dp))
+        SnackHost(snacks.message, snacks.undo != null, snacks.seq, { if (snacks.undo != null) snacks.takeUndo() else snacks.hide() }, Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 160.dp), onDismiss = { snacks.hide() },
+            actionLabel = snacks.undo?.label ?: "Geri al", extraLabel = snacks.undo?.extra?.label, onExtra = { snacks.takeExtra() })
     } }
 }
 
@@ -561,6 +606,13 @@ internal fun downloadAll(c: AppContainer, items: List<com.muratkirazkaya.meiro.p
     }
 }
 
+/** "Hepsini durdur" and a batch's ×: the snack says what stopped, and "Geri al" asks for the tracks that were left again. */
+private fun stopped(show: (String, SnackUndo?) -> Unit, c: AppContainer, batches: List<com.muratkirazkaya.meiro.downloads.StoppedBatch>, message: String) {
+    val left = batches.filter { it.items.isNotEmpty() }
+    if (left.isEmpty()) return
+    show(message, SnackUndo({ left.forEach { b -> c.downloader.download(b.items, b.name, b.cover) } }))
+}
+
 /** The mock's snack when a download starts (`SHEET.menu` "İndir"). */
 const val DOWNLOAD_STARTED = "İndirme başladı"
 
@@ -570,7 +622,7 @@ const val DOWNLOAD_STARTED = "İndirme başladı"
  * batch; "Sırala" goes round newest, title and size.
  */
 @Composable
-private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit, state: LazyListState, onLibrary: () -> Unit) {
+private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit, onSnackUndo: (String, SnackUndo?) -> Unit, state: LazyListState, onLibrary: () -> Unit) {
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
@@ -578,6 +630,7 @@ private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit, state: La
     val ytv by c.ytCache.version.collectAsState()
     val scv by c.scCache.version.collectAsState()
     val batches by c.downloader.state.collectAsState()
+    val failed by c.downloader.failed.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
     val online by com.muratkirazkaya.meiro.downloads.Online.state.collectAsState()
     val now by PlaybackHost.core.collectAsState()
@@ -594,8 +647,8 @@ private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit, state: La
     val items = remember(version, sort) { DownloadsMapping.sorted(c.downloads.list(), sort) }
     val playingKey = now?.item?.key
     val m = meter ?: DownloadsMapping.meter(0, 0, 0, 0, 0)
-    val ui = remember(items, batches, m, linkVersion, playingKey, online) {
-        DownloadsMapping.build(items, batches, m, { src, key -> c.links.song(src, key)?.state }, playingKey, !online)
+    val ui = remember(items, batches, m, linkVersion, playingKey, online, failed, sort) {
+        DownloadsMapping.build(items, batches, m, { src, key -> c.links.song(src, key)?.state }, playingKey, !online, failed, sort)
     }
     val queue = remember(items) { items.map { it.toQItem() } }
     val from = QueueContext.downloads()
@@ -603,11 +656,15 @@ private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit, state: La
         ui, playing = now?.playing == true, state = state,
         actions = com.muratkirazkaya.meiro.ui.screens.DownloadsActions(
             onLibrary = onLibrary,
-            onStopAll = { c.downloader.cancelAll() },
-            onStop = { c.downloader.cancel(it) },
+            // A stop says so and "Geri al" asks for what was left again (W8 item 3).
+            onStopAll = { stopped(onSnackUndo, c, c.downloader.cancelAll(), "Bütün indirmeler durduruldu") },
+            onStop = { id -> c.downloader.cancel(id)?.let { stopped(onSnackUndo, c, listOf(it), "İndirme durduruldu") } },
+            onNow = { id -> c.downloader.startNow(id); onSnack("Mobil veride indiriliyor") },
+            onRetry = { i -> failed.getOrNull(i)?.let { c.downloader.retry(it.item); onSnack("Yeniden deneniyor") } },
+            onRetryAll = { c.downloader.retryAll(); onSnack("Yeniden deneniyor") },
+            onDismissFailed = { i -> failed.getOrNull(i)?.let { c.downloader.dismissFailed(it.item) } },
             onSort = {
                 sort = DownloadSort.entries[(sort.ordinal + 1) % DownloadSort.entries.size]
-                onSnack("Sıralama: ${sort.label}")
             },
             onRow = { i -> playRow(ctx, queue, i, from, openPlayer) },
             onMore = { i -> queue.getOrNull(i)?.let { menus.track(MenuTarget(it)) } },
@@ -690,7 +747,7 @@ internal fun avatarInitial(email: String): String =
 @Composable
 private fun HomeRoute(
     c: AppContainer, email: String, onOpen: (String) -> Unit, onMix: () -> Unit, onSnack: (String) -> Unit, onStats: () -> Unit, onHistory: () -> Unit,
-    onYtmList: (String) -> Unit = {}, onAlbum: (String) -> Unit = {}, state: LazyListState,
+    onYtmList: (String) -> Unit = {}, onAlbum: (String) -> Unit = {}, onReleases: () -> Unit = {}, state: LazyListState,
 ) {
     val ctx = LocalContext.current
     val menus = LocalMenus.current
@@ -750,6 +807,7 @@ private fun HomeRoute(
                 }
                 else data.pickIds.getOrNull(if (liked != null && i > 0) i - 1 else i)?.let(onOpen)
             },
+            onReleases = onReleases,
             onRelease = { i -> releases.getOrNull(i)?.let { a -> seeds.put(a.browseId, HeroSeed.album(YtmMapping.releaseTile(a))); onAlbum(a.browseId) } },
             // The desktop plays a history row on its own (`historyPlay`); the phone picks it up where it was left, in its list when that is known.
             onResume = { i -> data.resume.getOrNull(i)?.let { resumeFrom(ctx, c, it, openPlayer) } },
@@ -757,6 +815,19 @@ private fun HomeRoute(
             onResumeLink = { i -> data.resume.getOrNull(i)?.let { menus.link(LinkTarget.song(it)) } },
         ),
     )
+}
+
+/** Home's "Yeni çıkanlar · Tümü": every release YouTube Music names, as rows; a tap opens the album. */
+@Composable
+private fun ReleasesRoute(c: AppContainer, onBack: () -> Unit, onAlbum: (String) -> Unit) {
+    val seeds = LocalHeroSeeds.current
+    val feed by c.ytmFeed.state.collectAsState()
+    val releases = remember(feed) { feed?.releases.orEmpty() }
+    val rows = remember(releases) { releases.map { a -> YtmMapping.releaseTile(a).let { t -> com.muratkirazkaya.meiro.ui.components.ListRowData(a.browseId, t.title, t.meta, t.cover, t.logo) } } }
+    com.muratkirazkaya.meiro.ui.screens.ReleasesScreen(rows, onBack, onOpen = { id ->
+        releases.firstOrNull { it.browseId == id }?.let { a -> seeds.put(a.browseId, HeroSeed.album(YtmMapping.releaseTile(a))) }
+        onAlbum(id)
+    })
 }
 
 @Composable
@@ -768,8 +839,13 @@ private fun LibraryRoute(
     val seeds = LocalHeroSeeds.current
     val pull = rememberAppRefresh(c, "library")
     val version by c.libraries.version.collectAsState()
-    val (rows, mixId) = remember(version) {
-        val libs = c.libraries.list()
+    val appPrefs by c.prefs.collectAsState()
+    val order = LibrarySort.of(appPrefs.librarySort)
+    // Which list started to play last follows the queue's context (the list a track came from).
+    val playingNow by PlaybackHost.core.collectAsState()
+    val playedVersion = playingNow?.queue?.context?.takeIf { it.kind == ContextKind.Playlist }?.id
+    val (rows, mixId) = remember(version, order, playedVersion) {
+        val libs = LibrarySorting.sort(c.libraries.list(), order, c.listsPlayedAt())
         val mix = HomeMapping.dailyMix(libs, c.engine.settings.dailyMixId)
         val now = ZonedDateTime.now()
         // The Daily mix is the mock's "Daily mix" row ("Meiro · bugün · 30 parça"), which opens the mix page.
@@ -791,6 +867,7 @@ private fun LibraryRoute(
         shownRows, { id -> if (id == mixId) onMix() else onOpen(id) }, onNew,
         ytmTab = signedIn,
         onMore = { id -> c.libraries.get(id)?.let { menus.list(ListMenuTarget.own(it)) } },
+        onSort = { menus.libSort(LibSortTarget(order) { f -> c.updatePrefs { it.copy(librarySort = f.ordinal) } }) },
         ytmSelected = ytmSelected, onTab = onTab, ytmRows = remember(ytmRows, from) { ytmRows.markingPlaying(from) },
         onYtmOpen = { key ->
             val row = ytmRows.firstOrNull { it.id == key }
@@ -815,7 +892,7 @@ private fun ytmListMenu(c: AppContainer, e: com.muratkirazkaya.meiro.youtube.Ytm
     val name = YtmMapping.listName(e.id, e.title)
     val cover = e.thumbnail.takeIf { it.startsWith("https://") }.orEmpty()
     return ListMenuTarget(
-        null, ListMenuUi(e.count ?: 0, own = false), name, cover, emptyList(),
+        null, ListMenuUi(null, own = false), name, cover, emptyList(),
         load = {
             if (e.album) {
                 val d = BrowseMapping.album(e.id, c.browsePage(e.id))
@@ -862,6 +939,9 @@ private fun MixRoute(c: AppContainer, onBack: () -> Unit, onSnack: (String) -> U
             onLink = { i -> lib.items.getOrNull(i)?.let { menus.link(LinkTarget.song(it.toQItem())) } },
             onDownload = { onSnack(downloadAll(c, lib.items.map { it.toQItem() }, lib.name, lib.cover)) },
             onSettings = onSettings,
+            // ⋮: copy, download, add to the queue. Share: the day's tracks as text, to any app.
+            onListMenu = { menus.list(ListMenuTarget(null, ListMenuUi(null, own = false, mix = true), "Daily mix", lib.cover, lib.items)) },
+            onShare = { share(ctx, "Daily mix", MixMapping.shareText(lib.items)) },
         ),
     )
 }
@@ -1121,7 +1201,7 @@ private fun rememberBrowsePage(c: AppContainer, id: String, retry: Int): Loaded?
  * button makes a Meiro list of it with the mock's snack.
  */
 @Composable
-private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack: (String) -> Unit, onArtist: (String) -> Unit) {
+private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack: (String) -> Unit, onArtist: (String) -> Unit, onSnackOpen: (String, String) -> Unit) {
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
@@ -1152,8 +1232,8 @@ private fun AlbumRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack:
             onCopy = {
                 data?.let { d ->
                     if (d.tracks.isNotEmpty()) scope.launch {
-                        c.copyAsList(d.ui.title, d.cover, d.listItems())
-                        onSnack("\u201C${d.ui.title}\u201D Meiro listesi olarak kopyalandı")
+                        val (listId, _) = c.copyAsList(d.ui.title, d.cover, d.listItems())
+                        onSnackOpen("\u201C${d.ui.title}\u201D Meiro listesi olarak kopyalandı", listId)
                     }
                 }
             },
@@ -1341,7 +1421,7 @@ private fun PlayerRoute(
                     if (id == null) onSnack("Sanatçı bulunamadı") else { nav.closePlayer(); nav.openArtist(id) }
                 }
             },
-            onLike = { c.ytmLikes.toggle(videoId) { like, _ -> onSnack(likeFailed(p.item.title, like)) } },
+            onLike = { likeTrack(c, videoId, p.item.title, onSnackUndo, nav.openYtmLogin) },
         ),
     )
     SheetPresence(sheetTab, pull, com.muratkirazkaya.meiro.ui.screens.PlayerTab.Lyrics) { shownTab ->
@@ -1478,8 +1558,10 @@ private fun StatsRoute(c: AppContainer, signedIn: Boolean, onBack: () -> Unit) {
 @Composable
 private fun SettingsRoute(
     c: AppContainer, email: String, signedIn: Boolean, onBack: () -> Unit, onHistory: () -> Unit, onExit: () -> Unit, onSnack: (String) -> Unit,
+    onAskSignOut: (String) -> Unit,
     onYtmLogin: () -> Unit,
 ) {
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val ytmSession by c.ytmAccount.session.collectAsState()
     val prefs by c.prefs.collectAsState()
@@ -1494,6 +1576,8 @@ private fun SettingsRoute(
     var ytdlp by remember { mutableStateOf("") }
     var ytdlpBusy by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { ytdlp = c.ytdlpVersion().orEmpty() }
+    val dlVersion by c.downloads.version.collectAsState()
+    val dlUsage by produceState(0L to 0, dlVersion, tick) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.downloads.usage() } }
     val sizes by produceState(Triple("", "", "") to "", ytv, scv, tick) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val limit = com.muratkirazkaya.meiro.downloads.AudioCache.DEFAULT_LIMIT_BYTES
@@ -1505,7 +1589,7 @@ private fun SettingsRoute(
             ) to "sanatçı 30 gün, şarkı 1 gün · ${com.muratkirazkaya.meiro.ui.components.sizeText(c.mbCacheUsage())}"
         }
     }
-    val ui = remember(prefs, mixBusy, historyVersion, libsVersion, sizes, tick, explore, ytdlp, ytdlpBusy, email, signedIn, ytmSession) {
+    val ui = remember(prefs, mixBusy, historyVersion, libsVersion, sizes, dlUsage, tick, explore, ytdlp, ytdlpBusy, email, signedIn, ytmSession) {
         val (ytmSub, ytmButton) = AccountMapping.ytmLine(ytmSession)
         val mix = HomeMapping.dailyMix(c.libraries.list(), c.engine.settings.dailyMixId)
         val history = c.engine.history()
@@ -1521,6 +1605,10 @@ private fun SettingsRoute(
             ),
             dailyMixBusy = mixBusy,
             wifiOnly = prefs.wifiOnly,
+            loudness = prefs.loudness,
+            downloadsSub = AccountMapping.downloadsLine(dlUsage.first, dlUsage.second),
+            quality = com.muratkirazkaya.meiro.ui.screens.SettingsText.quality(prefs.mobileLow),
+            wallpaperAvailable = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S,
             ytCache = sizes.first.first, scCache = sizes.first.second, coverCache = sizes.first.third, mbCache = sizes.second,
             history = "${StatsMapping.number(history.size)} çalma · 30 sn ya da yarısı sayılır",
             version = "Meiro ${c.appVersion()}".trim(),
@@ -1532,12 +1620,12 @@ private fun SettingsRoute(
         ui,
         com.muratkirazkaya.meiro.ui.screens.SettingsActions(
             onBack = onBack,
-            onAccount = onExit,
+            onAccount = { if (signedIn) onAskSignOut("meiro") else onExit() },
             onServer = { if (signedIn) onSnack("Sunucuyu değiştirmek için önce çıkış yap") else onExit() },
             // M6f: signed out the row and "Giriş" open the sign-in page; signed in "Çıkış" signs out at once (desktop `signOut`).
             onYtm = {
                 if (ytmSession == null) onYtmLogin()
-                else scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.ytmAccount.signOut() }; onSnack("YouTube Music oturumu kapatıldı") }
+                else onAskSignOut("ytm")
             },
             onYtmRow = if (ytmSession == null) onYtmLogin else null,
             onTheme = { t -> c.updatePrefs { it.copy(theme = t) } },
@@ -1561,10 +1649,16 @@ private fun SettingsRoute(
                 }
             },
             onWifiOnly = { c.updatePrefs { it.copy(wifiOnly = !it.wifiOnly) } },
-            onClearYt = { scope.launch(kotlinx.coroutines.Dispatchers.IO) { c.ytCache.clear() }; onSnack("YouTube Music önbelleği temizlendi") },
-            onClearSc = { scope.launch(kotlinx.coroutines.Dispatchers.IO) { c.scCache.clear() }; onSnack("SoundCloud önbelleği temizlendi") },
-            onClearCovers = { scope.launch(kotlinx.coroutines.Dispatchers.IO) { c.clearCoverCache(); tick++ }; onSnack("Kapak önbelleği temizlendi") },
-            onClearMb = { scope.launch(kotlinx.coroutines.Dispatchers.IO) { c.clearMbCache(); tick++ }; onSnack("MusicBrainz önbelleği temizlendi") },
+            onDeleteDownloads = { onAskSignOut("deldl") },
+            // Turned on or off, the track playing takes it at once (YouTube's loudness for it turns it down).
+            onLoudness = { c.updatePrefs { it.copy(loudness = !it.loudness) }; PlaybackHost.withEngine(ctx) { it.applyLoudness() } },
+            // "Değiştir": mobile data plays the low format, or the best one (the next track that starts takes it).
+            onQuality = { c.updatePrefs { it.copy(mobileLow = !it.mobileLow) } },
+            // The snack comes when the work is done and says how much room it gave back (W8 item 9).
+            onClearYt = { scope.launch { val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.ytCache.clear() }; onSnack(AccountMapping.cleared("YouTube Music önbelleği", b)) } },
+            onClearSc = { scope.launch { val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.scCache.clear() }; onSnack(AccountMapping.cleared("SoundCloud önbelleği", b)) } },
+            onClearCovers = { scope.launch { val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { val before = c.coverCacheUsage().first; c.clearCoverCache(); before - c.coverCacheUsage().first }; tick++; onSnack(AccountMapping.cleared("Kapak önbelleği", b)) } },
+            onClearMb = { scope.launch { val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { val before = c.mbCacheUsage(); c.clearMbCache(); before - c.mbCacheUsage() }; tick++; onSnack(AccountMapping.cleared("MusicBrainz önbelleği", b)) } },
             onHistory = onHistory,
             onYtdlp = {
                 if (!ytdlpBusy) {

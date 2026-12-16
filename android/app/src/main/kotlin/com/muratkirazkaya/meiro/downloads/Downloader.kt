@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -33,6 +34,12 @@ data class DownloadBatch(
     /** Nothing can start: "Yalnız Wi-Fi'de indir" is on and the phone is not on Wi-Fi (the mock's "Wi-Fi bekleniyor"). */
     val waitingWifi: Boolean = false,
 )
+
+/** A track that did not download: kept in "İndirilemedi" with "Tekrar dene" until it is retried, dismissed or kept. */
+data class FailedDownload(val item: QItem, val batchName: String, val reason: String)
+
+/** What a stopped batch still had to do, so its "Geri al" can ask for it again. */
+data class StoppedBatch(val name: String?, val cover: String, val items: List<QItem>)
 
 /** What a download request did, for its snack (`downloadCollection`'s notices). */
 data class DownloadAsk(val started: Int, val kept: Int, val pending: Int)
@@ -61,10 +68,14 @@ class Downloader(
     private val allowed: () -> Boolean = { true },
     /** How often a waiting track asks [allowed] again. */
     private val recheckMs: Long = 2_000,
+    /** The queue has run dry after downloading: how many tracks it kept and how many failed since it started (the summary notification). */
+    private val onQueueEnded: (done: Int, failed: Int) -> Unit = { _, _ -> },
 ) {
     private class Track(val item: QItem, val batch: String) {
         var job: Job? = null
         var state = 0 // 0 waiting, 1 running, 2 done, 3 failed
+        /** "Şimdi indir": the track goes on mobile data this once, whatever "Yalnız Wi-Fi'de indir" says. */
+        @Volatile var now = false
         var bytes = 0L
         var total = -1L
     }
@@ -79,6 +90,12 @@ class Downloader(
     private var nextId = 0
     private var lastPublish = 0L
     private val _state = MutableStateFlow<List<DownloadBatch>>(emptyList())
+    private val _failed = MutableStateFlow<List<FailedDownload>>(emptyList())
+    private var sessionDone = 0
+    private var sessionFailed = 0
+
+    /** The tracks that did not download, oldest first. */
+    val failed: StateFlow<List<FailedDownload>> = _failed
 
     /** The batches on their way, in the order they were asked for. */
     val state: StateFlow<List<DownloadBatch>> = _state
@@ -104,6 +121,8 @@ class Downloader(
         }
         if (todo.isEmpty()) return DownloadAsk(0, kept, pending)
         synchronized(lock) {
+            if (batches.isEmpty()) { sessionDone = 0; sessionFailed = 0 }
+            _failed.update { list -> list.filterNot { f -> todo.any { t -> t.key == f.item.key && t.provider() == f.item.provider() } } }
             val first = todo.first()
             val b = Batch("b${++nextId}", name ?: first.title, cover.ifEmpty { first.thumbnail }, name == null, if (name == null) first.artist else "")
             batches[b.id] = b
@@ -119,10 +138,10 @@ class Downloader(
     }
 
     private suspend fun run(t: Track) {
-        if (!allowed()) {
+        if (!allowed() && !t.now) {
             log("download: ${t.item.provider()}:${t.item.key} waits for Wi-Fi")
             publish(force = true)
-            while (!allowed()) delay(recheckMs)
+            while (!allowed() && !t.now) delay(recheckMs)
         }
         slots.withPermit {
             synchronized(lock) { t.state = 1 }
@@ -153,14 +172,15 @@ class Downloader(
                     album = item.album, albumId = item.albumId, artistId = item.artistId,
                 )
                 store.add(rec)
-                synchronized(lock) { t.state = 2 }
+                synchronized(lock) { t.state = 2; sessionDone++ }
                 log("download: ${item.provider()}:${item.key} kept ${file.length()} bytes in ${now() - t0} ms (${file.name})")
                 onStored(rec)
             } catch (e: CancellationException) {
                 synchronized(lock) { t.state = 3 }
                 throw e
             } catch (e: Throwable) {
-                synchronized(lock) { t.state = 3 }
+                val name = synchronized(lock) { t.state = 3; sessionFailed++; batches[t.batch]?.name.orEmpty() }
+                _failed.update { list -> list.filterNot { it.item.key == item.key && it.item.provider() == item.provider() } + FailedDownload(item, name, e.message ?: e.toString()) }
                 log("download: ${item.provider()}:${item.key} failed: ${e.message ?: e}")
             } finally {
                 ended(t)
@@ -169,24 +189,63 @@ class Downloader(
     }
 
     private fun ended(t: Track) {
+        var summary: Pair<Int, Int>? = null
         val finished = synchronized(lock) {
             val b = batches[t.batch] ?: return
-            if (b.tracks.any { it.state < 2 }) null else { batches.remove(b.id); view(b) }
+            if (b.tracks.any { it.state < 2 }) null else {
+                batches.remove(b.id)
+                if (batches.isEmpty() && sessionDone + sessionFailed > 0) summary = sessionDone to sessionFailed
+                view(b)
+            }
         }
         publish(force = true)
         finished?.let(onFinished)
+        summary?.let { (d, f) -> log("download: the queue ended, $d kept, $f failed"); onQueueEnded(d, f) }
     }
 
-    /** "×" of a row: its tracks still waiting or running stop and leave nothing behind; the kept ones stay. */
-    fun cancel(batchId: String) {
-        val b = synchronized(lock) { batches.remove(batchId) } ?: return
+    /**
+     * "×" of a row: its tracks still waiting or running stop and leave nothing behind; the kept ones stay. Returns what
+     * was left to do, so a "Geri al" can ask for it again.
+     */
+    fun cancel(batchId: String): StoppedBatch? {
+        val b = synchronized(lock) { batches.remove(batchId) } ?: return null
+        val left = b.tracks.filter { it.state < 2 }.map { it.item }
         b.tracks.forEach { it.job?.cancel() }
         log("download: \"${b.name}\" stopped")
         publish(force = true)
+        return StoppedBatch(if (b.single) null else b.name, b.cover, left)
     }
 
-    /** "Hepsini durdur". */
-    fun cancelAll() = synchronized(lock) { batches.keys.toList() }.forEach(::cancel)
+    /** "Hepsini durdur": every batch stops; what each had left is returned. */
+    fun cancelAll(): List<StoppedBatch> = synchronized(lock) { batches.keys.toList() }.mapNotNull(::cancel)
+
+    /** "Şimdi indir": the waiting tracks of a batch download now, on mobile data too, this once. */
+    fun startNow(batchId: String) {
+        val n = synchronized(lock) { batches[batchId]?.tracks?.filter { it.state == 0 }?.onEach { it.now = true }?.size ?: 0 }
+        log("download: $batchId goes now ($n waiting tracks)")
+        publish(force = true)
+    }
+
+    /** The share of [item] downloaded so far (0..100) while it waits or runs, null when it is not on its way. */
+    fun percentOf(item: QItem): Int? = synchronized(lock) {
+        val t = batches.values.flatMap { it.tracks }.firstOrNull { it.item.key == item.key && it.state < 2 } ?: return null
+        if (t.state == 1 && t.total > 0) (t.bytes * 100 / t.total).toInt().coerceIn(0, 99) else 0
+    }
+
+    /** The batch [item] is waiting or running in. */
+    fun batchOf(item: QItem): String? = synchronized(lock) { batches.values.firstOrNull { b -> b.tracks.any { it.item.key == item.key && it.state < 2 } }?.id }
+
+    /** "Tekrar dene" on one failed track: it goes back to the queue as a track of its own. */
+    fun retry(item: QItem): DownloadAsk = download(listOf(item), null)
+
+    /** "Tekrar dene" for every failed track. */
+    fun retryAll(): DownloadAsk {
+        val all = _failed.value.map { it.item }
+        return if (all.isEmpty()) DownloadAsk(0, 0, 0) else download(all, "Tekrar deneniyor")
+    }
+
+    /** The × of a failed row: it is not tried again. */
+    fun dismissFailed(item: QItem) { _failed.update { list -> list.filterNot { it.item.key == item.key && it.item.provider() == item.provider() } } }
 
     private fun view(b: Batch): DownloadBatch {
         val done = b.tracks.count { it.state == 2 }

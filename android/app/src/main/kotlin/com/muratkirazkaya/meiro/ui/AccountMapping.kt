@@ -46,6 +46,19 @@ object AccountMapping {
         }
     }
 
+    /** The row of "Bütün indirilenleri sil": what the downloads hold ("1,4 GB · 212 şarkı"). */
+    fun downloadsLine(bytes: Long, count: Int): String = "${com.muratkirazkaya.meiro.ui.components.sizeText(bytes)} · $count şarkı. Önbellek değil, indirdiğin şarkılar."
+
+    /** The snack after "Şimdi eşitle": "Eşitlendi", or why it was not (the engine's Turkish message, a session that ended). */
+    fun syncDone(lastError: String, expired: Boolean): String = when {
+        expired -> "Eşitlenemedi: oturum bitti, yeniden gir"
+        lastError.isNotEmpty() -> "Eşitlenemedi: " + lastError.replaceFirstChar { it.lowercase() }.replace(", adresi kontrol et", "")
+        else -> "Eşitlendi"
+    }
+
+    /** The snack after a cache is cleared: what it was and how much room it gave back ("12 MB boşaldı"). */
+    fun cleared(what: String, bytes: Long): String = "$what temizlendi · ${com.muratkirazkaya.meiro.ui.components.sizeText(bytes.coerceAtLeast(0))} boşaldı"
+
     /** Whether everything is on the server: "eşitleme güncel", "N kayıt bekliyor", "eşitlenemedi", "oturum bitti". */
     fun state(pending: Int, error: String, expired: Boolean): String = when {
         expired -> "oturum bitti"

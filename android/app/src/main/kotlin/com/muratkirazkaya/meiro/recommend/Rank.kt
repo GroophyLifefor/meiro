@@ -88,6 +88,8 @@ object Rank {
             if (maxArtist > 0) score += 0.3 * maxOf(0.0, p.artist(c.artist)) / maxArtist
             val last = p.lastPlayed(c.title, c.artist)
             if (last != null && Duration.between(last, o.now) < o.recent) score *= 0.1
+            // A song left early twice or more is played down, whatever its artist's score.
+            if (p.trackSkips(c.title, c.artist) >= Taste.SKIPS_TO_DEMOTE) score *= Taste.DEMOTED
             val fresh = !p.known(c.artist)
             scored.add(Pick(c, score, why(fresh, c.seed.name), fresh))
         }
@@ -99,6 +101,7 @@ object Rank {
     }
 
     private fun <T> skip(p: Profile, c: Candidate<T>, o: RankOptions): Boolean {
+        if (p.banned(c.title, c.artist)) return true
         if (p.track(c.title, c.artist) < 0 || p.artist(c.artist) < -0.5) return true
         if (p.skipRate(c.artist) > 0.6 && p.known(c.artist) && p.artist(c.artist) <= 0) return true
         val last = p.lastPlayed(c.title, c.artist)

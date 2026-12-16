@@ -6994,12 +6994,12 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "unknown",
+   "text": "bağsız",
    "icon": null,
    "bbox": {
-    "x": 300,
+    "x": 314,
     "y": 551,
-    "w": 50,
+    "w": 36,
     "h": 20
    },
    "offscreen": false,

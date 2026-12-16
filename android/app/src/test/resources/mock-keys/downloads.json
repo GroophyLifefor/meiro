@@ -328,9 +328,14 @@
   {
    "path": "#box>div.gesture:nth-child(7)",
    "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.row:nth-child(4)>div.t:nth-child(2)>button.btn.text:nth-child(4)",
+   "key": "batch1.nowBtn"
   }
  ],
  "aux": [
+  "batch1.nowBtn.label",
   "legend1.label",
   "legend2.label",
   "legend3.label",
@@ -446,6 +451,10 @@
   [
    "song2.title",
    "song2.link"
+  ],
+  [
+   "batch1.nowBtn",
+   "batch1.closeBtn"
   ]
  ],
  "ellipsis": [],
@@ -480,6 +489,14 @@
   },
   "song3.meta": {
    "w": 4.0
+  },
+  "batch1.nowBtn": {
+   "x": 6.0,
+   "w": 6.0
+  },
+  "songs.sortBtn": {
+   "x": 3.0,
+   "w": 3.0
   }
  }
 }

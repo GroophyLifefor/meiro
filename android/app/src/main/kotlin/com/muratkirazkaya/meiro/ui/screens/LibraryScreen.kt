@@ -64,12 +64,14 @@ fun LibraryScreen(
     ytmLoading: Boolean = false,
     /** Pull to refresh (the mock's `.ptr`). */
     pull: PullRefreshState? = null,
+    /** The sort button: the order sheet. */
+    onSort: () -> Unit = {},
 ) {
     val c = Meiro.colors
     val ytm = ytmTab && ytmSelected
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            TopBar("Kütüphane") { IconButton("topbar.sortBtn", "topbar.sort.icon", MeiroIcons.Sort, c.onSurfaceVariant) }
+            TopBar("Kütüphane") { IconButton("topbar.sortBtn", "topbar.sort.icon", MeiroIcons.Sort, c.onSurfaceVariant, onSort) }
             LibraryTabs(ytmTab = ytmTab, ytmSelected = ytm, onTab = onTab)
             val offline = com.muratkirazkaya.meiro.ui.components.LocalOffline.current
             if (ytm && ytmLoading) { SkeletonList(6); return@Column }

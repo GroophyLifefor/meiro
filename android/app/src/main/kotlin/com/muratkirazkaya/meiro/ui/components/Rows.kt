@@ -105,6 +105,8 @@ data class ListRowData(
     val id: String, val name: String, val meta: String, val cover: CoverSpec, val logo: Provider = Provider.Meiro,
     /** The list the queue plays from: primary tint, a coloured name and, while it plays, the equaliser on its cover (the mock's `.row.now`). */
     val now: Boolean = false,
+    /** The add-to sheet: the list holds the track (a check; a tap takes it out). */
+    val holds: Boolean = false,
 )
 
 /**
