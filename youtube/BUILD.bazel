@@ -39,6 +39,7 @@ go_test(
         "playback_test.go",
         "playlists_test.go",
         "rating_test.go",
+        "raw_test.go",
         "search_test.go",
         "subscription_test.go",
         "upnext_test.go",

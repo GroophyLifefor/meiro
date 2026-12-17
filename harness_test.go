@@ -106,6 +106,10 @@ func (fakeMusic) RoundTrip(request *http.Request) (*http.Response, error) {
 		} else {
 			fakeLibrary.Store(fakeArtist, strings.HasSuffix(request.URL.Path, "/subscription/subscribe"))
 		}
+	case strings.HasSuffix(request.URL.Path, "/next") && strings.Contains(asked, `"videoId":"mix-seed"`):
+		reply = mixSeedNextResponse
+	case strings.Contains(asked, `"browseId":"MPTRt_mix_related"`):
+		reply = mixRelatedResponse
 	case strings.HasSuffix(request.URL.Path, "/next") && fakeLikes() != "" && strings.Contains(asked, "vid-3"):
 		reply = nextResponse(fakeLikes())
 	case strings.HasSuffix(request.URL.Path, "/account/account_menu"):
@@ -189,6 +193,13 @@ func (fakeMusic) RoundTrip(request *http.Request) (*http.Response, error) {
 		Request:    request,
 	}, nil
 }
+
+// mixSeedNextResponse is what YouTube answers for the track mix-seed in the
+// player: the tabs under it, of which the related one is read.
+const mixSeedNextResponse = `{"contents":{"singleColumnMusicWatchNextResultsRenderer":{"tabbedRenderer":{"watchNextTabbedResultsRenderer":{"tabs":[{"tabRenderer":{"title":"Related","endpoint":{"browseEndpoint":{"browseId":"MPTRt_mix_related","browseEndpointContextSupportedConfigs":{"browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_TRACK_RELATED"}}}}}}]}}}}}`
+
+// mixRelatedResponse is the related tab of mix-seed: one shelf of a song.
+const mixRelatedResponse = `{"contents":{"sectionListRenderer":{"contents":[{"musicCarouselShelfRenderer":{"header":{"musicCarouselShelfBasicHeaderRenderer":{"title":{"runs":[{"text":"You might also like"}]}}},"contents":[{"musicResponsiveListItemRenderer":{"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Related Song"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Related Artist"}]}}}],"playlistItemData":{"videoId":"mix-related-1"}}}]}}]}}}`
 
 // fakeLikes is the like the fake's /next reports for vid-3, as YouTube names
 // it, or "".

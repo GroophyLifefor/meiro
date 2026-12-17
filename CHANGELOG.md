@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Daily Mixes made by your Meiro server.** Signed in to a Meiro account, Home now leads with up to six Daily Mixes, "Daily Mix 1" and on, each with the artists it is built around under its name, and the same mixes on every device. Your server decides what goes in them; this computer fetches the YouTube Music pages it asks for, two at a time and spaced like every other request, while Home shows "Hazırlanıyor" and how many of the pages are done. If YouTube Music or the server stops answering, the card says so and Meiro tries again later. A mix opens with the reason beside each song. The mixes are not your own playlists: they are not on the Playlists page, cannot be renamed, deleted or added to, and teach Meiro nothing. Signed in, this computer no longer makes a Daily mix of its own; the one it made before stays in your playlists. Signed out, it keeps making its own Daily mix as before.
+
 ### Fixed
 
 - **Playing from a Related list no longer stops at the artists.** Playing a song from the Related tab of the player used to carry on through the rows of that list, and when the songs ran out it reached the artists listed beside them, which cannot be played, so the music stopped. A queue made from a list now holds only its songs, whatever page it came from; after the last song Meiro does what it does at the end of any queue, including playing recommendations when Auto-play is on.

@@ -380,7 +380,7 @@ func (a *app) card(c *ui.Context, item youtube.MusicItem, queue []youtube.MusicI
 		// line, at its end.
 		ui.Row(c).Width(cardArt).Gap(6).AlignItems(ui.Center).Children(func() {
 			m3.EmphasizedText(c, m3.TitleSmall, item.Title).Grow(1).MinWidth(0).SingleLine().TextColor(sc.OnSurface).Tooltip(item.Title)
-			if !isNewPlaylist(item) {
+			if !isNewPlaylist(item) && !isMixCard(item) {
 				sourceMark(c, resolveSource(item))
 			}
 		})
@@ -410,6 +410,8 @@ func (a *app) card(c *ui.Context, item youtube.MusicItem, queue []youtube.MusicI
 		a.playCollection(item, key, false)
 	case card.Clicked() && isNewPlaylist(item):
 		a.openNewPlaylist(youtube.MusicItem{})
+	case card.Clicked() && isMixCard(item):
+		a.openMix(item)
 	case card.Clicked() && item.IsTrack() && item.Key() == a.current.Key():
 		a.pressPlaying(item)
 	case card.Clicked():

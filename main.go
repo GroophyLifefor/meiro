@@ -108,6 +108,7 @@ func main() {
 		a.every(syncInterval, func() { a.update(a.syncNow) })
 		a.every(syncInterval, func() { a.update(a.pullChanges) })
 		a.every(syncInterval, func() { a.update(a.pullEvents) })
+		a.every(syncInterval, func() { a.update(a.mixTick) })
 		a.every(recommendEvery, func() { a.update(a.recommendTick) })
 		time.AfterFunc(recommendStartDelay, func() { a.update(a.recommendTick) })
 		a.desktop.win.OnClosed(a.stopTicking)

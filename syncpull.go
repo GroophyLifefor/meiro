@@ -177,6 +177,14 @@ func (a *app) localList(serverID string) (library.Library, bool) {
 	return library.Library{}, false
 }
 
+// remoteList is what the server holds of a list, as the store keeps it.
+func remoteList(lib meirosync.Library) library.RemoteList {
+	return library.RemoteList{
+		Name: lib.Name, Cover: lib.Cover,
+		Provider: lib.Provider, ProviderID: lib.ProviderID, Subtitle: lib.Subtitle,
+	}
+}
+
 // remoteItem builds the list item a server's track is: the source is its
 // provider, and the key what the provider names the track by, which is also
 // the page of a SoundCloud track. A provider this app cannot play is not
@@ -196,7 +204,7 @@ func remoteItem(change meirosync.ChangedItem) (library.Item, bool) {
 		State:          library.Unknown,
 		Thumbnail:      track.Thumbnail,
 		AlbumThumbnail: track.AlbumThumbnail,
-		Why:            change.Note,
+		Why:            firstNonEmpty(change.Note, change.Reason),
 		AddedAt:        change.UpdatedAt,
 		UpdatedAt:      change.UpdatedAt,
 	}
@@ -253,7 +261,9 @@ func (a *app) mergeChanges(changes meirosync.Changes, migrate bool) (changed, qu
 			continue
 		}
 		local, found := a.localList(remote.ID)
-		if migrate {
+		// A list the server made itself, a Daily Mix, was never this device's
+		// to keep or to delete: it is taken in as on any read.
+		if migrate && remote.Provider == "" {
 			if !found && !remote.Deleted {
 				staleIDs[remote.ID] = true
 				staleLists = append(staleLists, meirosync.Library{ID: remote.ID, Kind: "custom", Name: remote.Name, UpdatedAt: now, Deleted: true})
@@ -269,7 +279,7 @@ func (a *app) mergeChanges(changes meirosync.Changes, migrate bool) (changed, qu
 			}) {
 				continue
 			}
-			if _, err := a.libraries.AddRemote(remote.ID, remote.Name, remote.Cover, remote.UpdatedAt); err != nil {
+			if _, err := a.libraries.AddRemote(remote.ID, remoteList(remote.Library), remote.UpdatedAt); err != nil {
 				log.Printf("sync: keeping a list from the server: %v", err)
 				continue
 			}
@@ -284,7 +294,7 @@ func (a *app) mergeChanges(changes meirosync.Changes, migrate bool) (changed, qu
 			}
 			changed = true
 		case found && remote.UpdatedAt.After(local.UpdatedAt):
-			if err := a.libraries.ApplyRemoteList(local.ID, remote.Name, remote.Cover, remote.UpdatedAt); err != nil {
+			if err := a.libraries.ApplyRemoteList(local.ID, remoteList(remote.Library), remote.UpdatedAt); err != nil {
 				log.Printf("sync: taking a list's changes from the server: %v", err)
 				continue
 			}
@@ -315,7 +325,7 @@ func (a *app) mergeChanges(changes meirosync.Changes, migrate bool) (changed, qu
 			if !ok {
 				continue
 			}
-			if !migrate {
+			if !migrate || local.ServerMade() {
 				applied = append(applied, library.RemoteItem{Item: item, Position: remote.Position, Deleted: remote.Deleted})
 				continue
 			}

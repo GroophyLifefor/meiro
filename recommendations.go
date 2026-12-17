@@ -164,13 +164,14 @@ func tastePlays(entries []history.Entry) []taste.Play {
 }
 
 // tasteSignals are the songs the listener acted on: put in a playlist of their
-// own making, which is a vote, and downloaded. The Daily mix is not one: the app
-// made it, and counting it would have the app vote for its own picks.
+// own making, which is a vote, and downloaded. The Daily mix is not one, nor are
+// the Daily Mixes the server made: the app made them, and counting them would
+// have the app vote for its own picks.
 func (a *app) tasteSignals() []taste.Signal {
 	var out []taste.Signal
 	if a.libraries != nil {
 		for _, lib := range a.libraries.List() {
-			if lib.ID == a.settings.DailyMixID || libraryServerID(lib.ID, lib.ServerID) == meirosync.DailyMixID() {
+			if lib.ServerMade() || lib.ID == a.settings.DailyMixID || libraryServerID(lib.ID, lib.ServerID) == meirosync.DailyMixID() {
 				continue
 			}
 			for _, item := range lib.Items {
@@ -419,10 +420,11 @@ func today() string { return time.Now().Format("2006-01-02") }
 // a device that finds the list already holds tracks put there today uses that
 // mix and makes none. The playlist is made the first time and replaced after
 // that, never added to, so there is one of it however long the app has been
-// used.
+// used. With a Meiro account the server makes the Daily Mixes, so the device
+// makes none of its own (dailymixes.go).
 func (a *app) writeDailyMix() {
 	remake := a.recs.remake
-	if a.libraries == nil || len(a.recs.picks) < minDailyMix || (!remake && a.settings.DailyMixDate == today()) {
+	if a.libraries == nil || a.meiroAccount() || len(a.recs.picks) < minDailyMix || (!remake && a.settings.DailyMixDate == today()) {
 		return
 	}
 	if !remake && a.adoptDailyMix() {
@@ -450,7 +452,7 @@ func (a *app) writeDailyMix() {
 				log.Printf("replacing the old Daily mix: %v", err)
 			}
 		}
-		made, err := a.libraries.AddRemote(shared, "Daily mix", "", time.Now())
+		made, err := a.libraries.AddRemote(shared, library.RemoteList{Name: "Daily mix"}, time.Now())
 		if err != nil {
 			log.Printf("making the Daily mix: %v", err)
 			return
@@ -553,6 +555,8 @@ func (a *app) recommendationsCard(c *ui.Context) {
 		}
 		status := "No Daily mix yet. It needs some listening first."
 		switch {
+		case a.meiroAccount():
+			status = "Your Meiro server makes your Daily Mixes, the same on every device. They are on Home."
 		case a.recs.load.busy():
 			status = "Looking for songs like the ones you play."
 		case a.settings.DailyMixDate == today():
@@ -562,7 +566,7 @@ func (a *app) recommendationsCard(c *ui.Context) {
 		}
 		ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 			settingLabel(c, "Daily mix", status).Grow(1)
-			if m3.Button(c, m3.ButtonSpec{Label: "Make it now", Kind: m3.Tonal, Key: "recommend-now", Disabled: !a.settings.Suggestions || a.recs.load.busy()}).Clicked() {
+			if m3.Button(c, m3.ButtonSpec{Label: "Make it now", Kind: m3.Tonal, Key: "recommend-now", Disabled: !a.settings.Suggestions || a.recs.load.busy() || a.meiroAccount()}).Clicked() {
 				a.settings.DailyMixDate = ""
 				a.recs.remake = true
 				a.refreshRecommendations()

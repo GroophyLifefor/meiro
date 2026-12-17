@@ -73,14 +73,17 @@ type Event struct {
 
 // Library is one of the user's own lists.
 type Library struct {
-	ID         string    `json:"id,omitempty"`
-	Kind       string    `json:"kind"`
-	Provider   string    `json:"provider,omitempty"`
-	ProviderID string    `json:"provider_id,omitempty"`
-	Name       string    `json:"name"`
-	Cover      string    `json:"cover,omitempty"`
-	UpdatedAt  time.Time `json:"updated_at"`
-	Deleted    bool      `json:"deleted,omitempty"`
+	ID         string `json:"id,omitempty"`
+	Kind       string `json:"kind"`
+	Provider   string `json:"provider,omitempty"`
+	ProviderID string `json:"provider_id,omitempty"`
+	Name       string `json:"name"`
+	Cover      string `json:"cover,omitempty"`
+	// Subtitle is the line under the name of a list the server made, such as
+	// the artists of a Daily Mix. Only the server writes it.
+	Subtitle  string    `json:"subtitle,omitempty"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Deleted   bool      `json:"deleted,omitempty"`
 }
 
 // LibraryItem is one track of a list, with the place it holds.
@@ -90,7 +93,10 @@ type LibraryItem struct {
 	// Note is the line a track carries with it, such as the reason the Daily
 	// mix chose it. It is part of the track's record, so the later record
 	// wins with it.
-	Note      string    `json:"note,omitempty"`
+	Note string `json:"note,omitempty"`
+	// Reason is why the server put a track in a Daily Mix it made. Only the
+	// server writes it.
+	Reason    string    `json:"reason,omitempty"`
 	UpdatedAt time.Time `json:"updated_at"`
 	Deleted   bool      `json:"deleted,omitempty"`
 }
@@ -166,55 +172,29 @@ func (c *Client) post(ctx context.Context, path string, body, out any) error {
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.url(path), bytes.NewReader(data))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	if c.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.Token)
-	}
-	resp, err := c.http().Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return apiError(resp)
-	}
-	if out == nil {
-		_, _ = io.Copy(io.Discard, resp.Body)
-		return nil
-	}
-	return json.NewDecoder(resp.Body).Decode(out)
+	return c.send(ctx, http.MethodPost, path, bytes.NewReader(data), http.Header{"Content-Type": {"application/json"}}, out)
 }
 
 // get reads a JSON answer into out. A non-200 is an APIError.
 func (c *Client) get(ctx context.Context, path string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.url(path), nil)
-	if err != nil {
-		return err
-	}
-	if c.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.Token)
-	}
-	resp, err := c.http().Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return apiError(resp)
-	}
-	return json.NewDecoder(resp.Body).Decode(out)
+	return c.send(ctx, http.MethodGet, path, nil, nil, out)
 }
 
 // delete sends a DELETE and decodes the JSON answer into out. A non-200 is an
 // APIError.
 func (c *Client) delete(ctx context.Context, path string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, c.url(path), nil)
+	return c.send(ctx, http.MethodDelete, path, nil, nil, out)
+}
+
+// send makes one request with the session token, and decodes the JSON answer
+// into out, or reads it to the end when out is nil. A non-200 is an APIError.
+func (c *Client) send(ctx context.Context, method, path string, body io.Reader, header http.Header, out any) error {
+	req, err := http.NewRequestWithContext(ctx, method, c.url(path), body)
 	if err != nil {
 		return err
+	}
+	for name, values := range header {
+		req.Header[name] = values
 	}
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)

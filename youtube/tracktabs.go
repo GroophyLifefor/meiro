@@ -109,11 +109,18 @@ func milliseconds(value any) (time.Duration, bool) {
 
 // GetRelated loads the related music tab for a track.
 func (c *Client) GetRelated(ctx context.Context, videoID string) (*BrowseResult, error) {
-	raw, err := c.getTrackTab(ctx, videoID, "MUSIC_PAGE_TYPE_TRACK_RELATED")
+	raw, err := c.RelatedRaw(ctx, videoID)
 	if err != nil {
 		return nil, err
 	}
 	return c.newBrowseResult(raw), nil
+}
+
+// RelatedRaw makes the requests GetRelated makes, the track's next to find its
+// related tab and the browse of that tab, and returns the browse response as
+// it came, for whoever reads it elsewhere with ParseBrowse.
+func (c *Client) RelatedRaw(ctx context.Context, videoID string) (json.RawMessage, error) {
+	return c.getTrackTab(ctx, videoID, "MUSIC_PAGE_TYPE_TRACK_RELATED")
 }
 
 func (c *Client) getTrackTab(ctx context.Context, videoID, pageType string) (json.RawMessage, error) {
@@ -121,7 +128,7 @@ func (c *Client) getTrackTab(ctx context.Context, videoID, pageType string) (jso
 	if err != nil {
 		return nil, err
 	}
-	return c.execute(ctx, "browse", map[string]any{"browseId": browseID})
+	return c.browseRaw(ctx, browseID)
 }
 
 // trackTabBrowseID finds the page of a track's tab, such as its lyrics.

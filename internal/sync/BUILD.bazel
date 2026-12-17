@@ -6,6 +6,7 @@ go_library(
         "changes.go",
         "events.go",
         "links.go",
+        "mixes.go",
         "outbox.go",
         "sync.go",
         "token.go",
@@ -24,6 +25,7 @@ go_test(
     srcs = [
         "changes_test.go",
         "events_test.go",
+        "mixes_test.go",
         "sync_test.go",
     ],
     embed = [":sync"],

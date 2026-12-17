@@ -95,17 +95,19 @@ func TestPlayCoversTravelToTheHistoryRows(t *testing.T) {
 }
 
 // The reason a Daily mix song was chosen goes with it to the server, reaches
-// another device, and a newer record of the song updates it.
+// another device, and a newer record of the song updates it. The mix is one a
+// device made as a guest, before it signed in: with an account the server
+// makes the mixes.
 func TestDailyMixReasonsTravel(t *testing.T) {
 	server := newServerState()
 	srv := httptest.NewServer(server)
 	t.Cleanup(srv.Close)
 	a, b := recsApp(t), recsApp(t)
-	signInTo(a, srv.URL)
 	signInTo(b, srv.URL)
 
 	a.refreshRecommendations()
 	pollUntil(t, a, "A's Daily mix", func() bool { return a.settings.DailyMixDate == today() })
+	signInTo(a, srv.URL)
 	syncBoth(t, a)
 	mixA := dailyMixes(a)
 	if len(mixA) != 1 || len(mixA[0].Items) == 0 || mixA[0].Items[0].Why == "" {

@@ -187,10 +187,20 @@ func (c *Client) ContinueBrowse(ctx context.Context, token string) (*BrowseResul
 }
 
 func (c *Client) GetArtist(ctx context.Context, artistID string) (*BrowseResult, error) {
+	raw, err := c.ArtistRaw(ctx, artistID)
+	if err != nil {
+		return nil, err
+	}
+	return c.newBrowseResult(raw), nil
+}
+
+// ArtistRaw makes the request GetArtist makes and returns the browse response
+// as it came, for whoever reads it elsewhere with ParseBrowse.
+func (c *Client) ArtistRaw(ctx context.Context, artistID string) (json.RawMessage, error) {
 	if !strings.HasPrefix(artistID, "UC") && !strings.HasPrefix(artistID, "FEmusic_library_privately_owned_artist") {
 		return nil, fmt.Errorf("youtube: invalid artist ID %q", artistID)
 	}
-	return c.browse(ctx, artistID)
+	return c.browseRaw(ctx, artistID)
 }
 
 func (c *Client) GetAlbum(ctx context.Context, albumID string) (*BrowseResult, error) {
@@ -367,9 +377,14 @@ func continuationToken(root any) string {
 }
 
 func (c *Client) browse(ctx context.Context, browseID string) (*BrowseResult, error) {
-	raw, err := c.execute(ctx, "browse", map[string]any{"browseId": browseID})
+	raw, err := c.browseRaw(ctx, browseID)
 	if err != nil {
 		return nil, err
 	}
 	return c.newBrowseResult(raw), nil
+}
+
+// browseRaw reads the page browseID names, as the response came.
+func (c *Client) browseRaw(ctx context.Context, browseID string) (json.RawMessage, error) {
+	return c.execute(ctx, "browse", map[string]any{"browseId": browseID})
 }

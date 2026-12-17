@@ -124,6 +124,7 @@ func (a *app) loadSyncToken() {
 		a.pullChanges()
 		a.pullEvents()
 		a.syncNow()
+		a.refreshMixes()
 	})
 }
 
@@ -237,6 +238,11 @@ type syncSnapshot struct {
 func (a *app) syncSnapshot() syncSnapshot {
 	var snap syncSnapshot
 	for _, lib := range a.libraries.List() {
+		if lib.ServerMade() {
+			// The server made it and keeps it: sent back, it would lose the
+			// marks that make it the server's.
+			continue
+		}
 		items := make([]meirosync.LibraryItem, 0, len(lib.Items)+len(lib.Removed))
 		for i, item := range lib.Items {
 			track := syncTrack(musicItem(item), item.Title, item.Artist, item.DurationMS)
@@ -350,6 +356,7 @@ func (a *app) signInSync() {
 		a.pullChanges()
 		a.pullEvents()
 		a.syncNow()
+		a.refreshMixes()
 	})
 }
 
@@ -365,6 +372,7 @@ func (a *app) signOutSync() {
 	s.pullAgain = false
 	s.events.stop()
 	s.pullEventsAgain = false
+	a.stopMixes()
 	// A clearing that never reached the server belongs to the account just
 	// left; it must not clear whichever account signs in next.
 	a.settings.HistoryClearPending, a.settings.HistoryClearedAt = time.Time{}, time.Time{}
@@ -415,6 +423,7 @@ func (a *app) endSyncSession(err error) bool {
 	s.pullAgain = false
 	s.events.stop()
 	s.pullEventsAgain = false
+	a.stopMixes()
 	s.token = ""
 	a.markSessionEnded()
 	store := s.tokens

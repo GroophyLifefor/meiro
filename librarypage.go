@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -385,7 +386,7 @@ func (a *app) libraryList(c *ui.Context) {
 	if make {
 		a.openLibraryName("", "")
 	}
-	lists := a.libraries.List()
+	lists := a.ownLists()
 	if len(lists) == 0 {
 		a.message(c, m3.IconQueue, "No playlists yet", "Make a list, then add songs to it from any track's menu.", "New playlist", func() { a.openLibraryName("", "") })
 		return
@@ -393,6 +394,13 @@ func (a *app) libraryList(c *ui.Context) {
 	for _, lib := range lists {
 		a.libraryRow(c, lib)
 	}
+}
+
+// ownLists are the listener's own lists, the ones they can rename, delete and
+// add to. The Daily Mixes the server made are not among them: they are on Home.
+func (a *app) ownLists() []library.Library {
+	lists := a.libraries.List()
+	return slices.DeleteFunc(lists, library.Library.ServerMade)
 }
 
 // libraryRow is one list: its name and how many tracks it holds, and the menu
@@ -463,18 +471,27 @@ func (a *app) libraryDetail(c *ui.Context, lib library.Library) {
 	sc := m3.Of(c).Scheme
 	back := false
 	play, download := false, false
+	// A Daily Mix the server made opens from Home and goes back there; it is
+	// the server's, so its rows offer no removal.
+	kind, backLabel, list := "MEIRO PLAYLIST", "Back to playlists", libraryListPrefix+lib.ID
+	if lib.ServerMade() {
+		kind, backLabel, list = "DAILY MIX", "Back to Home", "mix:"+lib.ID
+	}
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Padding(4, pageGutter).Children(func() {
-		if m3.IconButton(c, m3.IconButtonSpec{Icon: m3.IconArrowBack, Label: "Back to playlists", Key: "library-back"}).Clicked() {
+		if m3.IconButton(c, m3.IconButtonSpec{Icon: m3.IconArrowBack, Label: backLabel, Key: "library-back"}).Clicked() {
 			back = true
 		}
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
 			// The kind and the marks of the providers it holds, apart from the
 			// name and with room between them.
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-				m3.EmphasizedText(c, m3.LabelMedium, "MEIRO PLAYLIST").LetterSpacing(1.2).TextColor(sc.OnSurfaceVariant)
+				m3.EmphasizedText(c, m3.LabelMedium, kind).LetterSpacing(1.2).TextColor(sc.OnSurfaceVariant)
 				providerMarks(c, lib.Items)
 			})
 			m3.EmphasizedText(c, m3.HeadlineSmall, lib.Name).SingleLine().TextColor(sc.OnSurface).Tooltip(lib.Name)
+			if lib.Subtitle != "" {
+				m3.Text(c, m3.BodyLarge, lib.Subtitle).SingleLine().TextColor(sc.OnSurface).Tooltip(lib.Subtitle)
+			}
 			m3.Text(c, m3.BodyMedium, listSummary(lib.Items)).TextColor(sc.OnSurfaceVariant)
 		})
 		if len(lib.Items) > 0 && m3.IconButton(c, m3.IconButtonSpec{Icon: m3.IconDownload, Label: "Download playlist", Key: "download-library"}).Clicked() {
@@ -486,6 +503,9 @@ func (a *app) libraryDetail(c *ui.Context, lib library.Library) {
 	})
 	if back {
 		a.libSelected = ""
+		if lib.ServerMade() {
+			a.navigate(routeHome)
+		}
 		return
 	}
 	if play {
@@ -509,7 +529,7 @@ func (a *app) libraryDetail(c *ui.Context, lib library.Library) {
 	}
 	for i := range lib.Items {
 		a.songRow(c, items[i], items, songOptions{
-			list: libraryListPrefix + lib.ID, position: i, inset: true, doublePress: true,
+			list: list, position: i, inset: true, doublePress: true,
 		})
 	}
 }
@@ -636,7 +656,7 @@ func (a *app) libraryPickerDialog(c *ui.Context) {
 		if title := d.item.Title; title != "" {
 			m3.Text(c, m3.BodyMedium, title).TextColor(sc.OnSurfaceVariant).SingleLine()
 		}
-		lists := a.libraries.List()
+		lists := a.ownLists()
 		if len(lists) == 0 {
 			m3.Text(c, m3.BodyMedium, "You have no playlists yet. Make one to add this track to it.").TextColor(sc.OnSurfaceVariant)
 		} else {

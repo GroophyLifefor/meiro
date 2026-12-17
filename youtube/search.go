@@ -11,6 +11,16 @@ import (
 // categories YouTube offers for it, as SearchResult.Filters gives them; without
 // any, every category is searched.
 func (c *Client) Search(ctx context.Context, query string, options SearchOptions) (*SearchResult, error) {
+	raw, err := c.SearchRaw(ctx, query, options)
+	if err != nil {
+		return nil, err
+	}
+	return c.newSearchResult(raw), nil
+}
+
+// SearchRaw makes the request Search makes and returns the response as it
+// came, for whoever reads it elsewhere with ParseSearch.
+func (c *Client) SearchRaw(ctx context.Context, query string, options SearchOptions) (json.RawMessage, error) {
 	if strings.TrimSpace(query) == "" {
 		return nil, errors.New("youtube: search query is required")
 	}
@@ -20,11 +30,7 @@ func (c *Client) Search(ctx context.Context, query string, options SearchOptions
 		// earlier search of the same kind: they go back the way they came.
 		payload["params"] = options.Params
 	}
-	raw, err := c.execute(ctx, "search", payload)
-	if err != nil {
-		return nil, err
-	}
-	return c.newSearchResult(raw), nil
+	return c.execute(ctx, "search", payload)
 }
 
 // ContinueSearch requests the next page from SearchResult.ContinuationToken.

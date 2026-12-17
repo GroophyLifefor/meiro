@@ -131,7 +131,14 @@ type Library struct {
 	// Cover is the picture of the album or playlist a list was copied from,
 	// kept as the list's own. It is empty for a list made by hand.
 	Cover string `json:"cover,omitempty"`
-	Items []Item `json:"items"`
+	// Provider and ProviderID name the maker of a list the server made itself,
+	// such as a Daily Mix, and Subtitle is the line it gave it. They are empty
+	// for the listener's own lists. A list the server made is the server's to
+	// change: this device shows and plays it, and never edits or sends it.
+	Provider   string `json:"provider,omitempty"`
+	ProviderID string `json:"providerId,omitempty"`
+	Subtitle   string `json:"subtitle,omitempty"`
+	Items      []Item `json:"items"`
 	// Removed are the tracks taken out of the list that the server has yet to
 	// be told of, oldest first.
 	Removed []Tombstone `json:"removed,omitempty"`
@@ -558,6 +565,17 @@ func (s *Store) MoveItem(id string, from, to int) error {
 	return s.save()
 }
 
+// ServerMade says the server made the list itself, so it is not one of the
+// listener's own.
+func (l Library) ServerMade() bool { return l.Provider != "" }
+
+// RemoteList is what the server holds of a list: its name and cover, and for a
+// list the server made itself, who made it and the line under its name.
+type RemoteList struct {
+	Name, Cover                    string
+	Provider, ProviderID, Subtitle string
+}
+
 // RemoteItem is a change the server reports to one track of a list. Item is
 // the track as the server describes it, with the time the server holds it at as
 // its UpdatedAt.
@@ -571,8 +589,11 @@ type RemoteItem struct {
 // identity the server gave it. The list is as new as the server's record, and a
 // deletion remembered for the same list is let go: the server's record is the
 // later of the two, or the caller would not be adding it.
-func (s *Store) AddRemote(serverID, name, cover string, updated time.Time) (Library, error) {
-	lib := Library{ID: newID(), ServerID: serverID, Name: name, CreatedAt: updated, UpdatedAt: updated, Cover: cover}
+func (s *Store) AddRemote(serverID string, remote RemoteList, updated time.Time) (Library, error) {
+	lib := Library{
+		ID: newID(), ServerID: serverID, Name: remote.Name, CreatedAt: updated, UpdatedAt: updated, Cover: remote.Cover,
+		Provider: remote.Provider, ProviderID: remote.ProviderID, Subtitle: remote.Subtitle,
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.deleted = slices.DeleteFunc(s.deleted, func(d DeletedList) bool { return d.ServerID == serverID })
@@ -580,17 +601,19 @@ func (s *Store) AddRemote(serverID, name, cover string, updated time.Time) (Libr
 	return lib, s.save()
 }
 
-// ApplyRemoteList takes a list's name and cover from the server, as of the time
-// the server holds them at. Unlike Rename, it is not a change made here, so it
-// stamps that time and not the clock's.
-func (s *Store) ApplyRemoteList(id, name, cover string, updated time.Time) error {
+// ApplyRemoteList takes what the server holds of a list, as of the time the
+// server holds it at. Unlike Rename, it is not a change made here, so it stamps
+// that time and not the clock's.
+func (s *Store) ApplyRemoteList(id string, remote RemoteList, updated time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	i := s.index(id)
 	if i < 0 {
 		return errors.New("library: no library with that ID")
 	}
-	s.libs[i].Name, s.libs[i].Cover, s.libs[i].UpdatedAt = name, cover, updated
+	lib := &s.libs[i]
+	lib.Name, lib.Cover, lib.UpdatedAt = remote.Name, remote.Cover, updated
+	lib.Provider, lib.ProviderID, lib.Subtitle = remote.Provider, remote.ProviderID, remote.Subtitle
 	return s.save()
 }
 

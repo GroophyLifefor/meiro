@@ -396,3 +396,23 @@ func TestSubtitle(t *testing.T) {
 		}
 	}
 }
+
+func TestShortMixGrowsFromItsOwnPicksWhenItsArtistsRunOut(t *testing.T) {
+	w := baseWorld()
+	// The artists' own other songs bring nothing; the pages of two songs the
+	// first mix already holds both name ten new artists.
+	more := newSongs("Doğu", 1, 10)
+	w.pages["v-Kuzey1"] = clone(more)
+	w.pages["v-Kuzey2"] = clone(more)
+	res := w.run(t, w.input())
+
+	if len(res.Mixes) != 2 {
+		t.Fatalf("%d mixes, want 2", len(res.Mixes))
+	}
+	if n := len(res.Mixes[0].Tracks); n != MixSize {
+		t.Errorf("first mix has %d songs, want %d", n, MixSize)
+	}
+	if _, ok := track(res, "Doğu1 şarkısı"); !ok {
+		t.Error("a song from a picked track's page is missing")
+	}
+}

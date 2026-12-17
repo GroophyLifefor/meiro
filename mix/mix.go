@@ -358,6 +358,7 @@ func (b *builder) build(live []seed) ([]Mix, []Task) {
 		// A short mix asks for the related pages of the next two top songs
 		// of each of its artists not fetched yet.
 		if len(tracks) < MixSize {
+			before := len(needs)
 			for _, s := range g {
 				n := 0
 				for _, e := range topSongs {
@@ -377,6 +378,23 @@ func (b *builder) build(live []seed) ([]Mix, []Task) {
 						asked[id] = true
 						needs = append(needs, Task{Stage: StageFill, Kind: KindRelated, Arg: id, Owner: artist})
 					}
+				}
+			}
+			// The group's own songs are all read and it is still short: read
+			// the pages of the songs it already holds, a few a round, so the
+			// mix grows from its own picks until it is full or none are left.
+			if len(needs) == before {
+				n := 0
+				for _, t := range tracks {
+					if t.ID == "" || n >= 3 {
+						continue
+					}
+					if _, done := b.in.Pages[t.ID]; done || asked[t.ID] {
+						continue
+					}
+					n++
+					asked[t.ID] = true
+					needs = append(needs, Task{Stage: StageFill, Kind: KindRelated, Arg: t.ID, Owner: g[0].artist.Key})
 				}
 			}
 		}

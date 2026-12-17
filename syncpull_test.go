@@ -299,7 +299,7 @@ func TestPushSendsRemovalsDeletionsCoversAndThumbnails(t *testing.T) {
 	}
 	gone, _ := a.libraries.Create("Gone")
 	// A list that came from the server keeps the server's id.
-	remote, _ := a.libraries.AddRemote("11111111-1111-4111-8111-111111111111", "Remote", "", time.Now())
+	remote, _ := a.libraries.AddRemote("11111111-1111-4111-8111-111111111111", library.RemoteList{Name: "Remote"}, time.Now())
 
 	syncBoth(t, a)
 	if err := a.libraries.RemoveItem(kept.ID, "two"); err != nil {
@@ -424,7 +424,7 @@ func TestPullMergesWhatTheServerSends(t *testing.T) {
 	listB, _ = a.libraries.Create("Local B")
 	// Both were made long ago, so a remote record's time decides.
 	for _, id := range []string{listA.ID, listB.ID} {
-		_ = a.libraries.ApplyRemoteList(id, map[string]string{listA.ID: "Local A", listB.ID: "Local B"}[id], "", now)
+		_ = a.libraries.ApplyRemoteList(id, library.RemoteList{Name: map[string]string{listA.ID: "Local A", listB.ID: "Local B"}[id]}, now)
 	}
 	addSong(t, a, listA.ID, "gone")
 	addSong(t, a, listA.ID, "removed-here")
@@ -810,19 +810,21 @@ func signInTo(a *app, url string) {
 	a.sync.token = "TOKEN"
 }
 
-// Two devices of one account share one Daily mix: the list one makes reaches
-// the other under the same identity, the other uses it as today's and makes no
-// second, and it does not teach the taste profile.
+// Two devices of one account share one Daily mix: the list one made as a guest
+// reaches the other under the same identity once it signs in, the other uses
+// it as today's and makes no second, and it does not teach the taste profile.
+// With the account, neither makes a Daily mix of its own any more: the server
+// makes the Daily Mixes.
 func TestTwoDevicesShareOneDailyMix(t *testing.T) {
 	server := newServerState()
 	srv := httptest.NewServer(server)
 	t.Cleanup(srv.Close)
 	a, b := recsApp(t), recsApp(t)
-	signInTo(a, srv.URL)
 	signInTo(b, srv.URL)
 
 	a.refreshRecommendations()
 	pollUntil(t, a, "A's Daily mix", func() bool { return a.settings.DailyMixDate == today() })
+	signInTo(a, srv.URL)
 	syncBoth(t, a)
 	if lib, ok := server.library(meirosync.DailyMixID()); !ok || lib.Name != "Daily mix" || lib.Deleted {
 		t.Fatalf("the Daily mix on the server = %+v %t", lib, ok)
@@ -867,19 +869,21 @@ func TestTwoDevicesShareOneDailyMix(t *testing.T) {
 		}
 	}
 
-	// Asked for a new one, a device makes it, and it is the same list.
+	// Even asked for a new one, a device with an account makes none: the
+	// list stays as the guest made it.
 	b.settings.DailyMixDate = ""
 	b.recs.remake = true
 	b.recs.load.stop()
 	b.refreshRecommendations()
-	pollUntil(t, b, "B's new mix", func() bool { return !b.recs.load.busy() && b.settings.DailyMixDate == today() })
-	if len(dailyMixes(b)) != 1 || b.recs.remake {
-		t.Errorf("a new mix made %d lists, remake %t", len(dailyMixes(b)), b.recs.remake)
+	pollUntil(t, b, "B's run", func() bool { return !b.recs.load.busy() })
+	if mixes := dailyMixes(b); len(mixes) != 1 || !mixes[0].Items[0].UpdatedAt.Equal(got[0].Items[0].UpdatedAt) || b.settings.DailyMixDate != "" {
+		t.Errorf("a device with an account remade the Daily mix: %+v %q", mixes, b.settings.DailyMixDate)
 	}
 }
 
 // A Daily mix made before the lists were shared, under an identity of its own,
-// is replaced by the shared one, and its identity is deleted on the server.
+// is replaced by the shared one when the device makes its next mix as a guest,
+// and its identity is deleted on the server once it signs in again.
 func TestAnOldDailyMixMovesToTheSharedList(t *testing.T) {
 	server := newServerState()
 	srv := httptest.NewServer(server)
@@ -891,8 +895,10 @@ func TestAnOldDailyMixMovesToTheSharedList(t *testing.T) {
 	a.settings.DailyMixID, a.settings.DailyMixDate = old.ID, "2000-01-01"
 	syncBoth(t, a)
 
+	a.settings.SyncEmail, a.sync.token = "", ""
 	a.recommendTick()
 	pollUntil(t, a, "the new mix", func() bool { return a.settings.DailyMixDate == today() })
+	signInTo(a, srv.URL)
 	syncBoth(t, a)
 	mixes := dailyMixes(a)
 	if len(mixes) != 1 || mixes[0].ServerID != meirosync.DailyMixID() || a.settings.DailyMixID != mixes[0].ID {

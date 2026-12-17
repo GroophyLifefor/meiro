@@ -149,6 +149,9 @@ type app struct {
 	lastPress pressedTrack
 	// recs is what the app recommends, and how it learns it.
 	recs recState
+	// mixes is the day's Daily Mixes the Meiro server makes, and the worker
+	// that fetches the pages it asks for.
+	mixes mixState
 	// links is what the app knows of which MusicBrainz record each song and
 	// artist is, and which provider's copy of a song is another's.
 	links *mblinks.Store
