@@ -25,10 +25,20 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         ThemeBoot.edgeToEdge(this, boot)
         val app = application as MeiroApplication
-        // A sync every time the app comes to the foreground (and on start).
+        // A sync every time the app comes to the foreground (and on start), then today's Daily Mixes are asked for. The
+        // mixes' worker runs only while the app can be seen: it stops when the app leaves the screen.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
-                lifecycleScope.launch { app.container().sync("foreground") }
+                lifecycleScope.launch {
+                    val c = app.container()
+                    c.mixes.setVisible(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
+                    c.sync("foreground")
+                    c.mixes.refresh("foreground")
+                }
+            }
+
+            override fun onStop(owner: LifecycleOwner) {
+                app.containerNow()?.mixes?.setVisible(false)
             }
         })
         // The media and download notifications need the notification permission (Android 13+): asked once, when

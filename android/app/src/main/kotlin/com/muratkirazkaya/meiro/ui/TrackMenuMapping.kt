@@ -1,6 +1,7 @@
 package com.muratkirazkaya.meiro.ui
 
 import com.muratkirazkaya.meiro.data.isZero
+import com.muratkirazkaya.meiro.data.own
 import com.muratkirazkaya.meiro.data.Item
 import com.muratkirazkaya.meiro.data.Library
 import com.muratkirazkaya.meiro.data.LinkState
@@ -73,11 +74,11 @@ object TrackMenuMapping {
 
     /**
      * The lists a track can be added to (the mock's add-to rows): the user's lists, not the Daily mix (the app makes it
-     * again each day), with the cover rule of the library and "N parça".
+     * again each day) nor the server's Daily Mixes (the server's own), with the cover rule of the library and "N parça".
      */
     fun addToRows(libs: List<Library>, dailyMixId: String): List<ListRowData> {
         val mix = HomeMapping.dailyMix(libs, dailyMixId)?.id
-        return libs.filter { it.id != mix }.map { ListRowData(it.id, it.name, "${it.items.size} parça", it.coverSpec()) }
+        return libs.own().filter { it.id != mix }.map { ListRowData(it.id, it.name, "${it.items.size} parça", it.coverSpec()) }
     }
 
     /** The add-to sheet: [recent] are the lists a track went to last (newest first), [lists] all of them, [filterable] when a filter helps. */
@@ -93,7 +94,7 @@ object TrackMenuMapping {
      */
     fun addTo(libs: List<Library>, dailyMixId: String, target: com.muratkirazkaya.meiro.data.Item): AddToUi {
         val mix = HomeMapping.dailyMix(libs, dailyMixId)?.id
-        val own = libs.filter { it.id != mix }
+        val own = libs.own().filter { it.id != mix }
         fun row(l: Library) = ListRowData(l.id, l.name, "${l.items.size} parça", l.coverSpec(), holds = heldIn(l, target) != null)
         val recent = own.map { it to (it.items.maxOfOrNull { i -> i.addedAt } ?: com.muratkirazkaya.meiro.data.Rfc3339Nano.ZERO) }
             .filter { !it.second.isZero }.sortedByDescending { it.second }.take(ADDTO_RECENT).map { row(it.first) }

@@ -4,6 +4,7 @@ import com.muratkirazkaya.meiro.data.Rfc3339Nano
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
@@ -156,6 +157,28 @@ class MeiroClient(
      */
     suspend fun statsSummary(period: String, anchor: String): StatsSummary =
         get("/api/v1/stats/summary?period=$period&anchor=$anchor", StatsSummary.serializer())
+
+    // ---- the server's Daily Mixes (internal/sync/mixes.go) ---------------------------------------------------
+
+    /** The mixes of [day], the phone's local date as YYYY-MM-DD (`FetchMixes`). The first ask of a day starts making them. */
+    suspend fun fetchMixes(day: String): Mixes = get("/api/v1/mixes?day=$day", Mixes.serializer())
+
+    /** Leases up to [limit] of the tasks that wait (`LeaseMixTasks`); none is an empty answer: every task is leased or done. */
+    suspend fun leaseMixTasks(limit: Int): List<MixTask> =
+        execute(builder("/api/v1/mixes/tasks/lease?limit=$limit").post(ByteArray(0).toRequestBody(null)).build(), ListSerializer(MixTask.serializer()))!!
+
+    /** Sends the provider's response to a task as it came, compressed (`AnswerMixTask`). */
+    suspend fun answerMixTask(id: String, raw: ByteArray): MixProgress {
+        val body = java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(raw) } }.toByteArray()
+        val req = builder(mixTaskPath(id)).header("Content-Encoding", "gzip").post(body.toRequestBody(JSON)).build()
+        return execute(req, MixProgress.serializer())!!
+    }
+
+    /** Tells the server the provider's request for a task failed, and why (`FailMixTask`); it counts as a failed try. */
+    suspend fun failMixTask(id: String, reason: String): MixProgress =
+        post(mixTaskPath(id), MixFailure.serializer(), MixFailure(reason), MixProgress.serializer())!!
+
+    private fun mixTaskPath(id: String) = "/api/v1/mixes/tasks/" + java.net.URLEncoder.encode(id, "UTF-8").replace("+", "%20")
 
     companion object {
         const val MAX_CHANGES = 1000

@@ -62,8 +62,10 @@ class DailyMixWriteTest {
     }
 
     @Test fun theMixGoesToTheServerWithItsReasonsAndAnotherDeviceAdoptsIt() {
-        val s = server(); val phone = Device(s, name = "phone"); val laptop = Device(s, name = "laptop")
+        // Written before the phone had an account (with one the server makes the mixes), then sent once it signs in.
+        val s = server(); val phone = Device(s, name = "phone", signedIn = false); val laptop = Device(s, name = "laptop")
         assertTrue(phone.engine.writeDailyMix(picks(5)))
+        phone.engine.testSignIn(s.url)
         phone.syncBoth()
         for (p in picks(5)) assertEquals(p.why, s.item(Ids.dailyMixId(), "ytm", p.key)!!.note)
         laptop.syncBoth()
@@ -85,5 +87,18 @@ class DailyMixWriteTest {
         assertEquals(shared.id, d.engine.settings.dailyMixId)
         assertEquals(today, d.engine.settings.dailyMixDate)
         assertEquals(picks(5, "other").map { it.key }, mixes(d).single().items.map { it.key })
+    }
+
+    /** With a Meiro account the server makes the Daily Mixes: the phone writes none, and the mix it wrote before stays as it was. */
+    @Test fun signedInThePhoneWritesNoMixAndKeepsTheOldOne() {
+        val d = Device(signedIn = false)
+        assertTrue(d.engine.writeDailyMix(picks(5)))
+        val old = mixes(d).single()
+        d.engine.testSignIn("http://127.0.0.1:1")
+        d.engine.testUpdateSettings { it.copy(dailyMixDate = "2020-01-01") }
+        assertFalse(d.engine.writeDailyMix(picks(6, "n")))
+        assertFalse(d.engine.writeDailyMix(picks(6, "n"), remake = true))
+        assertEquals(old, mixes(d).single())
+        assertTrue(d.libraries.deleted().isEmpty())
     }
 }

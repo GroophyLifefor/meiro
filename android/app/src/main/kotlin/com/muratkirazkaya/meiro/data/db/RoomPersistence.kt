@@ -5,6 +5,7 @@ import com.muratkirazkaya.meiro.data.HistoryEntry
 import com.muratkirazkaya.meiro.data.Item
 import com.muratkirazkaya.meiro.data.Library
 import com.muratkirazkaya.meiro.data.LibraryFile
+import com.muratkirazkaya.meiro.data.ListOrigin
 import com.muratkirazkaya.meiro.data.Persistence
 import com.muratkirazkaya.meiro.data.Rfc3339Nano
 import com.muratkirazkaya.meiro.data.SourceRef
@@ -45,6 +46,7 @@ class RoomPersistence(private val db: MeiroDatabase) : Persistence {
         val libs = dao.libraries().map { l ->
             Library(
                 id = l.id, name = l.name, createdAt = p(l.createdAt), serverId = l.serverId, updatedAt = p(l.updatedAt), cover = l.cover,
+                origin = ListOrigin(l.provider, l.providerId, l.subtitle),
                 items = items[l.id].orEmpty().map { i ->
                     Item(
                         source = i.source, key = i.key, url = i.url, title = i.title, artist = i.artist, durationMs = i.durationMs,
@@ -65,7 +67,7 @@ class RoomPersistence(private val db: MeiroDatabase) : Persistence {
             dao.clearLibraries() // items and tombstones go with their list (cascade)
             dao.clearDeletedLists()
             dao.insertLibraries(file.libraries.mapIndexed { n, l ->
-                LibraryRow(l.id, n, l.name, t(l.createdAt), l.serverId, t(l.updatedAt), l.cover)
+                LibraryRow(l.id, n, l.name, t(l.createdAt), l.serverId, t(l.updatedAt), l.cover, l.origin.provider, l.origin.providerId, l.origin.subtitle)
             })
             dao.insertItems(file.libraries.flatMap { l ->
                 l.items.mapIndexed { n, i ->

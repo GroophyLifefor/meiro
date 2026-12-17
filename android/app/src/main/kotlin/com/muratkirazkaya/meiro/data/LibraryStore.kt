@@ -309,18 +309,21 @@ class LibraryStore(
      * Makes a list for one that came from the server, which keeps the identity the server gave it. A deletion
      * remembered for the same list is let go.
      */
-    fun addRemote(serverId: String, name: String, cover: String, updated: Instant): Library = synchronized(lock) {
-        val lib = Library(id = newLocalId(), serverId = serverId, name = name, createdAt = updated, updatedAt = updated, cover = cover)
+    fun addRemote(serverId: String, name: String, cover: String, updated: Instant, origin: ListOrigin = ListOrigin.NONE): Library = synchronized(lock) {
+        val lib = Library(id = newLocalId(), serverId = serverId, name = name, createdAt = updated, updatedAt = updated, cover = cover, origin = origin)
         deleted = deleted.filterNot { it.serverId == serverId }.toMutableList()
         libs.add(lib)
         save()
         lib
     }
 
-    /** A list's name and cover from the server, as of the time the server holds them at (not the clock's). */
-    fun applyRemoteList(id: String, name: String, cover: String, updated: Instant) = synchronized(lock) {
+    /**
+     * A list's name and cover from the server, and for a list the server made its maker and line, as of the time the
+     * server holds them at (not the clock's).
+     */
+    fun applyRemoteList(id: String, name: String, cover: String, updated: Instant, origin: ListOrigin = ListOrigin.NONE) = synchronized(lock) {
         val i = at(id)
-        libs[i] = libs[i].copy(name = name, cover = cover, updatedAt = updated)
+        libs[i] = libs[i].copy(name = name, cover = cover, updatedAt = updated, origin = origin)
         save()
     }
 

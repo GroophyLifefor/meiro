@@ -229,6 +229,8 @@ data class ListMenuUi(
     /** The Daily mix's menu: copy, download, add to the queue; nothing else. */ val mix: Boolean = false,
     /** Every track of the list is downloaded: "İndirilenleri kaldır" is offered. */
     val allKept: Boolean = false,
+    /** The name over a mix's menu: "Daily mix", or a server mix's own ("Daily Mix 2"). */
+    val mixName: String = "Daily mix",
 )
 
 class ListMenuActions(
@@ -248,7 +250,7 @@ class ListMenuActions(
 fun ListMenuSheet(ui: ListMenuUi, bars: SystemBars, actions: ListMenuActions = ListMenuActions()) {
     val c = Meiro.colors
     MenuSheetFrame("lmenu", bars, actions.onDismiss, scrimKey = true) {
-        SheetTitleHead("lmenu", if (ui.mix) "Daily mix" else "Liste")
+        SheetTitleHead("lmenu", if (ui.mix) ui.mixName else "Liste")
         SheetDivider("lmenu.div")
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             MenuItem("lmenu.copy", MeiroIcons.Copy, "Meiro listesi olarak kopyala", actions.onCopy)

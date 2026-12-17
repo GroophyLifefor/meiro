@@ -295,6 +295,9 @@ class SyncEngine(
 
     private fun markSessionEnded() { expired = true; lastError = "" }
 
+    /** A call made with the session token outside the engine (the Daily Mixes) failed: the session may have ended. */
+    fun sessionFailed(err: Throwable): Boolean = lock.withLock { endSyncSession(err) }
+
     /** Keeps the server address the form holds; blank reads as the default. */
     fun setSyncUrl(url: String) {
         lock.withLock {
@@ -319,6 +322,8 @@ class SyncEngine(
         val libs = mutableListOf<Library>()
         val groups = mutableListOf<LibraryItems>()
         for (lib in libraries.list()) {
+            // The server made it and keeps it: sent back, it would lose the marks that make it the server's.
+            if (lib.serverMade) continue
             val items = ArrayList<LibraryItem>(lib.items.size + lib.removed.size)
             lib.items.forEachIndexed { i, item ->
                 val (src, id) = item.activeRef()
@@ -563,6 +568,9 @@ class SyncEngine(
      * deleted. Needs at least [MIN_DAILY_MIX] items. Says whether it wrote the mix; the caller sends it.
      */
     fun writeDailyMix(items: List<com.muratkirazkaya.meiro.data.Item>, remake: Boolean = false): Boolean = lock.withLock {
+        // With a Meiro account the server makes the Daily Mixes (sync/Mixes.kt): the phone writes no mix of its own,
+        // and the one it wrote before stays as it is.
+        if (settings.syncEmail.isNotEmpty()) { SyncLog.log("daily mix: not written, the Meiro server makes the Daily Mixes"); return false }
         if (items.size < MIN_DAILY_MIX || (!remake && settings.dailyMixDate == today())) return false
         if (!remake && adoptDailyMix()) {
             saveSettings()
@@ -601,7 +609,10 @@ class SyncEngine(
         for (remote in changes.libraries) {
             if (remote.kind != "custom") continue
             val local = localList(remote.id)
-            if (migrate) {
+            val origin = com.muratkirazkaya.meiro.data.ListOrigin(remote.provider, remote.providerId, remote.subtitle)
+            // A list the server made itself, a Daily Mix, was never this device's to keep or to delete: it is taken in
+            // as on any read.
+            if (migrate && remote.provider.isEmpty()) {
                 if (local == null && !remote.deleted) {
                     staleLists.add(Library(id = remote.id, kind = "custom", name = remote.name, updatedAt = now, deleted = true))
                 }
@@ -611,7 +622,7 @@ class SyncEngine(
                 local == null && !remote.deleted -> {
                     // A list deleted here after the server's record was made stays deleted: the push tells the server.
                     if (deleted.any { libraryServerId(it.id, it.serverId) == remote.id && it.deletedAt.isAfter(remote.updatedAt) }) continue
-                    try { libraries.addRemote(remote.id, remote.name, remote.cover, remote.updatedAt) } catch (e: Exception) {
+                    try { libraries.addRemote(remote.id, remote.name, remote.cover, remote.updatedAt, origin) } catch (e: Exception) {
                         SyncLog.log("sync: keeping a list from the server: $e"); continue
                     }
                     changed = true
@@ -624,7 +635,7 @@ class SyncEngine(
                     changed = true
                 }
                 local != null && remote.updatedAt.isAfter(local.updatedAt) -> {
-                    try { libraries.applyRemoteList(local.id, remote.name, remote.cover, remote.updatedAt) } catch (e: Exception) {
+                    try { libraries.applyRemoteList(local.id, remote.name, remote.cover, remote.updatedAt, origin) } catch (e: Exception) {
                         SyncLog.log("sync: taking a list's changes from the server: $e"); continue
                     }
                     changed = true
@@ -646,7 +657,7 @@ class SyncEngine(
             val applied = mutableListOf<RemoteItem>()
             for (remote in byList.getValue(serverId)) {
                 val item = remoteItem(remote) ?: continue
-                if (!migrate) {
+                if (!migrate || local.serverMade) {
                     applied.add(RemoteItem(item, remote.position, remote.deleted))
                     continue
                 }
@@ -677,7 +688,7 @@ class SyncEngine(
         val item = Item(
             source = track.provider, key = track.providerTrackId, title = track.title, artist = track.artist,
             durationMs = track.durationMs, state = LinkState.UNKNOWN, thumbnail = track.thumbnail,
-            albumThumbnail = track.albumThumbnail, why = change.note, addedAt = change.updatedAt, updatedAt = change.updatedAt,
+            albumThumbnail = track.albumThumbnail, why = change.note.ifEmpty { change.reason }, addedAt = change.updatedAt, updatedAt = change.updatedAt,
             url = if (track.provider == Source.SOUNDCLOUD) track.providerTrackId else "",
         )
         return if (item.key.isNotEmpty()) item else null

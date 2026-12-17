@@ -65,6 +65,11 @@ data class HomeUi(
     val greeting: String,
     val minutes: String,
     val mix: MixUi? = null,
+    /**
+     * With a Meiro account, the "Daily Mix" shelf in the mix card's place: the server's mixes ("Daily Mix 1" over "A, B
+     * ve C"), or one card "Hazırlanıyor · done/total" while it makes them. Empty hides it.
+     */
+    val mixShelf: List<TileData> = emptyList(),
     val picks: List<TileData> = emptyList(),
     val resume: List<SongRowData> = emptyList(),
     val releases: List<TileData> = emptyList(),
@@ -76,6 +81,8 @@ class HomeActions(
     val onStats: () -> Unit = {},
     val onMix: () -> Unit = {},
     val onPlayMix: () -> Unit = {},
+    /** A card of the "Daily Mix" shelf. */
+    val onServerMix: (Int) -> Unit = {},
     val onPick: (Int) -> Unit = {},
     val onHistory: () -> Unit = {},
     val onResume: (Int) -> Unit = {},
@@ -121,6 +128,15 @@ fun HomeScreen(
             ui.mix?.let { mix ->
                 item(key = "mix.head") { SectionHead("Senin için", "forYou.title") }
                 item(key = "mix") { MixCard(mix, ui.mixPlaying, actions.onMix, actions.onPlayMix) }
+            }
+            if (ui.mixShelf.isNotEmpty()) {
+                item(key = "dmix.head") { SectionHead("Daily Mix", "dmix.title") }
+                item(key = "dmix") {
+                    LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val mixKeys = stableKeys(ui.mixShelf, "d/") { it.key }
+                        itemsIndexed(ui.mixShelf, key = { i, _ -> mixKeys[i] }, contentType = { _, _ -> RowType.Tile }) { i, t -> AlbumTile("dmix${i + 1}", t, playing) { actions.onServerMix(i) } }
+                    }
+                }
             }
             if (ui.picks.isNotEmpty()) {
                 item(key = "picks.head") { SectionHead("Hızlı seçimler", "quick.title") }

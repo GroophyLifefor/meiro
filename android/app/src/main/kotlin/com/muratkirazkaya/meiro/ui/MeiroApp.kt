@@ -79,6 +79,7 @@ import com.muratkirazkaya.meiro.ui.screens.SearchActions
 import com.muratkirazkaya.meiro.ui.screens.SearchScreen
 import com.muratkirazkaya.meiro.ui.screens.ListMenuUi
 import com.muratkirazkaya.meiro.data.LinkState
+import com.muratkirazkaya.meiro.data.own
 import com.muratkirazkaya.meiro.ui.components.Snack
 import com.muratkirazkaya.meiro.ui.components.SnackState
 import com.muratkirazkaya.meiro.ui.components.PlayerPresence
@@ -200,7 +201,8 @@ private fun SignInRoute(c: AppContainer, session: Session, bars: SystemBars, onS
 }
 
 private const val PLAYLIST_ROUTE = "playlist/{id}"
-private const val MIX_ROUTE = "mix"
+/** The Daily mix page; `id` names the list (a server's Daily Mix, or the phone's mix), "" the phone's own Daily mix. */
+private const val MIX_ROUTE = "mix?id={id}"
 private const val ALBUM_ROUTE = "album/{id}?tab={tab}"
 private const val ARTIST_ROUTE = "artist/{id}?tab={tab}"
 private const val MB_ARTIST_ROUTE = "mbartist/{id}?tab={tab}"
@@ -240,7 +242,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     }
     val openYtmList = { id: String -> if (!onPage(YTM_LIST_ROUTE, id)) nav.navigate("ytmlist/$id?tab=${selected.route}") }
     val openPlaylist = { id: String -> if (!onPage(PLAYLIST_ROUTE, id)) nav.navigate("playlist/$id") }
-    val openMix = { if (route != MIX_ROUTE) nav.navigate(MIX_ROUTE) }
+    val openMix = { id: String -> if (!onPage(MIX_ROUTE, id)) nav.navigate("mix?id=$id") }
     // M6b: the history, the stats and the settings keep the tab they were opened from selected.
     val openHistory = { if (route != HISTORY_ROUTE) nav.navigate("history?tab=${selected.route}") else Unit }
     val openStats = { nav.navigate("stats?tab=${selected.route}") }
@@ -334,7 +336,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 ContextKind.Album -> openAlbum(q.id)
                 ContextKind.Artist -> openArtist(q.id)
                 ContextKind.MbArtist -> openMbArtist(q.id)
-                ContextKind.Mix -> openMix()
+                ContextKind.Mix -> openMix(q.id)
                 ContextKind.History -> openHistory()
                 ContextKind.Search -> { openTab(Tab.Search); if (c.search.state.value.submitted != q.id) c.search.submit(q.id) }
                 ContextKind.Downloads -> openTab(Tab.Downloads)
@@ -435,7 +437,9 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 composable(MB_ARTIST_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Search.route })) { e ->
                     MbArtistRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, openMbArtist)
                 }
-                composable(MIX_ROUTE) { MixRoute(c, onBack = { nav.popBackStack() }, onSnack = { snack(it) }, onSettings = openSettings) }
+                composable(MIX_ROUTE, listOf(navArgument("id") { defaultValue = "" })) { e ->
+                    MixRoute(c, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSnack = { snack(it) }, onSettings = openSettings)
+                }
                 composable(HISTORY_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) {
                     HistoryRoute(c, signedIn, onBack = { nav.popBackStack() }, onMenu = { histMenu = true })
                 }
@@ -747,7 +751,7 @@ internal fun avatarInitial(email: String): String =
  */
 @Composable
 private fun HomeRoute(
-    c: AppContainer, email: String, onOpen: (String) -> Unit, onMix: () -> Unit, onSnack: (String) -> Unit, onStats: () -> Unit, onHistory: () -> Unit,
+    c: AppContainer, email: String, onOpen: (String) -> Unit, onMix: (String) -> Unit, onSnack: (String) -> Unit, onStats: () -> Unit, onHistory: () -> Unit,
     onYtmList: (String) -> Unit = {}, onAlbum: (String) -> Unit = {}, onReleases: () -> Unit = {}, state: LazyListState,
 ) {
     val ctx = LocalContext.current
@@ -764,11 +768,16 @@ private fun HomeRoute(
     val playingKey = now?.item?.key
     val minute = clock.withSecond(0).withNano(0)
     val firstRead by c.firstRead.collectAsState()
+    // With a Meiro account the server makes the Daily Mixes: Home asks for today's as it shows, and again every minute
+    // while it is shown (a run that stopped is taken up after its wait, a new day's mixes are asked for).
+    val account = email.isNotEmpty()
+    val mixState by c.mixes.state.collectAsState()
+    if (account) LaunchedEffect(Unit) { while (true) { c.mixes.refresh("home"); delay(60_000) } }
     // The page is mapped off the main thread, for no track playing; the playing row is marked afterwards ([markingNow]).
-    val built = rememberBuilt(version, historyVersion, linkVersion, minute, email) {
+    val built = rememberBuilt(version, historyVersion, linkVersion, minute, email, mixState) {
         val libs = c.libraries.list()
         val history = c.engine.history()
-        HomeBuilt(HomeMapping.build(email, ZonedDateTime.now(), history, libs, c.links, c.engine.settings.dailyMixId, null), libs.isEmpty() && history.isEmpty())
+        HomeBuilt(HomeMapping.build(email, ZonedDateTime.now(), history, libs, c.links, c.engine.settings.dailyMixId, null, mixState.takeIf { account }), libs.isEmpty() && history.isEmpty())
     }
     // The mock's `loading`: a new account's first read is on its way and nothing of it is here yet; the same skeleton shows until the page is built.
     if (built == null || (firstRead && built.value.empty)) { HomeLoadingScreen(); return }
@@ -785,13 +794,14 @@ private fun HomeRoute(
     val releases = remember(feed, online) { if (feed != null && online) feed?.releases.orEmpty() else emptyList() }
     HomeScreen(
         data.ui.copy(
-            picks = picks.markingTilesPlaying(from), resume = resumeRows, releases = releases.map { YtmMapping.releaseTile(it) }, mixPlaying = mixHere && now?.playing == true,
+            picks = picks.markingTilesPlaying(from), mixShelf = data.ui.mixShelf.markingTilesPlaying(from), resume = resumeRows, releases = releases.map { YtmMapping.releaseTile(it) }, mixPlaying = mixHere && now?.playing == true,
         ),
         playing = now?.playing == true, state = state, pull = pull,
         actions = HomeActions(
             onStats = onStats,
             onHistory = onHistory,
-            onMix = { if (data.mixId != null) onMix() },
+            onMix = { if (data.mixId != null) onMix("") },
+            onServerMix = { i -> data.serverMixIds.getOrNull(i)?.takeIf { it.isNotEmpty() }?.let(onMix) },
             onPlayMix = {
                 if (mixHere) PlaybackHost.togglePlay(ctx)
                 else if (data.mixItems.isNotEmpty() && data.mixId != null) {
@@ -833,7 +843,7 @@ private fun ReleasesRoute(c: AppContainer, onBack: () -> Unit, onAlbum: (String)
 
 @Composable
 private fun LibraryRoute(
-    c: AppContainer, onOpen: (String) -> Unit, onMix: () -> Unit, onNew: () -> Unit,
+    c: AppContainer, onOpen: (String) -> Unit, onMix: (String) -> Unit, onNew: () -> Unit,
     onYtmList: (String) -> Unit = {}, onAlbum: (String) -> Unit = {},
     tabStates: TabStates, ytmSelected: Boolean, onYtmSelected: (Boolean) -> Unit,
 ) {
@@ -846,7 +856,8 @@ private fun LibraryRoute(
     val playingNow by PlaybackHost.core.collectAsState()
     val playedVersion = playingNow?.queue?.context?.takeIf { it.kind == ContextKind.Playlist }?.id
     val (rows, mixId) = remember(version, order, playedVersion) {
-        val libs = LibrarySorting.sort(c.libraries.list(), order, c.listsPlayedAt())
+        // The server's Daily Mixes are not the listener's own lists: they are on Home.
+        val libs = LibrarySorting.sort(c.libraries.list().own(), order, c.listsPlayedAt())
         val mix = HomeMapping.dailyMix(libs, c.engine.settings.dailyMixId)
         val now = ZonedDateTime.now()
         // The Daily mix is the mock's "Daily mix" row ("Meiro · bugün · 30 parça"), which opens the mix page.
@@ -865,7 +876,7 @@ private fun LibraryRoute(
     val from = now?.queue?.context
     val shownRows = remember(rows, from) { rows.markingPlaying(from) }
     LibraryScreen(
-        shownRows, { id -> if (id == mixId) onMix() else onOpen(id) }, onNew,
+        shownRows, { id -> if (id == mixId) onMix("") else onOpen(id) }, onNew,
         ytmTab = signedIn,
         onMore = { id -> c.libraries.get(id)?.let { menus.list(ListMenuTarget.own(it)) } },
         onSort = { menus.libSort(LibSortTarget(order) { f -> c.updatePrefs { it.copy(librarySort = f.ordinal) } }) },
@@ -907,42 +918,49 @@ private fun ytmListMenu(c: AppContainer, e: com.muratkirazkaya.meiro.youtube.Ytm
 }
 
 /**
- * The Daily mix page: the stored mix (the list the settings name, else the one under the shared mix id), rebuilt when
- * the lists or what plays change. Rows play the mix from that track; play and shuffle play all of it.
+ * The Daily mix page: the list [id] names (one of the server's Daily Mixes, or the phone's mix), or with no id the
+ * stored mix (the list the settings name, else the one under the shared mix id), rebuilt when the lists or what plays
+ * change. Rows play the mix from that track; play and shuffle play all of it. A server's mix is not the listener's:
+ * its tracks offer no "Listeden çıkar".
  */
 @Composable
-private fun MixRoute(c: AppContainer, onBack: () -> Unit, onSnack: (String) -> Unit, onSettings: () -> Unit) {
+private fun MixRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnack: (String) -> Unit, onSettings: () -> Unit) {
     val ctx = LocalContext.current
     val menus = LocalMenus.current
     val openPlayer = LocalOpenPlayer.current
     val version by c.libraries.version.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
     val now by PlaybackHost.core.collectAsState()
-    val lib = remember(version) { HomeMapping.dailyMix(c.libraries.list(), c.engine.settings.dailyMixId) }
+    val lib = remember(version, id) { if (id.isNotEmpty()) c.libraries.get(id) else HomeMapping.dailyMix(c.libraries.list(), c.engine.settings.dailyMixId) }
     // The mix is gone (no mix stored any more): back to where it was opened from.
     if (lib == null) { LaunchedEffect(Unit) { onBack() }; return }
+    val server = lib.serverMade
     val playingKey = now?.item?.key
-    val built = rememberBuilt(lib, linkVersion) { val t = ZonedDateTime.now(); MixMapping.page(lib, c.links, null, t.toLocalDate(), t.zone) }
+    val built = rememberBuilt(lib, linkVersion) {
+        val t = ZonedDateTime.now()
+        if (server) MixMapping.serverPage(lib, c.links, null) else MixMapping.page(lib, c.links, null, t.toLocalDate(), t.zone)
+    }
     val ui = remember(built, playingKey) { built?.value?.let { u -> u.copy(rows = u.rows.markingNow(playingKey)) } }
-    val pendingKind = remember(lib) { val t = ZonedDateTime.now(); MixMapping.kind(lib, t.toLocalDate(), t.zone) }
-    val page = QueueContext.mix(lib.id)
+    val pendingKind = remember(lib) { val t = ZonedDateTime.now(); if (server) MixMapping.serverKind(lib) else MixMapping.kind(lib, t.toLocalDate(), t.zone) }
+    val name = if (server) lib.name else "Daily mix"
+    val page = QueueContext.mix(lib.id, name)
     val here = now?.queue?.context?.matches(page) == true
     fun play(from: Int, items: List<com.muratkirazkaya.meiro.playback.QItem>, shuffled: Boolean = false) { if (items.isNotEmpty()) PlaybackHost.playQueue(ctx, items, from, page, shuffled) }
     // Until the page is built (a frame or two) the hero and skeleton rows are drawn.
     MixScreen(
-        ui, playing = now?.playing == true, heroPlaying = here && now?.playing == true, pendingKind = pendingKind,
+        ui, playing = now?.playing == true, heroPlaying = here && now?.playing == true, pendingKind = pendingKind, pendingTitle = name,
         actions = DetailActions(
             onBack = onBack,
             onPlay = { heroPlay(ctx, here) { play(0, lib.items.map { it.toQItem() }) } },
             onShuffle = { play(0, lib.items.map { it.toQItem() }, shuffled = true) },
             onRow = { i -> lib.items.map { it.toQItem() }.let { q -> if (!openIfPlaying(q, i, page, openPlayer)) play(i, q) } },
-            onMore = { i -> lib.items.getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem(), listId = lib.id)) } },
+            onMore = { i -> lib.items.getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem(), listId = lib.id.takeUnless { server })) } },
             onLink = { i -> lib.items.getOrNull(i)?.let { menus.link(LinkTarget.song(it.toQItem())) } },
             onDownload = { onSnack(downloadAll(c, lib.items.map { it.toQItem() }, lib.name, lib.cover)) },
             onSettings = onSettings,
             // ⋮: copy, download, add to the queue. Share: the day's tracks as text, to any app.
-            onListMenu = { menus.list(ListMenuTarget(null, ListMenuUi(null, own = false, mix = true), "Daily mix", lib.cover, lib.items)) },
-            onShare = { share(ctx, "Daily mix", MixMapping.shareText(lib.items)) },
+            onListMenu = { menus.list(ListMenuTarget(null, ListMenuUi(null, own = false, mix = true, mixName = name), name, lib.cover, lib.items)) },
+            onShare = { share(ctx, name, MixMapping.shareText(lib.items, name)) },
         ),
     )
 }
@@ -960,7 +978,7 @@ private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (S
     val linkVersion by c.linker.version.collectAsState()
     val playingKey = now?.item?.key
     // "Kütüphanende": the own lists and tracks that match the search, read again when a list changes.
-    val library = remember(s.submitted, listsVersion) { SearchMapping.libraryHits(s.submitted, c.libraries.list()) }
+    val library = remember(s.submitted, listsVersion) { SearchMapping.libraryHits(s.submitted, c.libraries.list().own()) }
     val ui = remember(s, playingKey, listsVersion, linkVersion, library) {
         SearchMapping.toUi(s, { src, id -> c.links.song(src, id)?.state }, playingKey, { c.linker.artistState(it) }, library, c.links)
     }
@@ -1634,10 +1652,11 @@ private fun SettingsRoute(
             ytmSub = ytmSub, ytmButton = ytmButton,
             theme = prefs.theme, coverColor = prefs.coverColor, recommend = prefs.suggestions, explore = explore,
             wallpaper = prefs.wallpaper, swatch = if (prefs.wallpaper) -1 else com.muratkirazkaya.meiro.ui.theme.SeedColors.SWATCHES.indexOf(prefs.seed),
-            dailyMix = AccountMapping.dailyMixLine(
+            // With a Meiro account the server makes the Daily Mixes: the line says so and "Şimdi yap" has nothing to do.
+            dailyMix = if (email.isNotEmpty()) AccountMapping.SERVER_MIXES_LINE else AccountMapping.dailyMixLine(
                 mix?.items?.maxOfOrNull { it.updatedAt }, c.engine.settings.dailyMixDate, mixBusy, prefs.suggestions, java.time.Instant.now(), java.time.ZoneId.systemDefault(),
             ),
-            dailyMixBusy = mixBusy,
+            dailyMixBusy = mixBusy || email.isNotEmpty(),
             wifiOnly = prefs.wifiOnly,
             loudness = prefs.loudness,
             downloadsSub = AccountMapping.downloadsLine(dlUsage.first, dlUsage.second),

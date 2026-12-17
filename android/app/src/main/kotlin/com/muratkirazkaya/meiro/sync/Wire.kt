@@ -125,6 +125,8 @@ data class ChangedLibrary(
     @SerialName("updated_at") val updatedAt: @Serializable(with = InstantSerializer::class) Instant = Rfc3339Nano.ZERO,
     val deleted: Boolean = false,
     val seq: Long = 0,
+    /** The line under the name of a list the server made, such as a Daily Mix's artists. Only the server writes it. */
+    val subtitle: String = "",
 )
 
 @Serializable
@@ -136,6 +138,8 @@ data class ChangedItem(
     @SerialName("updated_at") val updatedAt: @Serializable(with = InstantSerializer::class) Instant = Rfc3339Nano.ZERO,
     val deleted: Boolean = false,
     val seq: Long = 0,
+    /** Why the server put the track in a Daily Mix it made. Only the server writes it. */
+    val reason: String = "",
 ) {
     fun toLibraryItem() = LibraryItem(track, position, note, updatedAt, deleted)
 }

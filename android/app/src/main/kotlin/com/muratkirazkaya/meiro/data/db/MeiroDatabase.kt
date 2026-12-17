@@ -1,6 +1,9 @@
 package com.muratkirazkaya.meiro.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -22,6 +25,10 @@ data class LibraryRow(
     val serverId: String,
     val updatedAt: String,
     val cover: String,
+    /** Version 2: the maker and line of a list the server made itself (a Daily Mix); empty for the listener's own. */
+    @ColumnInfo(defaultValue = "") val provider: String = "",
+    @ColumnInfo(defaultValue = "") val providerId: String = "",
+    @ColumnInfo(defaultValue = "") val subtitle: String = "",
 )
 
 @Entity(
@@ -145,9 +152,18 @@ interface MeiroDao {
 
 @Database(
     entities = [LibraryRow::class, ItemRow::class, TombstoneRow::class, DeletedListRow::class, HistoryRow::class, SettingsRow::class, DocumentRow::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class MeiroDatabase : RoomDatabase() {
     abstract fun dao(): MeiroDao
+
+    companion object {
+        /** Version 2 keeps who made a list the server made (the server's Daily Mixes): three text columns, empty for every list there is. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (column in listOf("provider", "providerId", "subtitle")) db.execSQL("ALTER TABLE libraries ADD COLUMN $column TEXT NOT NULL DEFAULT ''")
+            }
+        }
+    }
 }

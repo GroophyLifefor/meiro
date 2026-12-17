@@ -83,7 +83,7 @@ data class Session(val signedIn: Boolean, val expired: Boolean, val email: Strin
 
 /** Manual DI: the Room database, the encrypted token store and the sync engine, created once per process. */
 class AppContainer(private val context: Context) {
-    private val db = Room.databaseBuilder(context, MeiroDatabase::class.java, "meiro.db").build()
+    private val db = Room.databaseBuilder(context, MeiroDatabase::class.java, "meiro.db").addMigrations(MeiroDatabase.MIGRATION_1_2).build()
     private val persistence = RoomPersistence(db)
     val libraries = LibraryStore(persistence)
     val links = LinksStore(persistence)
@@ -407,6 +407,7 @@ class AppContainer(private val context: Context) {
             _firstRead.value = true
             dlScope.launch {
                 try { sync("sign-in") } finally { _firstRead.value = false; Log.i(TAG, "sign-in: first read done") }
+                mixes.refresh("sign-in")
             }
             null
         } else {
@@ -690,6 +691,30 @@ class AppContainer(private val context: Context) {
     /** A Daily mix run is on its way (the settings say so and keep "Şimdi yap" from asking twice). */
     val mixBusy: StateFlow<Boolean> = _mixBusy
 
+    /**
+     * The server's Daily Mixes (sync/Mixes.kt): with a Meiro account the server makes them and this phone fetches the
+     * YouTube Music pages it asks for, with the anonymous client and the Daily mix's pause before each request. One
+     * worker for the app, running only while the app is visible (MainActivity) and asked when Home shows.
+     */
+    val mixes: com.muratkirazkaya.meiro.sync.MixWorker by lazy {
+        val http = com.muratkirazkaya.meiro.sync.MeiroClient.defaultHttp()
+        com.muratkirazkaya.meiro.sync.MixWorker(
+            recScope,
+            client = { engine.token.takeIf { it.isNotEmpty() && !engine.expired }?.let { com.muratkirazkaya.meiro.sync.MeiroClient(engine.settings.syncUrl, it, http) } },
+            pages = object : com.muratkirazkaya.meiro.sync.MixPages {
+                override suspend fun related(videoId: String) = ytm.relatedRaw(videoId)
+                override suspend fun search(query: String) = ytm.searchRaw(query)
+                override suspend fun artist(browseId: String) = ytm.artistRaw(browseId)
+            },
+            today = { java.time.LocalDate.now().toString() },
+            pauseMs = DailyMixMaker.PAUSE_YOUTUBE_MS,
+            // The mixes are lists on the server now: the sync brings them.
+            onReady = { engine.pullChanges(); engine.settled() },
+            onSessionEnded = { engine.sessionFailed(it) },
+            log = { Log.i(MIX_TAG, it) },
+        )
+    }
+
     /** Makes the Daily mix (recommendations.go): related songs from YouTube Music and SoundCloud, kept for a day on disk. */
     val dailyMix: DailyMixMaker by lazy {
         DailyMixMaker(AppRelatedSources(context, ytm), RelatedCache(java.io.File(context.filesDir, "recommendations-cache.json")) { Log.i(MIX_TAG, it) }, log = { Log.i(MIX_TAG, it) })
@@ -814,6 +839,8 @@ class AppContainer(private val context: Context) {
      */
     suspend fun recommendTick(reason: String, remake: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         if (!_prefs.value.suggestions) { Log.i(MIX_TAG, "daily mix ($reason): recommendations are off"); return@withContext false }
+        // With a Meiro account the server makes the Daily Mixes: the phone makes no mix of its own (and asks YouTube nothing for one).
+        if (engine.settings.syncEmail.isNotEmpty()) { Log.i(MIX_TAG, "daily mix ($reason): the Meiro server makes the Daily Mixes"); return@withContext false }
         if (!remake && engine.dailyMixMadeToday()) { Log.i(MIX_TAG, "daily mix ($reason): today's mix is made (${engine.settings.dailyMixDate})"); return@withContext false }
         if (!recBusy.compareAndSet(false, true)) return@withContext false
         _mixBusy.value = true
@@ -937,6 +964,7 @@ class AppContainer(private val context: Context) {
     /** "Çıkış yap" (`signOutSync`): the account is forgotten (its token leaves the disk); the lists and plays here stay. */
     suspend fun signOut() = withContext(Dispatchers.IO) {
         // The engine writes its settings to Room, which must not happen on the main thread.
+        mixes.reset()
         engine.signOut()
         WorkManager.getInstance(context).cancelUniqueWork(SyncScheduler.NAME)
         _historyVersion.value += 1

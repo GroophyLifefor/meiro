@@ -93,7 +93,24 @@ data class Library(
     val items: List<Item> = emptyList(),
     /** Tracks taken out that the server has yet to be told of, oldest first. */
     val removed: List<Tombstone> = emptyList(),
-)
+    /**
+     * Who made a list the server made itself, such as a Daily Mix ("meiro", "daily-mix-3"), and the line it gave it
+     * ("A, B ve C"). Empty for the listener's own lists. A list the server made is the server's to change: the phone
+     * shows and plays it, and never edits or sends it.
+     */
+    val origin: ListOrigin = ListOrigin.NONE,
+) {
+    /** The server made the list itself: it is not one of the listener's own (`Library.ServerMade`). */
+    val serverMade: Boolean get() = origin.provider.isNotEmpty()
+}
+
+/** The maker of a list the server made, and the line under its name (`library.RemoteList` minus name and cover). */
+data class ListOrigin(val provider: String = "", val providerId: String = "", val subtitle: String = "") {
+    companion object { val NONE = ListOrigin() }
+}
+
+/** The listener's own lists: the ones they can open in the Library, rename, delete and add to (`ownLists`). */
+fun List<Library>.own(): List<Library> = filterNot { it.serverMade }
 
 /** A change the server reports to one track of a list (`RemoteItem`). */
 data class RemoteItem(val item: Item, val position: Int = 0, val deleted: Boolean = false)

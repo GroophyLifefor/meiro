@@ -153,11 +153,14 @@ class YtmClient(
 ) {
     @Volatile private var visitorData: String = ""
 
-    suspend fun search(query: String, params: String = ""): SearchResult {
+    suspend fun search(query: String, params: String = ""): SearchResult = YtmSearch.parseSearch(searchRaw(query, params))
+
+    /** `SearchRaw`: the request [search] makes, the response as it came (the server's Daily Mixes read it themselves). */
+    suspend fun searchRaw(query: String, params: String = ""): String {
         require(query.isNotBlank()) { "youtube: search query is required" }
         val payload = JSONObject().put("query", query)
         if (params.isNotEmpty()) payload.put("params", params)
-        return YtmSearch.parseSearch(execute("search", payload))
+        return execute("search", payload)
     }
 
     suspend fun continueSearch(token: String): SearchResult {
@@ -177,9 +180,12 @@ class YtmClient(
     }
 
     /** `GetArtist` (`browse.go:189`): an artist page, `UC...` or a privately owned artist. */
-    suspend fun artist(id: String): BrowsePage {
+    suspend fun artist(id: String): BrowsePage = YtmBrowse.parse(artistRaw(id))
+
+    /** `ArtistRaw`: the request [artist] makes, the browse response as it came. */
+    suspend fun artistRaw(id: String): String {
         require(id.startsWith("UC") || id.startsWith("FEmusic_library_privately_owned_artist")) { "youtube: invalid artist ID \"$id\"" }
-        return YtmBrowse.parse(execute("browse", JSONObject().put("browseId", id)))
+        return execute("browse", JSONObject().put("browseId", id))
     }
 
     /**
@@ -252,12 +258,18 @@ class YtmClient(
      * `GetRelated` (`tracktabs.go:111`): the track's "Related" tab. `next` for the video names the tab's browse id
      * (`MUSIC_PAGE_TYPE_TRACK_RELATED`), and that page is read like any browse page.
      */
-    suspend fun related(videoId: String): BrowsePage {
+    suspend fun related(videoId: String): BrowsePage = YtmBrowse.parse(relatedRaw(videoId))
+
+    /**
+     * `RelatedRaw`: the requests [related] makes, the track's `next` to find its related tab and the `browse` of that
+     * tab, and the browse response as it came.
+     */
+    suspend fun relatedRaw(videoId: String): String {
         require(videoId.isNotBlank()) { "youtube: video ID is required" }
         val next = execute("next", JSONObject().put("videoId", videoId))
         val browseId = YtmRelated.tabBrowseId(next, YtmRelated.RELATED_PAGE)
         if (browseId.isEmpty()) throw YtmException("youtube: track response has no ${YtmRelated.RELATED_PAGE} tab")
-        return YtmBrowse.parse(execute("browse", JSONObject().put("browseId", browseId)))
+        return execute("browse", JSONObject().put("browseId", browseId))
     }
 
     /**

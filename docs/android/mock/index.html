@@ -581,6 +581,15 @@ const MIX = [
   ['s12','Son bir ayda 14 kez dinledin'],
   ['s6','Kavinsky ile benzer']
 ];
+// The server's reasons, as it writes them.
+const SMIXWHY = [
+  ['s10','dinlediğin sanatçıdan, son zamanlarda çalmadın'],
+  ['s11','dinlediğin 2 şarkının yanında çıkıyor'],
+  ['s4','Kavinsky dinleyenler bu sanatçıyı da dinliyor'],
+  ['s9','Fikret Kızılok dinleyenler bu sanatçıyı da dinliyor'],
+  ['s12','dinlediğin sanatçıdan, son zamanlarda çalmadın'],
+  ['s6','dinlediğin 2 şarkının yanında çıkıyor']
+];
 const MB = [
   {t:'Gece Yarısı (live)', s:'Kayıt · Anıl Kaya · 3:40 · 2019', sim:97, h:220},
   {t:'Gece Yarısı', s:'Kayıt · Anıl Kaya · 3:38 · 2017', sim:93, h:225},
@@ -624,8 +633,8 @@ function songRow(id, o){
     (s.preview ? '<span class="chip">önizleme</span>' : '') +
     stateChip(id) + '<button class="ibtn" data-act="menu" data-id="' + id + '"' + (o.q ? ' data-q="1"' : '') + ' aria-label="Seçenekler">' + I('more') + '</button></div>';
 }
-function tile(name, by, src, h, act, now){
-  return '<div class="tile' + (now ? ' now' : '') + '" data-act="' + (act || 'open-playlist') + '"><div class="art" style="' + cov(h, 80) + '"><span class="badge">' + LOGO[src] + '</span>' +
+function tile(name, by, src, h, act, now, art){
+  return '<div class="tile' + (now ? ' now' : '') + '" data-act="' + (act || 'open-playlist') + '"><div class="art" style="' + (art || cov(h, 80)) + '"><span class="badge">' + LOGO[src] + '</span>' +
     (now && st.playing ? '<span class="eq"><i></i><i></i><i></i></span>' : '') + '</div><b>' + name + '</b><span>' + by + '</span></div>';
 }
 function naRow(name, by, h){
@@ -647,14 +656,34 @@ function offlineBanner(){
 
 /* ---------- ekranlar ---------- */
 const V = {};
+// With a Meiro account the server makes the Daily Mixes (the same on every device) and Home's "Senin için" card becomes
+// the "Daily Mix" shelf. st.mixes: 'building' while the server makes today's (one card with the server's own numbers,
+// done/total; total grows as each stage adds its tasks), 'ready' (a card per mix, "Daily Mix N" over its artists),
+// 'error' (the card says why the phone stopped fetching, and that it tries again later). Without an account st.mixes is
+// unset and Home keeps the phone's own Daily mix card. The server's mixes are not the user's lists: they are not in
+// Kütüphane, not in "Listeye ekle", and their page has no "Listeden çıkar".
+const SMIX = [
+  ['Daily Mix 1', 'Fikret Kızılok, Gülay ve Nilüfer', 270],
+  ['Daily Mix 2', 'Kavinsky, Daft Punk ve Justice', 300],
+  ['Daily Mix 3', 'Milky Chance, Hidra ve Anıl Kaya', 200]
+];
+const MIXART = 'background:linear-gradient(135deg,#5b3fb0,#a2365f)';
+function homeMixes(){
+  const card = by => tile('Daily Mix', by, 'meiro', 0, 'noop', false, MIXART);
+  return '<div class="h-sec"><h2>Daily Mix</h2></div><div class="shelf">' +
+    (st.mixes === 'building' ? card('Hazırlanıyor · 12/40') :
+     st.mixes === 'error' ? card('YouTube Music yanıt vermiyor, biraz sonra yeniden denenecek.') :
+     SMIX.map((m, i) => tile(m[0], m[1], 'meiro', m[2], 'open-smix" data-n="' + i, st.pl === 'smix' + i)).join('')) + '</div>';
+}
 V.home = () => {
   const mixCovers = MIX.slice(0, 4).map(m => '<i style="' + cov(DB[m[0]].h) + '"></i>').join('');
   let h = topbar('Meiro', {right:'<button class="ibtn" data-act="go" data-to="stats" aria-label="Özet">' + I('stats') + '</button>'}) + offlineBanner() +
     '<div class="hello">İyi akşamlar, Murat</div><div class="pad sub">Bugün 47 dakika dinledin</div>' +
+    (st.mixes ? homeMixes() :
     '<div class="h-sec"><h2>Senin için</h2></div>' +
     '<div class="mix" style="background:linear-gradient(135deg,#5b3fb0,#a2365f)" data-act="open-mix">' +
     '<div class="cv">' + mixCovers + '</div><div><div class="k">Daily mix · bugün</div><h3>30 şarkı</h3><p>Fikret Kızılok, Gülay, Kavinsky ve 9 yeni sanatçı</p></div>' +
-    '<button class="play" data-act="play-mix" aria-label="Daily mix\'i çal">' + I(st.pl === 'daily' && st.playing ? 'pause' : 'play') + '</button></div>' +
+    '<button class="play" data-act="play-mix" aria-label="Daily mix\'i çal">' + I(st.pl === 'daily' && st.playing ? 'pause' : 'play') + '</button></div>') +
     '<div class="h-sec"><h2>Hızlı seçimler</h2></div><div class="shelf">' +
     tile('Gece Sürüşü', 'Meiro listesi · 28', 'meiro', 280, null, st.pl === 'gece') +
     (st.ytm ? tile('Beğenilenler', 'YouTube Music · 1.204', 'ytm', 350) : '') +
@@ -760,13 +789,16 @@ V.playlist = () => {
     plRows(['s4','s5','s6','s7','s8','s10','s12']).map(id => songRow(id, st.plEdit ? {drag:true} : null)).join('') +
     (st.plQ ? '' : '<div class="h-sec"><h2>Benzer şarkılar</h2></div>' + songRow('s1') + songRow('s11')) + '<div style="height:24px"></div>';
 };
+// st.smix (a number) is one of the server's Daily Mixes (SMIX): its name, its artists and size as the kind line, the
+// server's Turkish reason under each track, and its own note (the server makes it again every day; no "Bunu önerme").
 V.mix = () => {
-  return topbar('Daily mix', {back:true, noAvatar:true, fade:true, right:'<button class="ibtn" data-act="sheet" data-k="mixmenu">' + I('more') + '</button>'}) +
-    '<div class="hero"><div class="big" style="background:linear-gradient(135deg,#5b3fb0,#a2365f)"></div><h2>Daily mix</h2>' +
-    '<div class="kind"><span class="src">' + LOGO.meiro + '</span>Bugün için · 30 parça · her sabah yenilenir</div>' +
+  const sm = st.smix != null ? SMIX[st.smix] : null, name = sm ? sm[0] : 'Daily mix';
+  return topbar(name, {back:true, noAvatar:true, fade:true, right:'<button class="ibtn" data-act="sheet" data-k="mixmenu">' + I('more') + '</button>'}) +
+    '<div class="hero"><div class="big" style="background:linear-gradient(135deg,#5b3fb0,#a2365f)"></div><h2>' + name + '</h2>' +
+    '<div class="kind"><span class="src">' + LOGO.meiro + '</span>' + (sm ? sm[1] + ' · 30 parça' : 'Bugün için · 30 parça · her sabah yenilenir') + '</div>' +
     '<div class="hero actions"><button class="ibtn">' + I('download') + '</button><button class="ibtn">' + I('shuffle') + '</button><button class="play" data-act="hero-play" data-k="daily" data-id="s10">' + I(st.pl === 'daily' && st.playing ? 'pause' : 'play') + '</button><button class="ibtn" data-act="go" data-to="settings">' + I('settings') + '</button><button class="ibtn" data-act="snack" data-m="Paylaşılacak liste hazır" aria-label="Paylaş">' + I('share') + '</button></div></div>' +
-    '<div class="note" style="margin-bottom:8px">Neden önerildiği her şarkının altında. Bir şarkıyı beğenmezsen ⋮ → "Bunu önerme".</div>' +
-    MIX.map(m => songRow(m[0], {why:m[1]})).join('') + '<div style="height:24px"></div>';
+    '<div class="note" style="margin-bottom:8px">' + (sm ? 'Neden önerildiği her şarkının altında. Meiro sunucusu her gün yeniden yapar, her cihazda aynı.' : 'Neden önerildiği her şarkının altında. Bir şarkıyı beğenmezsen ⋮ → "Bunu önerme".') + '</div>' +
+    (sm ? SMIXWHY : MIX).map(m => songRow(m[0], {why:m[1]})).join('') + '<div style="height:24px"></div>';
 };
 // "Yeni çıkanlar · Tümü": every release of the shelf as a list page of albums.
 V.releases = () => topbar('Yeni çıkanlar', {back:true, noAvatar:true}) +
@@ -925,6 +957,8 @@ const SCREENS = [
     ['ytmlogin','YouTube Music girişi','Google sayfası uygulama içinde. İsteğe bağlı.']]],
   ['Ana sekmeler (alt çubuk)', [
     ['home','Ana sayfa','Daily mix en üstte, hızlı seçimler, kaldığın yerden, YT rafları.'],
+    ['home-mixes','Ana sayfa: Daily Mix rafı','Meiro hesabıyla: sunucunun yaptığı mix\'ler, her cihazda aynı. Kartta sanatçılar.'],
+    ['home-mixes-building','Ana sayfa: Daily Mix hazırlanıyor','Sunucu bugünün mix\'lerini yaparken tek kart: "Hazırlanıyor · yapılan/toplam".'],
     ['search','Arama','Son aramalar; arayınca filtreler ve sağlayıcı seçimi.'],
     ['search-done','Arama sonuçları','Sanatçılar kayar (yapışkan değil). Her satırda kaynak logosu. Şarkılar ve Sanatçılar için Tümü o filtreyi açar.'],
     ['search-suggest','Arama: öneriler','Yazarken (250 ms bekleyip) YouTube Music önerileri; dokununca arar.'],
@@ -938,6 +972,7 @@ const SCREENS = [
     ['downloads-empty','İndirilenler boş','Henüz indirilen yok; nasıl indirileceği yazar.']]],
   ['Sayfalar', [
     ['mix','Daily mix','Her şarkının altında neden önerildiği.'],
+    ['mix-server','Daily Mix (sunucu)','Sunucunun mix\'i: adı, sanatçıları, her şarkının altında sunucunun gerekçesi.'],
     ['playlist','Meiro listesi','Satırda kaynak, eşleşme rozeti, ⋮ menüsü; altta benzer şarkılar.'],
     ['playlist-more','YouTube Music listesi: sayfalar geliyor','İlk sayfa hemen görünür; sonraki sayfalar eklenirken son satırın altında dönen halka.'],
     ['plsearch','Listede ara','Listenin araması açık, "ka" yazılı: adı ya da sanatçısı tutan şarkılar.'],
@@ -1486,7 +1521,7 @@ function goTo(key){
   reset();
   const tabs = ['home','search','library','downloads'];
   st.signin.busy = false; st.signin.err = ''; st.pl = null;
-  st.searchDone = false; st.sview = ''; st.stack = []; st.histFilter = 'Hepsi'; st.libTab = 'meiro'; st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false; st.plEdit = false; st.libSort = 0; st.dlFail = false;
+  st.searchDone = false; st.sview = ''; st.stack = []; st.histFilter = 'Hepsi'; st.libTab = 'meiro'; st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false; st.plEdit = false; st.libSort = 0; st.dlFail = false; st.mixes = ''; st.smix = null;
   if (key !== 'offline') st.online = $('tNet').classList.contains('on');
   if (key === 'album-offline') st.online = false;
   if (tabs.includes(key)) { st.tab = key; }
@@ -1514,6 +1549,9 @@ function goTo(key){
   else if (key === 'playerr') { st.tab = 'library'; st.stack = ['empty']; st.now = 's12'; st.err = DB.s12.bad; st.playing = false; }
   // The playlist page with its search open and "ka" typed, and its order sheet.
   else if (key === 'plsearch') { st.stack = ['playlist']; st.plSearch = true; st.plQ = 'ka'; }
+  else if (key === 'home-mixes' || key === 'home-mixes-building') { st.tab = 'home'; st.mixes = key === 'home-mixes' ? 'ready' : 'building'; }
+  // İndirilenler stays selected under it, as under `mix` (which keeps the tab of the screen before it), so the two compare alike.
+  else if (key === 'mix-server') { st.tab = 'downloads'; st.mixes = 'ready'; st.smix = 0; st.stack = ['mix']; }
   else if (key === 'downloads-failed') { st.tab = 'downloads'; st.stack = []; st.dlFail = true; }
   else if (key === 'libsort') { st.tab = 'library'; render(); openSheet('libsort'); return; }
   else if (key === 'pledit') { st.stack = ['playlist']; st.plEdit = true; }
@@ -1569,7 +1607,9 @@ document.addEventListener('click', e => {
     // The app takes its colours from the wallpaper (Android 12+) or from the chosen swatch.
     case 'wall': st.wall = !st.wall; render(); break;
     case 'swatch': st.seed = el.dataset.c; st.wall = false; render(); break;
-    case 'open-mix': navSlide(1, () => { st.stack.push('mix'); render(); $('content').scrollTop = 0; }); break;
+    case 'open-mix': navSlide(1, () => { st.smix = null; st.stack.push('mix'); render(); $('content').scrollTop = 0; }); break;
+    case 'open-smix': navSlide(1, () => { st.smix = +el.dataset.n; st.stack.push('mix'); render(); $('content').scrollTop = 0; }); break;
+    case 'noop': break;
     case 'open-album': navSlide(1, () => { st.stack.push('album'); render(); $('content').scrollTop = 0; }); break;
     case 'open-artist': navSlide(1, () => { st.stack.push('artist'); render(); $('content').scrollTop = 0; }); break;
     case 'play': {

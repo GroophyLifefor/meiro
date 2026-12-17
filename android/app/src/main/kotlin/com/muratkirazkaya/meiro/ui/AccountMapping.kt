@@ -98,6 +98,9 @@ object AccountMapping {
      * The settings' Daily mix line (desktop `recommendationsCard` status): "Bugün 07:12'de yapıldı", the day of the last
      * one, a run on its way, or none yet.
      */
+    /** The settings' Daily mix line with a Meiro account, whose server makes the Daily Mixes. */
+    const val SERVER_MIXES_LINE = "Daily Mix'lerini Meiro sunucusu yapar, her cihazda aynı. Ana sayfada."
+
     fun dailyMixLine(made: Instant?, madeDate: String, busy: Boolean, on: Boolean, now: Instant, zone: ZoneId): String {
         if (!on) return "Öneriler kapalı."
         if (busy) return "Dinlediklerine benzer şarkılar aranıyor."

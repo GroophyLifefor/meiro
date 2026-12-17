@@ -113,11 +113,11 @@ class DailyMixMaker(
     }
 
     /**
-     * `tasteSignals`: every track of every list but the Daily mix (the app made it; counting it would have the app vote
-     * for its own picks), as saved at the time it was added. Downloads come with M5.
+     * `tasteSignals`: every track of every list but the Daily mix and the server's Daily Mixes (the app made them;
+     * counting them would have the app vote for its own picks), as saved at the time it was added. Downloads come with M5.
      */
     fun tasteSignals(libs: List<Library>, dailyMixId: String): List<Signal> = libs
-        .filterNot { it.id == dailyMixId || libraryServerId(it.id, it.serverId) == Ids.dailyMixId() }
+        .filterNot { it.serverMade || it.id == dailyMixId || libraryServerId(it.id, it.serverId) == Ids.dailyMixId() }
         .flatMap { lib -> lib.items.map { Signal(it.source, it.key, it.title, it.artist, SignalKind.Saved, it.addedAt) } }
 
     /** [downloads] adds every download as `Downloaded` at its time (`tasteSignals`, M5). */

@@ -11,8 +11,8 @@ import java.util.Locale
 /** What the Daily mix page and the Daily mix's library row show, from the stored mix list. */
 object MixMapping {
     /** The text the mix's share button sends: its name and every track as "1. Title · Artist". */
-    fun shareText(items: List<com.muratkirazkaya.meiro.data.Item>): String =
-        (listOf("Daily mix") + items.mapIndexed { i, t -> "${i + 1}. ${t.title}${if (t.artist.isNotBlank()) " · ${t.artist}" else ""}" }).joinToString("\n")
+    fun shareText(items: List<com.muratkirazkaya.meiro.data.Item>, name: String = "Daily mix"): String =
+        (listOf(name) + items.mapIndexed { i, t -> "${i + 1}. ${t.title}${if (t.artist.isNotBlank()) " · ${t.artist}" else ""}" }).joinToString("\n")
 
     private val Turkish = Locale.forLanguageTag("tr")
 
@@ -41,6 +41,17 @@ object MixMapping {
     fun page(lib: Library, links: LinksStore?, playingKey: String?, today: LocalDate, zone: ZoneId) = MixPageUi(
         kind = kind(lib, today, zone),
         rows = lib.items.map { it.toSongRow(links, playingKey).copy(why = whyText(it.why)) },
+    )
+
+    /** A server mix's kind line: its artists ("A, B ve C") and how many tracks it holds. */
+    fun serverKind(lib: Library): String = listOf(lib.origin.subtitle, "${lib.items.size} parça").filter { it.isNotEmpty() }.joinToString(" · ")
+
+    /** The page of a Daily Mix the server made: its name, its artists, each track with the server's reason. */
+    fun serverPage(lib: Library, links: LinksStore?, playingKey: String?) = MixPageUi(
+        kind = serverKind(lib),
+        rows = lib.items.map { it.toSongRow(links, playingKey).copy(why = whyText(it.why)) },
+        title = lib.name,
+        note = com.muratkirazkaya.meiro.ui.screens.SERVER_MIX_NOTE,
     )
 
     /** The library's row for the mix (the mock's "Daily mix", "Meiro · bugün · 30 parça"). */

@@ -223,7 +223,8 @@ fun AlbumTile(p: String, tile: TileData, playing: Boolean = false, onClick: () -
         }
         Spacer(Modifier.height(8.dp))
         MText(tile.title, MeiroType.TileTitle, if (tile.now) c.primary else c.onSurface, "$p.title", Modifier.fillMaxWidth(), maxLines = 2, ellipsis = true)
-        MText(tile.meta, MeiroType.TileMeta, c.onSurfaceVariant, "$p.meta", Modifier.fillMaxWidth(), maxLines = 1)
+        // One line ending in an ellipsis, as the mock's `.tile span` (a Daily Mix's artists are longer than the tile).
+        MText(tile.meta, MeiroType.TileMeta, c.onSurfaceVariant, "$p.meta", Modifier.fillMaxWidth(), maxLines = 1, ellipsis = true)
     }
 }
 

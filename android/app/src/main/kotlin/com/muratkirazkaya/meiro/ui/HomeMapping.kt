@@ -9,7 +9,12 @@ import com.muratkirazkaya.meiro.data.isZero
 import com.muratkirazkaya.meiro.playback.QItem
 import com.muratkirazkaya.meiro.playback.clockText
 import com.muratkirazkaya.meiro.sync.Ids
+import com.muratkirazkaya.meiro.data.own
 import com.muratkirazkaya.meiro.sync.LinksStore
+import com.muratkirazkaya.meiro.sync.MIX_PROVIDER
+import com.muratkirazkaya.meiro.sync.MixState
+import com.muratkirazkaya.meiro.sync.MixStatus
+import com.muratkirazkaya.meiro.ui.screens.MixCover
 import com.muratkirazkaya.meiro.sync.libraryServerId
 import com.muratkirazkaya.meiro.ui.components.CoverSpec
 import com.muratkirazkaya.meiro.ui.components.LinkBadge
@@ -35,7 +40,14 @@ data class HomeData(
     /** The Daily mix's tracks, in order (its play button), and the list's id. */
     val mixItems: List<QItem> = emptyList(),
     val mixId: String? = null,
+    /** With a Meiro account: the list each "Daily Mix" card opens, "" for the card of mixes still being made. */
+    val serverMixIds: List<String> = emptyList(),
 )
+
+/** Home's "Daily Mix" shelf with a Meiro account: its cards and the list each opens ("" opens nothing). */
+data class MixShelf(val tiles: List<TileData>, val ids: List<String>) {
+    companion object { val NONE = MixShelf(emptyList(), emptyList()) }
+}
 
 /** Builds the home screen from the local store: the account, the listening history, the lists and the Daily mix. */
 object HomeMapping {
@@ -138,7 +150,7 @@ object HomeMapping {
             }
             return t
         }
-        return libs.filter { it.id != mixId }.sortedByDescending { used(it) }.take(MAX_PICKS)
+        return libs.own().filter { it.id != mixId }.sortedByDescending { used(it) }.take(MAX_PICKS)
     }
 
     fun Library.toTile() = TileData(id, name, "Meiro listesi · ${items.size}", coverSpec(), Provider.Meiro)
@@ -200,15 +212,51 @@ object HomeMapping {
         )
     }
 
+    /** The Daily Mixes the server made, in their order ("daily-mix-3" is the third). */
+    fun serverMixes(libs: List<Library>): List<Library> = libs.filter { it.origin.provider == MIX_PROVIDER }.sortedBy { slot(it) }
+
+    /** The place a mix's provider id gives it, "daily-mix-3" being 3. */
+    fun slot(lib: Library): Int = lib.origin.providerId.removePrefix("daily-mix-").toIntOrNull() ?: Int.MAX_VALUE
+
+    /** The card's line while the server makes the day's mixes, with the server's own numbers. */
+    fun buildingLine(s: MixState) = "Hazırlanıyor · ${s.done}/${s.total}"
+
+    /** The card that stands for the mixes still being made (or for why they stopped); it opens nothing. */
+    const val BUILDING_KEY = "meiro-mix:"
+
+    /**
+     * Home's "Daily Mix" shelf with a Meiro account (`homeMixSection`): while the server makes today's, one card
+     * "Hazırlanıyor · done/total" (or why the run stopped); otherwise a card for each of the server's mixes, "Daily Mix
+     * N" over its artists ("A, B ve C"). Mixes that are ready but whose lists the sync has not brought yet keep the
+     * building card. Nothing at all leaves the shelf out.
+     */
+    fun mixShelf(state: MixState, libs: List<Library>, today: String): MixShelf {
+        fun card(line: String) = MixShelf(listOf(TileData(BUILDING_KEY, "Daily Mix", line, MixCover, Provider.Meiro)), listOf(""))
+        val thisDay = state.day == today
+        if (thisDay && state.building) return card(state.error.ifEmpty { buildingLine(state) })
+        val lists = serverMixes(libs).filter { it.items.isNotEmpty() }
+        if (lists.isNotEmpty()) {
+            return MixShelf(lists.map { TileData(it.id, it.name, it.origin.subtitle.ifEmpty { "${it.items.size} şarkı" }, it.coverSpec(), Provider.Meiro) }, lists.map { it.id })
+        }
+        if (thisDay && state.status == MixStatus.READY && state.mixes.isNotEmpty()) return card(buildingLine(state))
+        if (thisDay && state.error.isNotEmpty()) return card(state.error)
+        return MixShelf.NONE
+    }
+
+    /**
+     * [mixes] is the state of the server's Daily Mixes when a Meiro account is set up: Home then leads with their shelf
+     * instead of the phone's own Daily mix card. Without one (null) Home is as it was.
+     */
     fun build(
         email: String, now: ZonedDateTime, history: List<HistoryEntry>, libs: List<Library>, links: LinksStore?,
-        dailyMixId: String, playingKey: String?,
+        dailyMixId: String, playingKey: String?, mixes: MixState? = null,
     ): HomeData {
         val zone = now.zone
         val today = now.toLocalDate()
         val mixLib = dailyMix(libs, dailyMixId)
         val others = libs.filter { it.id != mixLib?.id }
-        val mix = mix(mixLib, history, others, today, zone)
+        val mix = if (mixes != null) null else mix(mixLib, history, others, today, zone)
+        val shelf = if (mixes != null) mixShelf(mixes, libs, today.toString()) else MixShelf.NONE
         val picks = picks(libs, mixLib?.id, history)
         val resume = resume(history)
         return HomeData(
@@ -216,6 +264,7 @@ object HomeMapping {
                 greeting = greetingLine(now.hour, email),
                 minutes = minutesLine(listenedTodayMs(history, today, zone)),
                 mix = mix,
+                mixShelf = shelf.tiles,
                 picks = picks.map { it.toTile() },
                 resume = resume.map { it.toSongRow(libs, links, playingKey) },
             ),
@@ -223,6 +272,7 @@ object HomeMapping {
             resume = resume.map { it.toQItem() },
             mixItems = if (mix != null) mixLib!!.items.map { it.toQItem() } else emptyList(),
             mixId = mixLib?.id,
+            serverMixIds = shelf.ids,
         )
     }
 }
