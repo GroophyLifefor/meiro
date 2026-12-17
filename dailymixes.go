@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,6 +26,11 @@ import (
 // request it makes, and sends the response back as it came. The mixes then
 // arrive as lists through the sync, marked as the server's. A device without
 // an account keeps making its own Daily mix (recommendations.go).
+//
+// A server that makes more than the Daily Mixes is asked with the device's
+// time zone, and then makes a Daylist for the part of the day, a Discover
+// Weekly and a Release Radar for the week, once the Daily Mixes are ready, by
+// the same tasks. Each is one list, shown on Home after the Daily Mixes.
 
 const (
 	// mixTimeout bounds one run of the worker. A day's mixes take a few
@@ -44,7 +50,20 @@ const (
 	// mixCardPrefix marks a Home card that opens one of the server's mixes;
 	// the rest of its ID is the list's local ID.
 	mixCardPrefix = "meiro-mix:"
+	// mixRecheckEvery is how often a device that has today's lists asks
+	// again, for the Daylist of the next part of the day or a new week.
+	mixRecheckEvery = 30 * time.Minute
+	// mixFallbackTZ is the time zone sent when the device's cannot be named.
+	mixFallbackTZ = "Europe/Istanbul"
 )
+
+// mixHomeLists are the server's lists other than the Daily Mixes, in the
+// order Home shows them, with the name a card has while the list is made.
+var mixHomeLists = []struct{ list, name string }{
+	{meirosync.MixListDaylist, "Daylist"},
+	{meirosync.MixListDiscover, "Haftalık Keşif"},
+	{meirosync.MixListRadar, "Yeni Çıkanlar Radarı"},
+}
 
 // mixState is what the app knows of the day's server-made mixes.
 type mixState struct {
@@ -53,6 +72,10 @@ type mixState struct {
 	day         string
 	status      string
 	done, total int
+	// lists is where each of the server's lists stands, from a server that
+	// makes more than the Daily Mixes; checkedAt is when it was last asked.
+	lists     []meirosync.MixList
+	checkedAt time.Time
 	// err is why the last run stopped, in Turkish like the rest of the mix,
 	// and retryAt is when the app may try again.
 	err     string
@@ -89,22 +112,30 @@ func (a *app) refreshMixes() {
 		return
 	}
 	day := today()
-	if m.day == day && m.status == meirosync.MixesReady {
+	if m.day == day && m.status == meirosync.MixesReady && (len(m.lists) == 0 || time.Since(m.checkedAt) < mixRecheckEvery) {
 		return
 	}
 	if m.day != day {
-		m.day, m.status, m.done, m.total = day, "", 0, 0
+		m.day, m.status, m.done, m.total, m.lists = day, "", 0, 0, nil
 	}
+	m.checkedAt = time.Now()
+	tz := localTZ()
 	client := &meirosync.Client{BaseURL: a.settings.SyncURL, Token: a.sync.token}
 	yt, sleep := a.ytClient(), a.sleep
-	startProgress(a, &m.work, mixTimeout, func(ctx context.Context, progress func(func())) (meirosync.Mixes, error) {
-		report := func(s meirosync.Mixes) {
-			progress(func() {
-				m.status, m.done, m.total = s.Status, s.Done, s.Total
-				a.page.rowsDirty = true
-			})
+	show := func(s meirosync.Mixes) func() {
+		return func() {
+			if s.Status == meirosync.MixesReady && m.status == meirosync.MixesBuilding {
+				// The Daily Mixes are ready while the other lists are
+				// made: the sync brings them now.
+				a.pullChanges()
+			}
+			m.status, m.done, m.total, m.lists = s.Status, s.Done, s.Total, s.Lists
+			a.page.rowsDirty = true
 		}
-		return buildMixes(ctx, client, yt, day, sleep, report)
+	}
+	startProgress(a, &m.work, mixTimeout, func(ctx context.Context, progress func(func())) (meirosync.Mixes, error) {
+		report := func(s meirosync.Mixes) { progress(show(s)) }
+		return buildMixes(ctx, client, yt, day, tz, sleep, report)
 	}, func(state meirosync.Mixes, err error) {
 		if err != nil {
 			log.Printf("mixes: %v", err)
@@ -115,7 +146,7 @@ func (a *app) refreshMixes() {
 			a.page.rowsDirty = true
 			return
 		}
-		m.status, m.done, m.total, m.err = state.Status, state.Done, state.Total, ""
+		m.status, m.done, m.total, m.lists, m.err = state.Status, state.Done, state.Total, state.Lists, ""
 		switch state.Status {
 		case meirosync.MixesReady:
 			// The mixes are lists on the server now: the sync brings them.
@@ -132,20 +163,22 @@ func (a *app) stopMixes() {
 	m := &a.mixes
 	m.work.stop()
 	m.day, m.status, m.done, m.total, m.err, m.retryAt = "", "", 0, 0, "", time.Time{}
+	m.lists, m.checkedAt = nil, time.Time{}
 }
 
 // buildMixes is one run of the worker, off the main thread. It asks for the
-// day's mixes and, while the server makes them, leases its tasks, fetches each
-// page with yt, a pause before every request, and sends the answer back,
-// until they are ready. report shows each new count.
-func buildMixes(ctx context.Context, client *meirosync.Client, yt *youtube.Client, day string, sleep func(context.Context, time.Duration) error, report func(meirosync.Mixes)) (meirosync.Mixes, error) {
-	state, err := client.FetchMixes(ctx, day)
+// day's mixes in the time zone tz and, while the server makes them or any of
+// its other lists, leases its tasks, fetches each page with yt, a pause before
+// every request, and sends the answer back, until they are ready. report
+// shows each new count.
+func buildMixes(ctx context.Context, client *meirosync.Client, yt *youtube.Client, day, tz string, sleep func(context.Context, time.Duration) error, report func(meirosync.Mixes)) (meirosync.Mixes, error) {
+	state, err := client.FetchMixes(ctx, day, tz)
 	if err != nil {
 		return state, err
 	}
 	report(state)
 	failures := 0
-	for state.Status == meirosync.MixesBuilding {
+	for state.Building() {
 		tasks, err := client.LeaseMixTasks(ctx, meirosync.MixLease)
 		if err != nil {
 			return state, err
@@ -154,7 +187,7 @@ func buildMixes(ctx context.Context, client *meirosync.Client, yt *youtube.Clien
 			if err := sleep(ctx, mixPollEvery); err != nil {
 				return state, err
 			}
-			if state, err = client.FetchMixes(ctx, day); err != nil {
+			if state, err = client.FetchMixes(ctx, day, tz); err != nil {
 				return state, err
 			}
 			report(state)
@@ -178,9 +211,13 @@ func buildMixes(ctx context.Context, client *meirosync.Client, yt *youtube.Clien
 				p, err = client.AnswerMixTask(ctx, t.ID, raw)
 			}
 			switch {
-			case err == nil:
+			case err == nil && len(state.Lists) == 0:
 				state.Status, state.Stage, state.Done, state.Total = p.Status, p.Stage, p.Done, p.Total
 				report(state)
+			case err == nil:
+				// The progress is of the task's own list, which the
+				// answer does not name: the lists are read again after
+				// the batch.
 			case answerRefused(err):
 				// The server took the answer as a failed try, or the task
 				// had already closed: the run goes on.
@@ -191,6 +228,12 @@ func buildMixes(ctx context.Context, client *meirosync.Client, yt *youtube.Clien
 			if failures >= mixFailuresInARow {
 				return state, errMixYouTube
 			}
+		}
+		if len(state.Lists) > 0 {
+			if state, err = client.FetchMixes(ctx, day, tz); err != nil {
+				return state, err
+			}
+			report(state)
 		}
 	}
 	return state, nil
@@ -204,8 +247,12 @@ func fetchMixPage(ctx context.Context, yt *youtube.Client, t meirosync.MixTask) 
 		return yt.RelatedRaw(ctx, t.Arg)
 	case meirosync.MixTaskSearch:
 		return yt.SearchRaw(ctx, t.Arg, youtube.SearchOptions{})
-	case meirosync.MixTaskArtist:
+	case meirosync.MixTaskArtist, meirosync.MixTaskReleases:
+		// Both are the artist's page: the server reads the latest releases
+		// from the same response.
 		return yt.ArtistRaw(ctx, t.Arg)
+	case meirosync.MixTaskAlbum:
+		return yt.AlbumRaw(ctx, t.Arg)
 	}
 	return nil, fmt.Errorf("unknown task kind %q", t.Kind)
 }
@@ -233,7 +280,7 @@ func mixMessage(err error) string {
 func (a *app) serverMixes() []library.Library {
 	var out []library.Library
 	for _, lib := range a.libraries.List() {
-		if lib.Provider == meirosync.MixProvider {
+		if lib.Provider == meirosync.MixProvider && strings.HasPrefix(lib.ProviderID, "daily-mix-") {
 			out = append(out, lib)
 		}
 	}
@@ -260,22 +307,99 @@ func (a *app) homeMixSection() (youtube.MusicSection, bool) {
 	m := &a.mixes
 	section := youtube.MusicSection{Title: "Daily Mix"}
 	if m.day == today() && m.status == meirosync.MixesBuilding {
-		status := "Hazırlanıyor · " + strconv.Itoa(m.done) + "/" + strconv.Itoa(m.total)
+		status := buildingLine(m.done, m.total)
 		if m.err != "" {
 			status = m.err
 		}
 		section.Items = append(section.Items, youtube.MusicItem{ID: mixCardPrefix, Kind: media.KindPlaylist, Title: "Daily Mix", Subtitle: status})
-		return section, true
+	} else {
+		for _, lib := range a.serverMixes() {
+			section.Items = append(section.Items, mixCard(lib))
+		}
+		if len(section.Items) == 0 && m.err != "" {
+			section.Items = append(section.Items, youtube.MusicItem{ID: mixCardPrefix, Kind: media.KindPlaylist, Title: "Daily Mix", Subtitle: m.err})
+		}
 	}
-	for _, lib := range a.serverMixes() {
-		section.Items = append(section.Items, youtube.MusicItem{
-			ID: mixCardPrefix + lib.ID, Kind: media.KindPlaylist, Title: lib.Name, Subtitle: lib.Subtitle, Thumbnail: lib.Picture(),
-		})
-	}
-	if len(section.Items) == 0 && m.err != "" {
-		section.Items = append(section.Items, youtube.MusicItem{ID: mixCardPrefix, Kind: media.KindPlaylist, Title: "Daily Mix", Subtitle: m.err})
-	}
+	section.Items = append(section.Items, a.homeListCards()...)
 	return section, len(section.Items) > 0
+}
+
+// homeListCards are the cards of the server's lists other than the Daily
+// Mixes: the list as the sync brought it, or while the server makes the
+// period's, how far it is. A list the server has not started and that has no
+// earlier period to show has no card.
+func (a *app) homeListCards() []youtube.MusicItem {
+	m := &a.mixes
+	var out []youtube.MusicItem
+	for _, l := range mixHomeLists {
+		var state meirosync.MixList
+		if m.day == today() {
+			for _, s := range m.lists {
+				if s.List == l.list {
+					state = s
+				}
+			}
+		}
+		if state.Status == meirosync.MixesBuilding {
+			status := buildingLine(state.Done, state.Total)
+			if m.err != "" {
+				status = m.err
+			}
+			out = append(out, youtube.MusicItem{ID: mixCardPrefix + "building:" + l.list, Kind: media.KindPlaylist, Title: l.name, Subtitle: status})
+			continue
+		}
+		if lib, ok := a.serverList(meirosync.MixListProviderID(l.list)); ok {
+			out = append(out, mixCard(lib))
+		}
+	}
+	return out
+}
+
+// serverList is the one list the server made with the provider id given.
+func (a *app) serverList(providerID string) (library.Library, bool) {
+	for _, lib := range a.libraries.List() {
+		if lib.Provider == meirosync.MixProvider && lib.ProviderID == providerID {
+			return lib, true
+		}
+	}
+	return library.Library{}, false
+}
+
+// mixCard is the Home card that opens one of the server's lists.
+func mixCard(lib library.Library) youtube.MusicItem {
+	return youtube.MusicItem{ID: mixCardPrefix + lib.ID, Kind: media.KindPlaylist, Title: lib.Name, Subtitle: lib.Subtitle, Thumbnail: lib.Picture()}
+}
+
+// buildingLine is what a card says while the server makes its list.
+func buildingLine(done, total int) string {
+	return "Hazırlanıyor · " + strconv.Itoa(done) + "/" + strconv.Itoa(total)
+}
+
+// localTZ is the IANA name of the device's time zone, which the server's
+// Daylist and weeks go by: TZ when it names one, else the name Go gave the
+// local zone, else the zone /etc/localtime links to, else mixFallbackTZ.
+func localTZ() string {
+	if name := strings.TrimPrefix(os.Getenv("TZ"), ":"); validTZ(name) {
+		return name
+	}
+	if name := time.Local.String(); validTZ(name) {
+		return name
+	}
+	if target, err := os.Readlink("/etc/localtime"); err == nil {
+		if _, name, ok := strings.Cut(target, "zoneinfo/"); ok && validTZ(name) {
+			return name
+		}
+	}
+	return mixFallbackTZ
+}
+
+// validTZ says name is an IANA time zone name.
+func validTZ(name string) bool {
+	if name == "" || name == "Local" || strings.HasPrefix(name, "/") {
+		return false
+	}
+	_, err := time.LoadLocation(name)
+	return err == nil
 }
 
 // isMixCard says whether a card is one of the Daily Mix cards of Home.

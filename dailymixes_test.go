@@ -37,6 +37,13 @@ type mixServer struct {
 	leases  int
 	// refuse answers every mix request with this status, when set.
 	refuse int
+	// listTasks are the tasks of the Release Radar, which a server asked
+	// with a time zone makes once the Daily Mixes are ready, with a
+	// Daylist, when lists is set, as the new server does. tz and kinds
+	// are what the device last sent; askedTZ is tz even from an old server.
+	lists              bool
+	listTasks          []meirosync.MixTask
+	tz, askedTZ, kinds string
 }
 
 func newMixServer(tasks ...meirosync.MixTask) *mixServer {
@@ -59,13 +66,18 @@ func (s *mixServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/api/v1/mixes":
 		s.asked = append(s.asked, r.URL.Query().Get("day"))
+		s.askedTZ = r.URL.Query().Get("tz")
+		if s.lists {
+			s.tz = s.askedTZ
+		}
 		_ = json.NewEncoder(w).Encode(s.state())
 	case "/api/v1/mixes/tasks/lease":
 		s.leases++
+		s.kinds = r.URL.Query().Get("kinds")
 		out := s.lease()
 		if len(out) == 0 {
 			// The leases of tasks never answered run out, here at once.
-			for _, t := range s.tasks {
+			for _, t := range append(s.tasks, s.listTasks...) {
 				if _, ok := s.answers[t.ID]; !ok {
 					s.leased[t.ID] = false
 				}
@@ -87,16 +99,28 @@ func (s *mixServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		data, _ := io.ReadAll(body)
 		s.answers[id], s.encoded[id] = string(data), r.Header.Get("Content-Encoding")
 		state := s.state()
-		if state.Status == meirosync.MixesReady {
-			s.writeMixes()
+		if !s.isListTask(id) {
+			if state.Status == meirosync.MixesReady {
+				s.writeMixes()
+			}
+			_ = json.NewEncoder(w).Encode(meirosync.MixProgress{Status: state.Status, Stage: state.Stage, Done: state.Done, Total: state.Total})
+			return
 		}
-		_ = json.NewEncoder(w).Encode(meirosync.MixProgress{Status: state.Status, Stage: state.Stage, Done: state.Done, Total: state.Total})
+		radar := state.Lists[3]
+		if radar.Status == meirosync.MixesReady {
+			s.writeList("radar-lib", "release-radar", "Yeni Çıkanlar Radarı", "radar-song")
+		}
+		_ = json.NewEncoder(w).Encode(meirosync.MixProgress{Status: radar.Status, Stage: radar.Stage, Done: radar.Done, Total: radar.Total})
 	}
 }
 
 func (s *mixServer) lease() []meirosync.MixTask {
 	out := []meirosync.MixTask{}
-	for _, t := range s.tasks {
+	tasks := s.tasks
+	if s.tz != "" && s.dailyReady() {
+		tasks = append(tasks, s.listTasks...)
+	}
+	for _, t := range tasks {
 		if len(out) == meirosync.MixLease {
 			break
 		}
@@ -109,12 +133,66 @@ func (s *mixServer) lease() []meirosync.MixTask {
 }
 
 func (s *mixServer) state() meirosync.Mixes {
-	out := meirosync.Mixes{Day: today(), Status: meirosync.MixesBuilding, Stage: "seeds", Done: len(s.answers), Total: len(s.tasks), Mixes: []meirosync.Mix{}}
+	out := meirosync.Mixes{Day: today(), Status: meirosync.MixesBuilding, Stage: "seeds", Done: s.answered(s.tasks), Total: len(s.tasks), Mixes: []meirosync.Mix{}}
 	if out.Done == out.Total {
 		out.Status, out.Stage = meirosync.MixesReady, "ready"
 		out.Mixes = []meirosync.Mix{{ID: "mix-1", Name: "Daily Mix 1", Subtitle: "Pera, Vugar ve Mela Bedel"}, {ID: "mix-2", Name: "Daily Mix 2", Subtitle: "Related Artist"}}
 	}
+	if s.tz == "" {
+		return out
+	}
+	waiting := meirosync.MixList{Status: meirosync.MixesWaiting, Mixes: []meirosync.Mix{}}
+	daily, daylist, discover, radar := waiting, waiting, waiting, waiting
+	daily.List, daylist.List, discover.List, radar.List = meirosync.MixListDaily, meirosync.MixListDaylist, meirosync.MixListDiscover, meirosync.MixListRadar
+	daily.Status, daily.Done, daily.Total, daily.Mixes = out.Status, out.Done, out.Total, out.Mixes
+	if out.Status == meirosync.MixesReady {
+		daylist.Status, daylist.Mixes = meirosync.MixesReady, []meirosync.Mix{{ID: "daylist-lib", Name: "Daylist · Gece"}}
+		radar.Status, radar.Stage, radar.Done, radar.Total = meirosync.MixesBuilding, "releases", s.answered(s.listTasks), len(s.listTasks)
+		if radar.Done == radar.Total {
+			radar.Status, radar.Stage = meirosync.MixesReady, "ready"
+		}
+	}
+	out.Lists = []meirosync.MixList{daily, daylist, discover, radar}
 	return out
+}
+
+// answered is how many of tasks have an answer.
+func (s *mixServer) answered(tasks []meirosync.MixTask) int {
+	n := 0
+	for _, t := range tasks {
+		if _, ok := s.answers[t.ID]; ok {
+			n++
+		}
+	}
+	return n
+}
+
+func (s *mixServer) dailyReady() bool { return s.answered(s.tasks) == len(s.tasks) }
+
+func (s *mixServer) isListTask(id string) bool {
+	for _, t := range s.listTasks {
+		if t.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// writeList puts one of the server's single lists, with one song, in the
+// lists the changes carry.
+func (s *mixServer) writeList(id, providerID, name, song string) {
+	s.serverState.mu.Lock()
+	defer s.serverState.mu.Unlock()
+	now := time.Now().UTC()
+	s.seq++
+	s.libs[id] = &serverRecord[meirosync.Library]{seq: s.seq, value: meirosync.Library{
+		ID: id, Kind: "custom", Provider: meirosync.MixProvider, ProviderID: providerID, Name: name, UpdatedAt: now,
+	}}
+	s.seq++
+	track := meirosync.Track{Provider: "ytm", ProviderTrackID: song, Title: "Song " + song, Artist: "Related Artist"}
+	s.items[id+"|ytm|"+song] = &serverRecord[meirosync.ChangedItem]{seq: s.seq, value: meirosync.ChangedItem{
+		LibraryID: id, LibraryItem: meirosync.LibraryItem{Track: track, Reason: "yeni çıktı", UpdatedAt: now},
+	}}
 }
 
 // writeMixes puts the two mixes in the lists the changes carry, with a reason
@@ -137,6 +215,11 @@ func (s *mixServer) writeMixes() {
 				LibraryItem: meirosync.LibraryItem{Track: track, Position: i, Reason: "dinlediğin 2 şarkının yanında çıkıyor", UpdatedAt: now},
 			}}
 		}
+	}
+	if s.tz != "" {
+		s.serverState.mu.Unlock()
+		s.writeList("daylist-lib", "daylist", "Daylist · Gece", "daylist-song")
+		s.serverState.mu.Lock()
 	}
 }
 
@@ -429,5 +512,118 @@ func TestFirstReadLeavesTheServersMixes(t *testing.T) {
 	}
 	if n := a.sync.outbox.Pending(); n != 1 {
 		t.Errorf("the first read queued %d lists for deletion, want only the stale one, not the server's mix", n)
+	}
+}
+
+// A server that makes more than the Daily Mixes is asked with the device's
+// time zone and given the new kinds of task: once the Daily Mixes are ready,
+// the device fetches the artist's page for the Release Radar's releases and
+// the album's page, each as it came. Home shows the Daylist by the server's
+// name, the Release Radar counting up while it is made and then by its name,
+// and nothing for the Discover Weekly the server has not started. Like the
+// Daily Mixes, the new lists are the server's: not own lists, never pushed,
+// never offered to add to, no taste signal.
+func TestServerListsBesideTheDailyMixes(t *testing.T) {
+	resetFakes()
+	t.Setenv("TZ", "America/New_York")
+	server := newMixServer(meirosync.MixTask{ID: "t-related", Kind: meirosync.MixTaskRelated, Arg: "mix-seed"})
+	server.lists = true
+	server.listTasks = []meirosync.MixTask{
+		{ID: "t-releases", Kind: meirosync.MixTaskReleases, Arg: fakeArtist},
+		{ID: "t-album", Kind: meirosync.MixTaskAlbum, Arg: "MPREb_test"},
+	}
+	srv := httptest.NewServer(server)
+	t.Cleanup(srv.Close)
+	a := signedInTo(t, srv.URL)
+	// The session comes once the window is up and drawing, as on a start.
+	a.sync.token = ""
+	tt := ui.NewTester(a.view, 1000, 700)
+	var radarBuilding bool
+	a.sleep = func(ctx context.Context, _ time.Duration) error {
+		tt.Frame()
+		if tt.HasText("Yeni Çıkanlar Radarı") && tt.HasText("Hazırlanıyor · 0/2") {
+			radarBuilding = true
+		}
+		return ctx.Err()
+	}
+	a.sync.token = "TOKEN"
+	a.router.Push("/home")
+	tt.Frame()
+	a.mixTick() // the timer, while Home is shown
+	tt.Frame()
+
+	server.mu.Lock()
+	tz, kinds := server.askedTZ, server.kinds
+	server.mu.Unlock()
+	if tz != "America/New_York" {
+		t.Errorf("the mixes were asked in time zone %q, want the device's", tz)
+	}
+	if kinds != "related,search,artist,releases,album" {
+		t.Errorf("the lease asked for kinds %q", kinds)
+	}
+	if body, _ := server.answer("t-releases"); body != artistPage() {
+		t.Errorf("the releases task was answered %q, want the artist page", body)
+	}
+	if body, encoding := server.answer("t-album"); body != albumPage() || encoding != "gzip" {
+		t.Errorf("the album task was answered %q (%s), want the album page, compressed", body, encoding)
+	}
+	if !radarBuilding {
+		t.Error("Home never showed the Release Radar being made")
+	}
+	if a.mixes.work.busy() || a.mixes.err != "" {
+		t.Fatalf("the worker did not finish: busy %t err %q", a.mixes.work.busy(), a.mixes.err)
+	}
+	tt.Frame()
+	for _, text := range []string{"Daily Mix 1", "Daily Mix 2", "Daylist · Gece", "Yeni Çıkanlar Radarı"} {
+		if !tt.HasText(text) {
+			t.Errorf("Home does not show %q: %q", text, tt.Texts())
+		}
+	}
+	if tt.HasText("Haftalık Keşif") || tt.HasText("Hazırlanıyor · 2/2") {
+		t.Errorf("Home shows a list that waits, or one still being made: %q", tt.Texts())
+	}
+	if err := tt.Click("Daylist · Gece"); err != nil {
+		t.Fatalf("no Daylist card to click: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("Song daylist-song") {
+		t.Errorf("the Daylist did not open: %q", tt.Texts())
+	}
+
+	if mixes := a.serverMixes(); len(mixes) != 2 {
+		t.Errorf("the Daily Mixes are %d lists, want the two without the others", len(mixes))
+	}
+	if len(a.ownLists()) != 0 {
+		t.Errorf("own lists = %+v, want none: the lists are the server's", a.ownLists())
+	}
+	for _, lib := range a.syncSnapshot().libraries {
+		if lib.ID == "daylist-lib" || lib.ID == "radar-lib" {
+			t.Errorf("the push would send the server's list back: %+v", lib)
+		}
+	}
+	for _, s := range a.tasteSignals() {
+		if s.ID == "daylist-song" || s.ID == "radar-song" {
+			t.Errorf("a server list's song counted as a taste signal: %+v", s)
+		}
+	}
+	a.openLibraryPicker(youtube.MusicItem{VideoID: "any", Title: "Any song", Kind: media.KindTrack})
+	tt.Frame()
+	if tt.HasText("Add to Daylist · Gece") || tt.HasText("Add to Yeni Çıkanlar Radarı") {
+		t.Error("the playlist picker offers a server list")
+	}
+	a.libPicker = nil
+}
+
+// The device names its time zone by IANA name: from TZ, else the zone
+// /etc/localtime links to, else Istanbul, never "Local".
+func TestLocalTimeZoneName(t *testing.T) {
+	t.Setenv("TZ", "Asia/Tokyo")
+	if got := localTZ(); got != "Asia/Tokyo" {
+		t.Errorf("TZ=Asia/Tokyo gave %q", got)
+	}
+	t.Setenv("TZ", "Not/AZone")
+	if got := localTZ(); got == "" || got == "Local" || !validTZ(got) {
+		t.Errorf("a bad TZ gave %q, want a valid name", got)
 	}
 }

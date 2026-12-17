@@ -23,6 +23,7 @@ const (
 	rawNext    = `{"contents":{"singleColumnMusicWatchNextResultsRenderer":{"tabbedRenderer":{"watchNextTabbedResultsRenderer":{"tabs":[{"tabRenderer":{"title":"Related","endpoint":{"browseEndpoint":{"browseId":"MPTRt_related","browseEndpointContextSupportedConfigs":{"browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_TRACK_RELATED"}}}}}}]}}}}}`
 	rawRelated = `{"contents":{"sectionListRenderer":{"contents":[{"musicCarouselShelfRenderer":{"header":{"musicCarouselShelfBasicHeaderRenderer":{"title":{"runs":[{"text":"You might also like"}]}}},"contents":[{"musicResponsiveListItemRenderer":{"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Song A"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Artist A"}]}}}],"playlistItemData":{"videoId":"vidA"}}}]}}]}}}`
 	rawArtist  = `{"header":{"musicImmersiveHeaderRenderer":{"title":{"runs":[{"text":"Artist A"}]}}},"contents":{"singleColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[{"musicCarouselShelfRenderer":{"header":{"musicCarouselShelfBasicHeaderRenderer":{"title":{"runs":[{"text":"Fans might also like"}]}}},"contents":[{"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"Artist B"}]},"navigationEndpoint":{"browseEndpoint":{"browseId":"UCartistB","browseEndpointContextSupportedConfigs":{"browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_ARTIST"}}}}}}]}}]}}}}]}}}`
+	rawAlbum   = `{"header":{"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"Album A"}]}}}}`
 	rawSearch  = `{"contents":{"tabbedSearchResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":{"contents":[{"musicResponsiveListItemRenderer":{"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Artist A"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Artist"}]}}}],"navigationEndpoint":{"browseEndpoint":{"browseId":"UCartistA","browseEndpointContextSupportedConfigs":{"browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_ARTIST"}}}}}}]}}]}}}}]}}}`
 )
 
@@ -40,6 +41,8 @@ func (p *rawPages) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(rawRelated))
 	case endpoint == "browse" && body["browseId"] == "UCartistA":
 		_, _ = w.Write([]byte(rawArtist))
+	case endpoint == "browse" && body["browseId"] == "MPREbalbumA":
+		_, _ = w.Write([]byte(rawAlbum))
 	case endpoint == "search" && body["query"] == "Artist A":
 		_, _ = w.Write([]byte(rawSearch))
 	default:
@@ -122,6 +125,20 @@ func TestRawCallsReturnTheBodyTheParsedCallsRead(t *testing.T) {
 	}
 	if got := pages.take(); strings.Join(got, ",") != "browse,search" {
 		t.Errorf("requests = %v, want one browse and one search", got)
+	}
+
+	raw, err = client.AlbumRaw(ctx, "MPREbalbumA")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != rawAlbum {
+		t.Errorf("AlbumRaw = %s, want the album page's body", raw)
+	}
+	if got := pages.take(); strings.Join(got, ",") != "browse" {
+		t.Errorf("AlbumRaw requests = %v, want one browse", got)
+	}
+	if _, err := client.AlbumRaw(ctx, "UCartistA"); err == nil {
+		t.Error("AlbumRaw took an id that is not an album's")
 	}
 
 	// A failed request is an error, never a body.

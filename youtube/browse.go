@@ -203,6 +203,15 @@ func (c *Client) ArtistRaw(ctx context.Context, artistID string) (json.RawMessag
 	return c.browseRaw(ctx, artistID)
 }
 
+// AlbumRaw makes the request GetAlbum makes and returns the browse response
+// as it came, for whoever reads it elsewhere.
+func (c *Client) AlbumRaw(ctx context.Context, albumID string) (json.RawMessage, error) {
+	if !strings.HasPrefix(albumID, "MPR") && !strings.HasPrefix(albumID, "FEmusic_library_privately_owned_release") {
+		return nil, fmt.Errorf("youtube: invalid album ID %q", albumID)
+	}
+	return c.browseRaw(ctx, albumID)
+}
+
 func (c *Client) GetAlbum(ctx context.Context, albumID string) (*BrowseResult, error) {
 	if !strings.HasPrefix(albumID, "MPR") && !strings.HasPrefix(albumID, "FEmusic_library_privately_owned_release") {
 		return nil, fmt.Errorf("youtube: invalid album ID %q", albumID)

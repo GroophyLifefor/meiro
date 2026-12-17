@@ -8,11 +8,13 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 )
 
 // The mix calls reach the server's endpoints with the session token: the day
-// goes in the query, the lease asks for the number given, an answer is the
+// and time zone go in the query, the lease asks for the number given and the
+// kinds the device fetches, an answer is the
 // provider's body compressed, and a failure is the server's error body.
 func TestMixCallsSpeakTheServersEndpoints(t *testing.T) {
 	type seen struct {
@@ -33,7 +35,8 @@ func TestMixCallsSpeakTheServersEndpoints(t *testing.T) {
 		got = append(got, seen{r.Method, r.URL.Path, r.URL.RawQuery, r.Header.Get("Authorization"), r.Header.Get("Content-Encoding"), string(data)})
 		switch r.URL.Path {
 		case "/api/v1/mixes":
-			_, _ = w.Write([]byte(`{"day":"2026-12-17","status":"ready","stage":"ready","done":40,"total":40,"mixes":[{"id":"m1","name":"Daily Mix 1","subtitle":"A, B ve C"}]}`))
+			_, _ = w.Write([]byte(`{"day":"2026-12-17","status":"ready","stage":"ready","done":40,"total":40,"mixes":[{"id":"m1","name":"Daily Mix 1","subtitle":"A, B ve C"}],
+				"lists":[{"list":"daily","period":"2026-12-17","status":"ready","done":40,"total":40,"mixes":[]},{"list":"radar","period":"2026-W51","status":"building","stage":"releases","done":2,"total":9,"mixes":[]}]}`))
 		case "/api/v1/mixes/tasks/lease":
 			_, _ = w.Write([]byte(`[{"id":"t1","kind":"related","arg":"vid"},{"id":"t2","kind":"search","arg":"Artist"}]`))
 		case "/api/v1/mixes/tasks/t1", "/api/v1/mixes/tasks/t2":
@@ -47,12 +50,15 @@ func TestMixCallsSpeakTheServersEndpoints(t *testing.T) {
 	c := &Client{BaseURL: server.URL, Token: "tok"}
 	ctx := context.Background()
 
-	mixes, err := c.FetchMixes(ctx, "2026-12-17")
+	mixes, err := c.FetchMixes(ctx, "2026-12-17", "Europe/Istanbul")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if mixes.Status != MixesReady || mixes.Done != 40 || len(mixes.Mixes) != 1 || mixes.Mixes[0].Subtitle != "A, B ve C" {
 		t.Errorf("mixes = %+v", mixes)
+	}
+	if len(mixes.Lists) != 2 || !reflect.DeepEqual(mixes.Lists[1], MixList{List: MixListRadar, Period: "2026-W51", Status: MixesBuilding, Stage: "releases", Done: 2, Total: 9, Mixes: []Mix{}}) || !mixes.Building() {
+		t.Errorf("lists = %+v", mixes.Lists)
 	}
 	tasks, err := c.LeaseMixTasks(ctx, MixLease)
 	if err != nil {
@@ -78,8 +84,8 @@ func TestMixCallsSpeakTheServersEndpoints(t *testing.T) {
 	}
 
 	want := []seen{
-		{"GET", "/api/v1/mixes", "day=2026-12-17", "Bearer tok", "", ""},
-		{"POST", "/api/v1/mixes/tasks/lease", "limit=2", "Bearer tok", "", ""},
+		{"GET", "/api/v1/mixes", "day=2026-12-17&tz=Europe%2FIstanbul", "Bearer tok", "", ""},
+		{"POST", "/api/v1/mixes/tasks/lease", "kinds=related%2Csearch%2Cartist%2Creleases%2Calbum&limit=2", "Bearer tok", "", ""},
 		{"POST", "/api/v1/mixes/tasks/t1", "", "Bearer tok", "gzip", `{"contents":{}}`},
 		{"POST", "/api/v1/mixes/tasks/t2", "", "Bearer tok", "", `{"error":"could not reach YouTube Music"}`},
 		{"POST", "/api/v1/mixes/tasks/gone", "", "Bearer tok", "", `{"error":"x"}`},
