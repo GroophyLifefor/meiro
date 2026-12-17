@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **Playing from a Related list no longer stops at the artists.** Playing a song from the Related tab of the player used to carry on through the rows of that list, and when the songs ran out it reached the artists listed beside them, which cannot be played, so the music stopped. A queue made from a list now holds only its songs, whatever page it came from; after the last song Meiro does what it does at the end of any queue, including playing recommendations when Auto-play is on.
+
 ## [0.4.15] - 2026-10-30
 
 ### Added

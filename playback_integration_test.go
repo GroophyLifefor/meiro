@@ -2005,3 +2005,63 @@ func TestPressingThePlayingTrack(t *testing.T) {
 		t.Errorf("the track was resolved again: %d, was %d", got, started)
 	}
 }
+
+// relatedList is a Related page as the app holds it: songs, then the artist,
+// album and playlist entries that sit beside them.
+func relatedList() []youtube.MusicItem {
+	return append(tracks("s1", "s2", "s3"),
+		youtube.MusicItem{Title: "Some Artist", BrowseID: "UCartist"},
+		youtube.MusicItem{Title: "Some Album", BrowseID: "MPREb_album"},
+		youtube.MusicItem{Title: "Some Playlist", BrowseID: "VLPLlist"},
+	)
+}
+
+// A queue built from a list holds only its songs: playing a row of a Related
+// page, an artist, an album or a playlist entry is never queued behind it.
+func TestAQueueFromAListHoldsOnlyTracks(t *testing.T) {
+	a, r := playbackApp(t)
+	list := relatedList()
+	a.activate(list[1], list) // the user presses the second song
+
+	if got := ids(a.queue.items); !slices.Equal(got, []string{"s1", "s2", "s3"}) {
+		t.Fatalf("queue = %v, want the three songs only", got)
+	}
+	if a.current.VideoID != "s2" || a.queue.index != 1 {
+		t.Fatalf("current %q at %d, want s2 at 1", a.current.VideoID, a.queue.index)
+	}
+	a.trackEnded()
+	a.trackEnded() // past the last song, with auto-play off
+	if a.current.VideoID != "s3" || a.loading() {
+		t.Errorf("after the last song: current %q, loading %v", a.current.VideoID, a.loading())
+	}
+	if r.asked("UCartist") || r.asked("MPREb_album") || r.asked("VLPLlist") {
+		t.Error("playback tried to play something that is not a track")
+	}
+}
+
+// At the end of the songs of such a list the app does what it does at the end
+// of any queue: with auto-play on it goes on to the recommendations.
+func TestAListEndingInArtistsContinuesWithAutoPlay(t *testing.T) {
+	client := youtube.NewClient(youtube.Options{
+		HTTPClient: &http.Client{Transport: playbackRoundTrip(func(request *http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     make(http.Header),
+				Body:       io.NopCloser(strings.NewReader(`{"contents":{"playlistPanelRenderer":{"contents":[{"playlistPanelVideoRenderer":{"videoId":"recommended","title":{"runs":[{"text":"Recommended track"}]}}}]}}}`)),
+				Request:    request,
+			}, nil
+		})},
+	})
+	a, r := playbackApp(t)
+	a.account.public = client
+	a.settings.AutoPlay = true
+	list := relatedList()
+	a.activate(list[2], list) // the last song
+	a.trackEnded()
+	if a.current.VideoID != "recommended" {
+		t.Fatalf("current = %q, want the recommended track after the last song", a.current.VideoID)
+	}
+	if r.asked("UCartist") || r.asked("MPREb_album") || r.asked("VLPLlist") {
+		t.Error("playback tried to play something that is not a track")
+	}
+}

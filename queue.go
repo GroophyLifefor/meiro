@@ -71,12 +71,25 @@ func (q *queue) remaining() int { return len(q.items) - q.index - 1 }
 // replace makes the queue tracks, chosen from source, with item at its
 // place: index when that is where item is, or else wherever item first is.
 // A queue without item in it holds item alone. Generated tracks and the
-// play-next mark of the queue before are dropped.
+// play-next mark of the queue before are dropped. Only tracks are queued: the
+// artists, albums and playlists a list holds beside its songs cannot play, and
+// index still counts them.
 func (q *queue) replace(item youtube.MusicItem, tracks []youtube.MusicItem, index int, source string) {
 	// The page that offered tracks rebuilds its own list on every frame, so
 	// the queue must not share its backing array.
 	*q = newQueue()
-	q.items, q.source = slices.Clone(tracks), source
+	q.items, q.source = make([]youtube.MusicItem, 0, len(tracks)), source
+	kept := -1 // where the track index named went, once the others are gone
+	for i, track := range tracks {
+		if track.Target().Kind != youtube.TargetTrack {
+			continue
+		}
+		if i == index {
+			kept = len(q.items)
+		}
+		q.items = append(q.items, track)
+	}
+	index = kept
 	if index < 0 || index >= len(q.items) || q.items[index].Key() != item.Key() {
 		index = slices.IndexFunc(q.items, func(t youtube.MusicItem) bool { return t.Key() == item.Key() })
 	}
