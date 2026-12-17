@@ -85,6 +85,7 @@ func (w world) answer(in *Input, tasks []Task) {
 			in.ArtistIDs[task.Owner] = "UC" + task.Owner
 		case KindArtist:
 			in.Similar[task.Owner] = w.similar[task.Owner]
+		case KindReleases, KindAlbum:
 		}
 	}
 }

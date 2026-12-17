@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "mix",
     srcs = [
+        "lists.go",
         "mix.go",
         "pages.go",
     ],
@@ -18,12 +19,15 @@ go_library(
 go_test(
     name = "mix_test",
     srcs = [
+        "lists_test.go",
         "mix_test.go",
         "pages_test.go",
     ],
+    data = glob(["testdata/**"]),
     embed = [":mix"],
     deps = [
         "//media",
         "//taste",
+        "//youtube",
     ],
 )

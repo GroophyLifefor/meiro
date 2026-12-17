@@ -14,6 +14,10 @@
 // when a mix is short of thirty songs, the related pages of more of its
 // artists' top songs, two per artist a round, until the mix is full or the
 // songs run out.
+//
+// The same Plan makes three more lists, chosen by Input.List: the Daylist of
+// the time of day, the week's Discover Weekly and the Release Radar (see
+// lists.go). Each is a run of its own, kept by the caller for its Period.
 package mix
 
 import (
@@ -79,6 +83,27 @@ type Input struct {
 	// Similar are the artists named on a seed artist's page, by artist key:
 	// SimilarArtists of the artist page, nil when it could not be read.
 	Similar map[string][]string
+
+	// List is the list the run makes; "" is ListDaily.
+	List List
+	// Location is the listener's time zone: the Daylist's time of day and the
+	// day, week and year of a Period are read in it. Nil is Now's location.
+	Location *time.Location
+	// Avoid are songs the listener already has in another list of the
+	// period, the day's Daily Mixes: a Daylist takes them only when it runs
+	// short.
+	Avoid []Song
+	// Releases are the releases on an artist's page, by artist key (the
+	// Owner of the KindReleases task): ReleasesOf of the page, nil when it
+	// could not be read.
+	Releases map[string][]Release
+	// KnownReleases are the release IDs seen on an artist's page by earlier
+	// Release Radar runs, by artist key: the caller keeps Result.Releases of
+	// the last run. An artist missing from it has not been seen yet.
+	KnownReleases map[string][]string
+	// Albums are the songs of a release, by its browse ID (the Arg of the
+	// KindAlbum task): AlbumSongs of its page, nil when it could not be read.
+	Albums map[string][]Song
 }
 
 // Stage is how far a run has come.
@@ -88,6 +113,10 @@ const (
 	StageSeeds Stage = "seeds"
 	StageFans  Stage = "fans"
 	StageFill  Stage = "fill"
+	// StageReleases reads the Release Radar artists' pages, and StageAlbums
+	// the songs of their new releases.
+	StageReleases Stage = "releases"
+	StageAlbums   Stage = "albums"
 	// StageReady is a run with nothing left to fetch: its mixes are made.
 	StageReady Stage = "ready"
 )
@@ -105,6 +134,14 @@ const (
 	// KindArtist is an artist's page: Arg is its browse ID, and the answer is
 	// the browse response, read with SimilarArtists.
 	KindArtist Kind = "artist"
+	// KindReleases is an artist's page read for its releases: Arg is its
+	// browse ID, and the answer is the browse response, read with ReleasesOf
+	// into Input.Releases under Owner.
+	KindReleases Kind = "releases"
+	// KindAlbum is a release's page (an album, a single or an EP): Arg is its
+	// browse ID, and the answer is the browse response, read with AlbumSongs
+	// into Input.Albums under Arg.
+	KindAlbum Kind = "album"
 )
 
 // Task is one page a device is asked to fetch. Owner is the key of the seed
@@ -127,9 +164,11 @@ const (
 	Known TrackKind = "known"
 	// New is a related song by an artist the listener has never played.
 	New TrackKind = "new"
+	// Released is a song of a release new on its artist's page.
+	Released TrackKind = "release"
 )
 
-// Track is one song of a mix. Reason is empty for a favourite.
+// Track is one song of a mix. Reason is empty for a Daily Mix favourite.
 type Track struct {
 	Provider string
 	ID       string
@@ -139,8 +178,9 @@ type Track struct {
 	Reason   string
 }
 
-// Mix is one Daily Mix.
+// Mix is one list a run makes: a Daily Mix, or one of the lists of lists.go.
 type Mix struct {
+	List List
 	// Name is "Daily Mix N", Subtitle its first artists ("A, B ve C").
 	Name     string
 	Subtitle string
@@ -156,6 +196,13 @@ type Dropped struct {
 	// page named, and no seed artist's page names its artist.
 	Script       int
 	SingleSource int
+	// Known is a Discover Weekly song by an artist the listener has played,
+	// and NoConsensus one by a new artist found near only one of the
+	// listener's artists and on no seed artist's shelf.
+	Known       int
+	NoConsensus int
+	// OldRelease is a release left out of the Release Radar as not new.
+	OldRelease int
 }
 
 // Result is what a run needs next, or its mixes.
@@ -166,6 +213,10 @@ type Result struct {
 	// Mixes are the mixes, best first, when Stage is StageReady.
 	Mixes   []Mix
 	Dropped Dropped
+	// Releases are, for a ready Release Radar, every release ID now known
+	// per artist key: the ones seen this run and the ones known before. The
+	// caller keeps them for the next run's KnownReleases.
+	Releases map[string][]string
 }
 
 type seed struct {
@@ -174,28 +225,65 @@ type seed struct {
 }
 
 // Plan reads a run's input and says what it needs next: the tasks of the
-// stage it is in, or, when every page it asked for is in, the mixes.
+// stage it is in, or, when every page it asked for is in, the lists.
 func Plan(in Input) Result {
+	switch in.List {
+	case ListDaylist:
+		return planDaylist(in)
+	case ListDiscover:
+		return planDiscover(in)
+	case ListRadar:
+		return planRadar(in)
+	case ListDaily:
+	}
+	return planDaily(in)
+}
+
+func planDaily(in Input) Result {
 	profile := taste.Build(in.Plays, in.Saved, in.Now)
 	seeds := pickSeeds(profile, in.Plays)
+	if tasks := seedTasks(in, seeds); len(tasks) > 0 {
+		return Result{Stage: StageSeeds, Tasks: tasks}
+	}
+	live := liveSeeds(in, seeds)
+	if tasks := fanTasks(in, live); len(tasks) > 0 {
+		return Result{Stage: StageFans, Tasks: tasks}
+	}
 
+	b := newBuilder(in, profile, seeds)
+	mixes, needs := b.build(live)
+	if len(needs) > 0 {
+		return Result{Stage: StageFill, Tasks: needs, Dropped: b.dropped}
+	}
+	return Result{Stage: StageReady, Mixes: mixes, Dropped: b.dropped}
+}
+
+// seedTasks ask for the related pages of the seeds not fetched yet.
+func seedTasks(in Input, seeds []seed) []Task {
 	var tasks []Task
 	for _, s := range seeds {
 		if _, ok := in.Pages[s.id]; !ok {
 			tasks = append(tasks, Task{Stage: StageSeeds, Kind: KindRelated, Arg: s.id, Owner: s.artist.Key})
 		}
 	}
-	if len(tasks) > 0 {
-		return Result{Stage: StageSeeds, Tasks: tasks}
-	}
+	return tasks
+}
 
-	// A seed whose related page is empty has nothing to offer: it is dropped.
+// liveSeeds are the seeds with something to offer: a seed whose related page
+// is empty is dropped.
+func liveSeeds(in Input, seeds []seed) []seed {
 	var live []seed
 	for _, s := range seeds {
 		if len(in.Pages[s.id].Songs) > 0 {
 			live = append(live, s)
 		}
 	}
+	return live
+}
+
+// fanTasks ask, for each live seed whose page is not read yet, for the search
+// that finds the page, or for the page.
+func fanTasks(in Input, live []seed) []Task {
 	var searches, artists []Task
 	for _, s := range live {
 		key := s.artist.Key
@@ -210,16 +298,7 @@ func Plan(in Input) Result {
 			artists = append(artists, Task{Stage: StageFans, Kind: KindArtist, Arg: id, Owner: key})
 		}
 	}
-	if len(searches)+len(artists) > 0 {
-		return Result{Stage: StageFans, Tasks: append(searches, artists...)}
-	}
-
-	b := newBuilder(in, profile, seeds)
-	mixes, needs := b.build(live)
-	if len(needs) > 0 {
-		return Result{Stage: StageFill, Tasks: needs, Dropped: b.dropped}
-	}
-	return Result{Stage: StageReady, Mixes: mixes, Dropped: b.dropped}
+	return append(searches, artists...)
 }
 
 // pickSeeds: the top artists, each with the YouTube Music song of theirs played
@@ -283,9 +362,26 @@ func newBuilder(in Input, profile *taste.Profile, seeds []seed) *builder {
 			b.support[k][id] = true
 		}
 	}
+	isSeed := map[string]bool{}
 	for _, s := range seeds {
+		isSeed[s.artist.Key] = true
 		for _, n := range in.Similar[s.artist.Key] {
 			b.fanOf[taste.ArtistKey(n)] = append(b.fanOf[taste.ArtistKey(n)], s.artist.Name)
+		}
+	}
+	// The pages of artists that are not this run's seeds (a Daylist reads
+	// the shelves the day's Daily Mixes read) name artists too.
+	var others []string
+	for key := range in.Similar {
+		if !isSeed[key] {
+			others = append(others, key)
+		}
+	}
+	slices.Sort(others)
+	for _, key := range others {
+		name := b.artistName(key)
+		for _, n := range in.Similar[key] {
+			b.fanOf[taste.ArtistKey(n)] = append(b.fanOf[taste.ArtistKey(n)], name)
 		}
 	}
 	return b
@@ -306,6 +402,10 @@ func (b *builder) build(live []seed) ([]Mix, []Task) {
 	}
 	used := map[string]bool{}
 	topSongs := b.profile.Songs(2000)
+	topKeys := make([]string, len(topSongs))
+	for i, e := range topSongs {
+		topKeys[i] = e.Key
+	}
 	mixes := make([]Mix, 0, len(groups))
 	for gi, g := range groups {
 		inGroup := map[string]bool{}
@@ -355,52 +455,59 @@ func (b *builder) build(live []seed) ([]Mix, []Task) {
 			song, _ := pick.Ref.(Song)
 			tracks = append(tracks, Track{Provider: Provider, ID: song.ID, Title: pick.Title, Artist: pick.Artist, Kind: kind, Reason: b.reason(pick)})
 		}
-		// A short mix asks for the related pages of the next two top songs
-		// of each of its artists not fetched yet.
 		if len(tracks) < MixSize {
-			before := len(needs)
-			for _, s := range g {
-				n := 0
-				for _, e := range topSongs {
-					title, artist, _ := strings.Cut(e.Key, "\x00")
-					if artist != s.artist.Key || n >= 2 {
-						continue
-					}
-					_, id := b.songID(title, artist)
-					if id == "" {
-						continue
-					}
-					if _, done := b.in.Pages[id]; done {
-						continue
-					}
-					n++
-					if !asked[id] {
-						asked[id] = true
-						needs = append(needs, Task{Stage: StageFill, Kind: KindRelated, Arg: id, Owner: artist})
-					}
-				}
-			}
-			// The group's own songs are all read and it is still short: read
-			// the pages of the songs it already holds, a few a round, so the
-			// mix grows from its own picks until it is full or none are left.
-			if len(needs) == before {
-				n := 0
-				for _, t := range tracks {
-					if t.ID == "" || n >= 3 {
-						continue
-					}
-					if _, done := b.in.Pages[t.ID]; done || asked[t.ID] {
-						continue
-					}
-					n++
-					asked[t.ID] = true
-					needs = append(needs, Task{Stage: StageFill, Kind: KindRelated, Arg: t.ID, Owner: g[0].artist.Key})
-				}
-			}
+			needs = append(needs, b.fillTasks(g, topKeys, tracks, asked)...)
 		}
-		mixes = append(mixes, Mix{Name: fmt.Sprintf("Daily Mix %d", gi+1), Subtitle: subtitle(names), Artists: names, Tracks: tracks})
+		mixes = append(mixes, Mix{List: ListDaily, Name: fmt.Sprintf("Daily Mix %d", gi+1), Subtitle: subtitle(names), Artists: names, Tracks: tracks})
 	}
 	return mixes, needs
+}
+
+// fillTasks are what a short list asks for: the related pages of the next two
+// songs of each of its artists not fetched yet, in the order of songs (track
+// keys, best first). When its artists' songs are all read, the pages of the
+// songs it already holds, a few a round, so it grows from its own picks until
+// it is full or none are left. asked keeps a page from being asked twice in a
+// round.
+func (b *builder) fillTasks(g []seed, songs []string, tracks []Track, asked map[string]bool) []Task {
+	var needs []Task
+	for _, s := range g {
+		n := 0
+		for _, key := range songs {
+			title, artist, _ := strings.Cut(key, "\x00")
+			if artist != s.artist.Key || n >= 2 {
+				continue
+			}
+			_, id := b.songID(title, artist)
+			if id == "" {
+				continue
+			}
+			if _, done := b.in.Pages[id]; done {
+				continue
+			}
+			n++
+			if !asked[id] {
+				asked[id] = true
+				needs = append(needs, Task{Stage: StageFill, Kind: KindRelated, Arg: id, Owner: artist})
+			}
+		}
+	}
+	if len(needs) > 0 {
+		return needs
+	}
+	n := 0
+	for _, t := range tracks {
+		if t.ID == "" || n >= 3 {
+			continue
+		}
+		if _, done := b.in.Pages[t.ID]; done || asked[t.ID] {
+			continue
+		}
+		n++
+		asked[t.ID] = true
+		needs = append(needs, Task{Stage: StageFill, Kind: KindRelated, Arg: t.ID, Owner: g[0].artist.Key})
+	}
+	return needs
 }
 
 // candidates are the related songs a group may draw from: those of its own
