@@ -1,0 +1,29 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "mix",
+    srcs = [
+        "mix.go",
+        "pages.go",
+    ],
+    importpath = "github.com/elianiva/meiro/mix",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//media",
+        "//recommend",
+        "//taste",
+    ],
+)
+
+go_test(
+    name = "mix_test",
+    srcs = [
+        "mix_test.go",
+        "pages_test.go",
+    ],
+    embed = [":mix"],
+    deps = [
+        "//media",
+        "//taste",
+    ],
+)

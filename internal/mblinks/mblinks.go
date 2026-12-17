@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/elianiva/meiro/internal/fsutil"
-	"github.com/elianiva/meiro/internal/match"
+	"github.com/elianiva/meiro/match"
 )
 
 // The states a song or an artist is in: tied to a record, not known to be, or

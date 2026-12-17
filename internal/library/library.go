@@ -28,7 +28,7 @@ import (
 	"time"
 
 	"github.com/elianiva/meiro/internal/fsutil"
-	"github.com/elianiva/meiro/internal/match"
+	"github.com/elianiva/meiro/match"
 	"github.com/elianiva/meiro/media"
 )
 

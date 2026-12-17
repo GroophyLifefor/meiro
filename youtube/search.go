@@ -87,7 +87,11 @@ func searchSuggestions(root any) []string {
 
 // newSearchResult reads a search response, as newBrowseResult does a browse.
 func (c *Client) newSearchResult(raw json.RawMessage) *SearchResult {
-	root := decodeResponse(raw)
+	return searchResult(decodeResponse(raw))
+}
+
+// searchResult reads a decoded search response.
+func searchResult(root any) *SearchResult {
 	items, _, top := browseParts(root, true)
 	return &SearchResult{
 		Items: items, TopResult: top, Filters: searchFilters(root),

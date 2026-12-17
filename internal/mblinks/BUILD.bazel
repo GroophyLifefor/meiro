@@ -7,7 +7,7 @@ go_library(
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/fsutil",
-        "//internal/match",
+        "//match",
     ],
 )
 

@@ -6,14 +6,14 @@ go_library(
         "recommend.go",
         "replay.go",
     ],
-    importpath = "github.com/elianiva/meiro/internal/recommend",
-    visibility = ["//:__subpackages__"],
-    deps = ["//internal/taste"],
+    importpath = "github.com/elianiva/meiro/recommend",
+    visibility = ["//visibility:public"],
+    deps = ["//taste"],
 )
 
 go_test(
     name = "recommend_test",
     srcs = ["recommend_test.go"],
     embed = [":recommend"],
-    deps = ["//internal/taste"],
+    deps = ["//taste"],
 )

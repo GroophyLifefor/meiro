@@ -18,11 +18,11 @@ import (
 	"github.com/elianiva/meiro/internal/history"
 	"github.com/elianiva/meiro/internal/library"
 	"github.com/elianiva/meiro/internal/mblinks"
-	"github.com/elianiva/meiro/internal/recommend"
 	meirosync "github.com/elianiva/meiro/internal/sync"
-	"github.com/elianiva/meiro/internal/taste"
 	"github.com/elianiva/meiro/m3"
 	"github.com/elianiva/meiro/media"
+	"github.com/elianiva/meiro/recommend"
+	"github.com/elianiva/meiro/taste"
 	"github.com/elianiva/meiro/youtube"
 )
 
@@ -30,7 +30,7 @@ import (
 // listener likes, from what they played and saved. The providers and
 // ListenBrainz say what is like it, which is the slow, rate-limited step, so it
 // runs in the background, spaced out, and what it learns is kept for a day.
-// Last, internal/recommend picks and orders the songs. The Daily mix and the
+// Last, the recommend package picks and orders the songs. The Daily mix and the
 // songs added to the queue are two ways of showing the same ranking.
 
 const (

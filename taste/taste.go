@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/elianiva/meiro/internal/match"
+	"github.com/elianiva/meiro/match"
 )
 
 // Play is one time a song was played: which, when, and how much of it was

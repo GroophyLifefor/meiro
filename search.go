@@ -9,8 +9,8 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/elianiva/meiro/internal/audio"
-	"github.com/elianiva/meiro/internal/match"
 	"github.com/elianiva/meiro/m3"
+	"github.com/elianiva/meiro/match"
 	"github.com/elianiva/meiro/media"
 	"github.com/elianiva/meiro/youtube"
 )

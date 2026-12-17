@@ -653,7 +653,7 @@ Caches are only written on success; errors are never cached (`musicbrainz.go:531
 
 Search shows MusicBrainz artists beside provider results: search artists, then popularity for their ids (a popularity failure keeps MusicBrainz order), stable sort by listeners descending (`artists.go:62-118`). The artist page lists `TopRecordings`, then resolves playable links for the first 12 recordings only (`mbLinkLimit = 12`, `:45`), one request a second; a recording is playable when a link is a YouTube/YouTube Music watch URL (any `youtube.com` host or `youtu.be`) or a SoundCloud URL, preferring type `free streaming` (`playableRecording :441`). Others are shown greyed out.
 
-### 4.4 Matching rules (`internal/match/match.go`)
+### 4.4 Matching rules (`match/match.go`)
 
 `match.Match(a, b)` returns `matched` or `unknown` (never `other`; `other` is only a user mark):
 
@@ -670,7 +670,7 @@ Search shows MusicBrainz artists beside provider results: search artists, then p
 5. Every rune that is not a Unicode letter or digit becomes a space.
 6. Split on whitespace and rejoin with single spaces.
 
-Golden cases (`internal/match/match_test.go`): `Just a Moment (feat. Someone)` -> `just a moment`; `Ame [Remastered]` -> `ame`; `Şımarık` -> `simarik`; `İstanbul'da` -> `istanbul da`; `Gülüşün` -> `gulusun`; `Song - Sped Up` -> `song`; `Some Song!!` -> `some song`. In Kotlin iterate code points, use `Character.isLetter/isDigit` on code points, and lowercase with `Locale.ROOT` after the manual fold.
+Golden cases (`match/match_test.go`): `Just a Moment (feat. Someone)` -> `just a moment`; `Ame [Remastered]` -> `ame`; `Şımarık` -> `simarik`; `İstanbul'da` -> `istanbul da`; `Gülüşün` -> `gulusun`; `Song - Sped Up` -> `song`; `Some Song!!` -> `some song`. In Kotlin iterate code points, use `Character.isLetter/isDigit` on code points, and lowercase with `Locale.ROOT` after the manual fold.
 
 The same `Normalize` is the key for artists (`mblinks.ArtistKey`, `internal/mblinks/mblinks.go:138`) and, with the track title, for taste and recommendation keys (5.2). A list refuses a duplicate track when `(source, key)` equal, or when both titles normalise non-empty and `Match` says matched with lengths (`internal/library/library.go:766` `sameItem`).
 
@@ -703,7 +703,7 @@ How a play is measured on the desktop:
 - Local history is capped at the latest **5000** plays (`MaxEntries`, `history.go:20`); `Merge` dedupes by event id, sorts by `playedAt` and keeps the newest 5000. Keep the same cap on the phone, because the taste profile is built from this window and identical recommendations need identical input.
 - `device` is the machine name; downloads use it as part of their key. Use a stable name per install (for example `Build.MODEL`); changing it creates new download rows.
 
-### 5.2 Taste profile (`internal/taste/taste.go`)
+### 5.2 Taste profile (`taste/taste.go`)
 
 Keys: `TrackKey(title, artist) = Normalize(title) + "\u0000" + Normalize(artist)` (empty title -> no key, play ignored); `ArtistKey = Normalize(artist)`.
 
@@ -729,7 +729,7 @@ Signals the desktop feeds (`recommendations.go:169` `tasteSignals`): every track
 
 Queries: `TopArtists(n)`: artists with score > 0, sorted by score descending then key ascending (`:243`); `SkipRate(artist) = left/plays`; `Known(artist)` = artist key present in the score map (any play or signal, even negative); `Track`, `Artist`: scores, 0 when unknown.
 
-### 5.3 Ranking (`internal/recommend/recommend.go`)
+### 5.3 Ranking (`recommend/recommend.go`)
 
 Defaults (`:87`): `N = 30`, `Explore = 0.3` (the Daily mix uses `settings.Explore / 100`, default 30, clamp 0..100, `settings.go:167`, `:353`), `PerArtist = 2`, `Recent = 7 days`, `Salt = local date "yyyy-MM-dd"`.
 
@@ -817,11 +817,11 @@ Search and YouTube Music anonymous reads
 - [ ] Library landing with the 4-way continuation drain, likes, save album/playlist, playlist create/add/remove/delete, follow artist, brand channels: `youtube/browse.go:58-152`, `rating.go`, `library.go`, `playlists.go`, `subscription.go`, `accounts.go`.
 - [ ] Optional play reporting to YTM history and loudness: `youtube/playback.go`.
 - [ ] MusicBrainz client with the 1 req/s limiter, cooldown and TTL cache: `musicbrainz/musicbrainz.go`, `musicbrainz/ratelimit.go`, `musicbrainz/cache.go`.
-- [ ] `Normalize` and `Match` with golden tests: `internal/match/match.go`, `match_test.go`.
+- [ ] `Normalize` and `Match` with golden tests: `match/match.go`, `match_test.go`.
 - [ ] Auto-link and the manual link dialog; cross-provider alternates: `mblink.go:371-474`, `crosssource.go`.
 - [ ] Artist page (MB search, popularity, top recordings, 12 links): `artists.go:45-130`, `:260-470`.
 - [ ] Downloads (keep) and the cache with the sizes of 3.4; push downloads incl. `deleted`; storage screen: `download.go`, `internal/downloads/downloads.go`, `internal/audio/cache.go`.
-- [ ] Taste profile, ranking, candidate gathering, Daily mix, queue suggestions: `internal/taste/taste.go`, `internal/recommend/recommend.go`, `recommendations.go`. Port the Go tests (`taste_test.go`, `recommend_test.go`) as the golden suite.
+- [ ] Taste profile, ranking, candidate gathering, Daily mix, queue suggestions: `taste/taste.go`, `recommend/recommend.go`, `recommendations.go`. Port the Go tests (`taste_test.go`, `recommend_test.go`) as the golden suite.
 - [ ] Listening history screen and Ozet screen computed locally from history: `historypage.go`, `internal/history/history.go:242` `Summarize`, `stats.go`.
 - [ ] In-app yt-dlp update flow (PLAN.md decision).
 
@@ -843,7 +843,7 @@ Search and YouTube Music anonymous reads
 | History cap | 5000 | `internal/history/history.go:20` |
 | Counting rule | >= 30 s or >= half | `history.go:53` |
 | Watch gap / slack / poll | 2 s / 500 ms / 250 ms | `history.go:320`, `playback.go:405` |
-| Match duration tolerance | 4 s | `internal/match/match.go:45` |
+| Match duration tolerance | 4 s | `match/match.go:45` |
 | Same-song tolerance in queue | 3 s | `queue.go:242` |
 | Auto-link recheck | 30 days | `internal/mblinks/mblinks.go:35` |
 | MB gap / cooldown | 1 s / 10 s doubling to 5 min | `musicbrainz.go:36`, `ratelimit.go:86` |

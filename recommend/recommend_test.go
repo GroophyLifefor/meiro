@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elianiva/meiro/internal/taste"
+	"github.com/elianiva/meiro/taste"
 )
 
 var now = time.Unix(1_800_000_000, 0)

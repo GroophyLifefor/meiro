@@ -14,7 +14,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/elianiva/meiro/internal/taste"
+	"github.com/elianiva/meiro/taste"
 )
 
 // Relation is how a candidate was found, which says how far to trust it.

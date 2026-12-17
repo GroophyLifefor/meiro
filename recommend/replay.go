@@ -3,7 +3,7 @@ package recommend
 import (
 	"sort"
 
-	"github.com/elianiva/meiro/internal/taste"
+	"github.com/elianiva/meiro/taste"
 )
 
 // Source finds candidates for a set of seeds. A real one asks the providers; a

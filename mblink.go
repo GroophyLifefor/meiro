@@ -12,9 +12,9 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/elianiva/meiro/internal/library"
-	"github.com/elianiva/meiro/internal/match"
 	"github.com/elianiva/meiro/internal/mblinks"
 	"github.com/elianiva/meiro/m3"
+	"github.com/elianiva/meiro/match"
 	"github.com/elianiva/meiro/media"
 	"github.com/elianiva/meiro/musicbrainz"
 	"github.com/elianiva/meiro/youtube"
