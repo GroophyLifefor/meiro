@@ -1009,3 +1009,9 @@ Log: every `Log.i` line also goes to `files/logs/meiro.log` (4 files of 1 MB), a
 Device proof (`build/check/feedback/device/`, headless emulator without DNS, meiro-server 28ce456 with a database of its own): opened from both places, three pictures picked, not sent while the server was away, text and pictures there after the app was killed, then sent: one row with 3 JPEGs and the log. `am crash` left its stack in the log. The release APK over Meiro-0.2.0.apk installs and opens.
 Checks: 941 unit tests, renders with mock comparison, lint, assembleDebug. The first run found the log's `flush` giving up while its queue was full, which left the newest lines out of what is sent; it now waits for a place.
 Not verified: a real phone, sending from the phone to the live server, a photo of a real camera (its turn is tested with made-up files).
+
+## 0.3.1: the lengths the songs of the lists lack (2026-12-24)
+
+versionName 0.3.1, versionCode 8; the APK is `build/apk/Meiro-0.3.1.apk` (not in git).
+Some pages of YouTube Music give no length, so most songs of the mixes joined their list without one. `youtube/TrackLengths.kt` (the desktop's `lengths.go`) asks for all the missing ones in one `music/get_queue` request, 250 at most, 10 s after the start and after a change of the lists; it stamps no time and sends nothing to the server. Turned away, it stops for the day with the mixes; after another failure it tries again in an hour. A newer record from the server now brings its length to a song held without one.
+Proof: emulator, meiro-server 28ce456 with a database of its own, a list of three songs without a length: "3 of 3 found", the rows and the list's total show them (`build/check/lengths/d.png`). Checks: 946 unit tests, lint, both APKs; the screen comparison was not run again, as no screen changed. SoundCloud songs are not asked about.

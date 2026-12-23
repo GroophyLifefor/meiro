@@ -326,6 +326,17 @@ class YtmClient(
     }
 
     /**
+     * `Lengths` (`lengths.go`): the lengths of tracks by their video ids, all in one request, as "3:42", for tracks from
+     * the pages that leave the length out. One YouTube Music does not know, or gives none for, is not in the answer.
+     */
+    suspend fun lengths(videoIds: List<String>): Map<String, String> {
+        if (videoIds.isEmpty()) return emptyMap()
+        // Not audio-only: a video would be answered as its song, another track.
+        val body = execute("music/get_queue", JSONObject().put("videoIds", org.json.JSONArray(videoIds)), audioOnly = false)
+        return Renderers.browseParts(OrderedJson.parse(body), false).items.filter { it.videoId.isNotEmpty() && it.duration.isNotEmpty() }.associate { it.videoId to it.duration }
+    }
+
+    /**
      * `GetAccountDetails` (`accounts.go:35`): whom the session signs in as. Needs [auth]. YouTube answers a session it
      * has retired with signed-out content and HTTP 200, so the caller checks for a name or a channel id.
      */
@@ -367,7 +378,7 @@ class YtmClient(
      * `androidMusicClient`: ANDROID_MUSIC 7.21.50, client id 21, its own user agent, not audio-only), the only client
      * given timed lyrics.
      */
-    private suspend fun execute(endpoint: String, payload: JSONObject, android: Boolean = false): String = withContext(Dispatchers.IO) {
+    private suspend fun execute(endpoint: String, payload: JSONObject, android: Boolean = false, audioOnly: Boolean = !android): String = withContext(Dispatchers.IO) {
         val name = if (android) ANDROID_NAME else CLIENT_NAME
         val version = if (android) ANDROID_VERSION else CLIENT_VERSION
         val client = JSONObject().put("hl", "en").put("gl", "US").put("clientName", name).put("clientVersion", version)
@@ -378,7 +389,7 @@ class YtmClient(
         val context = JSONObject().put("client", client)
         if (a != null) context.put("user", JSONObject().apply { if (a.onBehalfOfUser.isNotEmpty()) put("onBehalfOfUser", a.onBehalfOfUser) })
         payload.put("context", context)
-        if (!android) payload.put("isAudioOnly", true)
+        if (audioOnly) payload.put("isAudioOnly", true)
         val url = (base + endpoint).toHttpUrl()
         val req = Request.Builder().url(url)
             .header("Content-Type", "application/json").header("Accept", "application/json")

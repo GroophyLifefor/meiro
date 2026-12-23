@@ -816,6 +816,17 @@ class AppContainer(private val context: Context) {
         )
     }
 
+    /** Finds the lengths the songs of the lists lack (youtube/TrackLengths.kt). */
+    private val lengths by lazy {
+        com.muratkirazkaya.meiro.youtube.TrackLengths(
+            libraries, ask = { ytm.lengths(it) },
+            today = { java.time.LocalDate.now().toString() },
+            stoppedOn = { mixPrefs.getString("stoppedOn", "").orEmpty() },
+            stop = { mixPrefs.edit().putString("stoppedOn", it).apply() },
+            log = { Log.i(YTM_TAG, it) },
+        )
+    }
+
     /** Makes the Daily mix (recommendations.go): related songs from YouTube Music and SoundCloud, kept for a day on disk. */
     val dailyMix: DailyMixMaker by lazy {
         DailyMixMaker(AppRelatedSources(context, ytm), RelatedCache(java.io.File(context.filesDir, "recommendations-cache.json")) { Log.i(MIX_TAG, it) }, log = { Log.i(MIX_TAG, it) })
@@ -910,6 +921,7 @@ class AppContainer(private val context: Context) {
     fun startYtmAccount() {
         ytmFeed.start()
         ytmLikes.start()
+        ytmScope.launch { lengths.watch() }
         ytmScope.launch {
             try { ytmAccount.restore() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.i(YTM_TAG, "ytm: restore failed (${e.javaClass.simpleName})") }
             while (true) {

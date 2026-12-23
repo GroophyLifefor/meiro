@@ -427,6 +427,7 @@ class LibraryStore(
                     places[j] = change.position
                     if (held.thumbnail.isEmpty()) held = held.copy(thumbnail = remote.thumbnail)
                     if (held.albumThumbnail.isEmpty()) held = held.copy(albumThumbnail = remote.albumThumbnail)
+                    if (held.durationMs == 0L) held = held.copy(durationMs = remote.durationMs)
                     // A newer record carries the reason it was chosen; one that carries none keeps the one held.
                     if (remote.why.isNotEmpty()) held = held.copy(why = remote.why)
                     items[j] = held
@@ -463,6 +464,30 @@ class LibraryStore(
         libs[i] = lib
         save()
         changed
+    }
+
+    /** The reference of every track of the lists that plays from [source] and whose length is not known, each once. */
+    fun withoutLength(source: String): List<String> = snapshot.libs.asSequence().flatMap { it.items }.filter { it.durationMs == 0L }
+        .map { it.activeRef() }.filter { it.first == source && it.second.isNotEmpty() }.map { it.second }.distinct().toList()
+
+    /**
+     * Gives the tracks of the lists that lack a length the one [lengths] holds for their reference on [source], in ms, and
+     * returns how many it filled. It is no change to a list, only something learned about its tracks: it stamps no time
+     * and nothing is sent to the server for it.
+     */
+    fun fillLengths(source: String, lengths: Map<String, Long>): Int = synchronized(lock) {
+        var filled = 0
+        for (i in libs.indices) {
+            val before = filled
+            val items = libs[i].items.map { item ->
+                val (from, ref) = item.activeRef()
+                val length = lengths[ref] ?: 0L
+                if (item.durationMs != 0L || from != source || length <= 0) item else { filled++; item.copy(durationMs = length) }
+            }
+            if (filled > before) libs[i] = libs[i].copy(items = items)
+        }
+        if (filled > 0) save()
+        filled
     }
 
     companion object {
