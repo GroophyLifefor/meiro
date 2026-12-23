@@ -120,11 +120,13 @@ type rowsKey struct {
 func (a *app) syncRows() {
 	r, _ := a.route()
 	s := a.pageState()
-	// Home leads with the day's Daily mix, or the server's Daily Mixes.
+	// Home leads with the day's Daily mix, or the server's Daily Mixes and its
+	// other lists.
 	if r.id == routeHome {
-		if mix, ok := a.homeMixSection(); ok {
+		if mixes := a.homeMixSections(); len(mixes) > 0 {
 			withMix := *s
-			withMix.sections = append([]youtube.MusicSection{mix}, s.sections...)
+			mixes = append(mixes, s.sections...)
+			withMix.sections = mixes
 			s = &withMix
 		}
 	}

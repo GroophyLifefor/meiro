@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -479,8 +480,8 @@ func TestOnlyAGuestMakesItsOwnDailyMix(t *testing.T) {
 	}
 	a.refreshRecommendations()
 	pollUntil(t, a, "the guest's Daily mix", func() bool { return a.settings.DailyMixDate == today() })
-	if section, ok := a.homeMixSection(); !ok || section.Title != "Daily mix" {
-		t.Errorf("a guest's Home leads with %+v, want the device's own Daily mix", section)
+	if sections := a.homeMixSections(); len(sections) != 1 || sections[0].Title != "Daily mix" {
+		t.Errorf("a guest's Home leads with %+v, want the device's own Daily mix", sections)
 	}
 
 	b := recsApp(t)
@@ -518,8 +519,8 @@ func TestFirstReadLeavesTheServersMixes(t *testing.T) {
 // A server that makes more than the Daily Mixes is asked with the device's
 // time zone and given the new kinds of task: once the Daily Mixes are ready,
 // the device fetches the artist's page for the Release Radar's releases and
-// the album's page, each as it came. Home shows the Daylist by the server's
-// name, the Release Radar counting up while it is made and then by its name,
+// the album's page, each as it came. Home shows below the Daily Mixes a
+// "Senin için" shelf with the Daylist by the server's name, the Release Radar counting up while it is made and then by its name,
 // and nothing for the Discover Weekly the server has not started. Like the
 // Daily Mixes, the new lists are the server's: not own lists, never pushed,
 // never offered to add to, no taste signal.
@@ -582,6 +583,14 @@ func TestServerListsBesideTheDailyMixes(t *testing.T) {
 	if tt.HasText("Haftalık Keşif") || tt.HasText("Hazırlanıyor · 2/2") {
 		t.Errorf("Home shows a list that waits, or one still being made: %q", tt.Texts())
 	}
+	texts := tt.Texts()
+	if daily, own := slices.Index(texts, "Daily Mix"), slices.Index(texts, "Senin için"); daily < 0 || own < daily {
+		t.Errorf("Home does not show the \"Senin için\" shelf below the Daily Mix shelf: %q", texts)
+	}
+	want := []string{"Daily Mix: Daily Mix 1, Daily Mix 2", "Senin için: Daylist · Gece, Yeni Çıkanlar Radarı"}
+	if got := shelfCards(a.homeMixSections()); !slices.Equal(got, want) {
+		t.Errorf("Home's shelves = %q, want %q", got, want)
+	}
 	if err := tt.Click("Daylist · Gece"); err != nil {
 		t.Fatalf("no Daylist card to click: %v", err)
 	}
@@ -613,6 +622,39 @@ func TestServerListsBesideTheDailyMixes(t *testing.T) {
 		t.Error("the playlist picker offers a server list")
 	}
 	a.libPicker = nil
+}
+
+// shelfCards writes each shelf as its title and its cards' titles.
+func shelfCards(sections []youtube.MusicSection) []string {
+	var out []string
+	for _, section := range sections {
+		var titles []string
+		for _, item := range section.Items {
+			titles = append(titles, item.Title)
+		}
+		out = append(out, section.Title+": "+strings.Join(titles, ", "))
+	}
+	return out
+}
+
+// A shelf of Home with no card is not shown: "Senin için" without a list to
+// show, the Daily Mix shelf without a mix.
+func TestShelvesWithoutCardsAreHidden(t *testing.T) {
+	a := recsApp(t)
+	a.settings.SyncEmail = "me@example.com"
+	if got := shelfCards(a.homeMixSections()); len(got) != 0 {
+		t.Errorf("with nothing from the server Home leads with %q", got)
+	}
+	a.mixes.day, a.mixes.status = today(), meirosync.MixesBuilding
+	a.mixes.lists = []meirosync.MixList{{List: meirosync.MixListRadar, Status: "waiting"}}
+	if got, want := shelfCards(a.homeMixSections()), []string{"Daily Mix: Daily Mix"}; !slices.Equal(got, want) {
+		t.Errorf("with every list waiting the shelves = %q, want %q", got, want)
+	}
+	a.mixes.status = meirosync.MixesReady
+	a.mixes.lists = []meirosync.MixList{{List: meirosync.MixListRadar, Status: meirosync.MixesBuilding, Total: 2}}
+	if got, want := shelfCards(a.homeMixSections()), []string{"Senin için: Yeni Çıkanlar Radarı"}; !slices.Equal(got, want) {
+		t.Errorf("with only a list being made the shelves = %q, want %q", got, want)
+	}
 }
 
 // The device names its time zone by IANA name: from TZ, else the zone

@@ -30,7 +30,8 @@ import (
 // A server that makes more than the Daily Mixes is asked with the device's
 // time zone, and then makes a Daylist for the part of the day, a Discover
 // Weekly and a Release Radar for the week, once the Daily Mixes are ready, by
-// the same tasks. Each is one list, shown on Home after the Daily Mixes.
+// the same tasks. Each is one list, shown on Home on a shelf of its own,
+// below the Daily Mixes.
 
 const (
 	// mixTimeout bounds one run of the worker. A day's mixes take a few
@@ -297,31 +298,35 @@ func mixSlot(lib library.Library) int {
 	return n
 }
 
-// homeMixSection is what Home leads with: the server's Daily Mixes for an
-// account, or the device's own Daily mix without one. While the server makes
-// today's, a card says how far it is.
-func (a *app) homeMixSection() (youtube.MusicSection, bool) {
+// homeMixSections are the shelves Home leads with: for an account, the
+// server's Daily Mixes and below them its other lists, else the device's own
+// Daily mix. While the server makes today's mixes, a card says how far it is.
+// A shelf with no card is left out.
+func (a *app) homeMixSections() []youtube.MusicSection {
 	if !a.meiroAccount() {
-		return a.dailyMixSection()
+		if section, ok := a.dailyMixSection(); ok {
+			return []youtube.MusicSection{section}
+		}
+		return nil
 	}
 	m := &a.mixes
-	section := youtube.MusicSection{Title: "Daily Mix"}
+	daily := youtube.MusicSection{Title: "Daily Mix"}
 	if m.day == today() && m.status == meirosync.MixesBuilding {
 		status := buildingLine(m.done, m.total)
 		if m.err != "" {
 			status = m.err
 		}
-		section.Items = append(section.Items, youtube.MusicItem{ID: mixCardPrefix, Kind: media.KindPlaylist, Title: "Daily Mix", Subtitle: status})
+		daily.Items = append(daily.Items, youtube.MusicItem{ID: mixCardPrefix, Kind: media.KindPlaylist, Title: "Daily Mix", Subtitle: status})
 	} else {
 		for _, lib := range a.serverMixes() {
-			section.Items = append(section.Items, mixCard(lib))
+			daily.Items = append(daily.Items, mixCard(lib))
 		}
-		if len(section.Items) == 0 && m.err != "" {
-			section.Items = append(section.Items, youtube.MusicItem{ID: mixCardPrefix, Kind: media.KindPlaylist, Title: "Daily Mix", Subtitle: m.err})
+		if len(daily.Items) == 0 && m.err != "" {
+			daily.Items = append(daily.Items, youtube.MusicItem{ID: mixCardPrefix, Kind: media.KindPlaylist, Title: "Daily Mix", Subtitle: m.err})
 		}
 	}
-	section.Items = append(section.Items, a.homeListCards()...)
-	return section, len(section.Items) > 0
+	lists := youtube.MusicSection{Title: "Senin için", Items: a.homeListCards()}
+	return slices.DeleteFunc([]youtube.MusicSection{daily, lists}, func(s youtube.MusicSection) bool { return len(s.Items) == 0 })
 }
 
 // homeListCards are the cards of the server's lists other than the Daily
@@ -402,7 +407,7 @@ func validTZ(name string) bool {
 	return err == nil
 }
 
-// isMixCard says whether a card is one of the Daily Mix cards of Home.
+// isMixCard says whether a card is one of Home's mix or server list cards.
 func isMixCard(item youtube.MusicItem) bool { return strings.HasPrefix(item.ID, mixCardPrefix) }
 
 // openMix opens the mix a card names, among the playlists. The card that
