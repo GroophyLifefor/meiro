@@ -245,6 +245,8 @@ type IconButtonSpec struct {
 	// Container gives a standard icon button a resting container of its own,
 	// as the search that opens into a bar has.
 	Container ui.Color
+	// Content, when set, is the colour of the icon in that container.
+	Content ui.Color
 	// Dimension sets the button's side in DIPs where none of the five sizes
 	// fits, as a play button in a player bar.
 	Dimension float32
@@ -282,6 +284,9 @@ func IconButton(c *ui.Context, spec IconButtonSpec) ui.Element {
 		container, content = spec.Container, sc.OnSurfaceVariant
 		if spec.Container.A != 0 {
 			content = sc.OnSurface
+		}
+		if spec.Content.A != 0 {
+			content = spec.Content
 		}
 		if spec.Toggle && spec.Selected {
 			content = sc.Primary

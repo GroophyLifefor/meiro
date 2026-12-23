@@ -216,13 +216,13 @@ func (a *app) clearance() float32 {
 func (a *app) topBar(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	r, _ := a.route()
-	back := r.isDetail()
+	back := r.isDetail() || r.back
 	padding := float32(pageGutter)
 	if back {
 		padding -= 8
 	}
 	topbar := ui.Row(c).Height(76).PaddingX(padding).Gap(16).AlignItems(ui.Center).Shrink(0).DragWindow()
-	if back {
+	if r.isDetail() {
 		// A page with a hero carries its wash up behind the bar.
 		topbar.Background(sc.PrimaryContainer.Mix(sc.Surface, 0.45))
 	}
@@ -239,9 +239,12 @@ func (a *app) topBar(c *ui.Context) {
 		m3.EmphasizedText(c, m3.HeadlineMedium, title).SingleLine().Tooltip(title).TextColor(sc.OnSurface).Shrink(0)
 		ui.Spacer(c)
 		if r.bare {
-			// Settings has a local filter; Stats has no search entry point.
+			// Settings has a local filter; the others have no search entry point.
 			if r.id == routeSettings {
 				a.settingsSearchBar(c)
+			}
+			if r.back {
+				a.accountButton(c)
 			}
 			return
 		}

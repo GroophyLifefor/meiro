@@ -79,6 +79,7 @@ var settingsRows = []settingsRow{
 
 	{key: "h-about", heading: "About and support"},
 	{key: "about", search: "about credits author fork murat kirazkaya", card: (*app).aboutCard},
+	{key: "feedback", search: "feedback support report a problem bug idea suggestion screenshot contact murat", card: (*app).feedbackCard},
 	{key: "updates", search: "about updates version", card: (*app).updatesCard},
 	{key: "tools", search: "support tools", card: (*app).toolsCard},
 	{key: "logs", search: "logs folder diagnostics", card: (*app).logsCard},

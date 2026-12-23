@@ -73,6 +73,10 @@ type app struct {
 	sync syncer
 	// dislikes is what the listener does not want recommended.
 	dislikes dislikeState
+	// feedback is what the user writes on the feedback page, and chooseImages
+	// asks which pictures to add to it; tests replace it.
+	feedback     feedbackState
+	chooseImages func(parent *mygo.Window) ([]string, error)
 	// device is the machine's name, which plays and downloads report as the
 	// device they happened on.
 	device string
@@ -321,6 +325,7 @@ func newApp() *app {
 		}()
 	}
 	a.sleep = sleep
+	a.chooseImages = openImageDialog
 	a.openPath = func(path string) error { return a.desktop.openPath(path) }
 	a.account = newAccountState(func(auth *youtube.CookieAuth) *youtube.Client {
 		return youtube.NewClient(youtube.Options{CookieAuth: auth})

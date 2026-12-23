@@ -156,12 +156,17 @@ func (t tee) Write(p []byte) (int, error) {
 }
 
 // secretPatterns match what must never reach a log: cookie and authorization
-// headers whole, the values of the session cookies YouTube uses, and
-// key=value pairs that name a token or a password.
+// headers whole, the values of the session cookies YouTube uses, key=value and
+// JSON pairs that name a token or a password, bearer tokens, all of a
+// googlevideo.com address after the host, which is signed for the listener and
+// holds their IP address, and e-mail addresses.
 var secretPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\b((?:set-)?cookie|authorization|proxy-authorization)(\s*[:=]\s*)[^\r\n]*`),
 	regexp.MustCompile(`\b((?:__Secure-|__Host-)?(?:[1-3]P)?(?:SAPISID|APISID|SID|HSID|SSID|SIDCC|LOGIN_INFO|PSID|PSIDCC|PSIDTS|PAPISID))(=)[^;\s"']+`),
-	regexp.MustCompile(`(?i)\b(SAPISIDHASH|[\w-]*(?:token|secret|password|passwd|api[_-]?key))(\s*[:=]\s*)[^\s,;"'&]+`),
+	regexp.MustCompile(`(?i)\b(SAPISIDHASH|[\w-]*(?:token|secret|password|passwd|api[_-]?key))(["']?\s*[:=]\s*["']?)[^\s,;"'&]+`),
+	regexp.MustCompile(`(?i)\b(bearer)(\s+)[\w.~+/=-]+`),
+	regexp.MustCompile(`(?i)(googlevideo\.com(?::\d+)?)(/|%2F)[^\s"'<>]+`),
+	regexp.MustCompile(`()()[\p{L}\p{N}._%+-]+(?:@|%40)[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}`),
 }
 
 // Redacted is what stands in for a secret.

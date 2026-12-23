@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.18] - 2026-12-23
+
+### Added
+
+- **Send feedback from the app.** "Feedback" in the account menu, and in Settings under "About and support", opens a page to write what went wrong or what you would like, with up to three screenshots: pick JPEG, PNG or WebP files, or paste an image with Ctrl+V. It goes to Murat through your Meiro account, with Meiro's log files, from which passwords, cookies, e-mail addresses and the signed addresses of songs are left out. If it cannot be sent, what you wrote stays on the page to try again. A Meiro server that is too old to take feedback says so.
+
+### Changed
+
+- **The log keeps less about you.** E-mail addresses and the signed part of YouTube's audio addresses, which holds your IP address, no longer reach Meiro's log files.
+
 ## [0.4.17] - 2026-12-23
 
 ### Added

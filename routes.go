@@ -42,6 +42,9 @@ const (
 	// routeHistory is every play of the account, day by day. It is reached
 	// from the stats and from the settings, and has no place on the rail.
 	routeHistory
+	// routeFeedback is where the user writes to the people who make Meiro. It
+	// is reached from the account menu and from the settings.
+	routeFeedback
 )
 
 // loader reads a page's content. partial, when the loader can use it, shows
@@ -101,6 +104,9 @@ type route struct {
 	// search field, which finds music and nothing here, and the account, which
 	// the settings already offer as a card. Settings has its own local filter.
 	bare bool
+	// back gives a page that is not a detail page the Back button of one, and
+	// a bare one the account, which it is opened from.
+	back bool
 }
 
 // refreshable pages load their content, which can change under them.
@@ -228,6 +234,10 @@ func appRoutes() []route {
 		{
 			id: routeHistory, pattern: "/history", title: "Listening history", heading: heading("Listening history"), nav: routeSettings, bare: true,
 			view: (*app).historyPage, open: (*app).openHistory,
+		},
+		{
+			id: routeFeedback, pattern: "/feedback", title: "Feedback", heading: heading("Feedback"), nav: routeSettings, bare: true, back: true,
+			view: (*app).feedbackPage, open: (*app).openFeedback,
 		},
 	}
 }

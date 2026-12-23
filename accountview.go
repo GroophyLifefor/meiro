@@ -10,7 +10,7 @@ import (
 )
 
 // accountButton is the Meiro account's picture in the top bar, which opens a
-// menu of the account, the settings and the sign-in. The account is the one on
+// menu of the account, the settings, the feedback and the sign-in. The account is the one on
 // the Meiro server; a YouTube Music session is a provider's and lives in
 // Settings.
 func (a *app) accountButton(c *ui.Context) {
@@ -46,6 +46,10 @@ func (a *app) accountButton(c *ui.Context) {
 		if m3.MenuItem(c, "Settings", m3.IconSettings).Clicked() {
 			a.menuOpen = false
 			a.navigate(routeSettings)
+		}
+		if m3.MenuItem(c, "Feedback", m3.IconFeedback).Clicked() {
+			a.menuOpen = false
+			a.navigate(routeFeedback)
 		}
 		if email != "" {
 			if m3.MenuItem(c, "Sign out", m3.IconLogout).Clicked() {

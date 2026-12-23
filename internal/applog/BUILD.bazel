@@ -4,6 +4,7 @@ go_library(
     name = "applog",
     srcs = [
         "applog.go",
+        "bundle.go",
         "lazy.go",
     ],
     importpath = "github.com/elianiva/meiro/internal/applog",
@@ -12,6 +13,9 @@ go_library(
 
 go_test(
     name = "applog_test",
-    srcs = ["applog_test.go"],
+    srcs = [
+        "applog_test.go",
+        "bundle_test.go",
+    ],
     embed = [":applog"],
 )

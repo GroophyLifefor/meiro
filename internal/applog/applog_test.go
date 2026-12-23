@@ -61,13 +61,27 @@ func TestRedactsSecrets(t *testing.T) {
 		{"cookie file has __Secure-3PSID=g.a000secret; path=/", "__Secure-3PSID=" + Redacted},
 		{"refresh_token=tok-123 ok", "refresh_token=" + Redacted + " ok"},
 		{"playing track vid=abc, cookie jar empty", "playing track vid=abc, cookie jar empty"},
+		{`body {"token":"tok-123","ok":true}`, `{"token":"` + Redacted + `","ok":true}`},
+		{"sent Bearer tok-123", "sent Bearer " + Redacted},
+		{"signed in as murat.k+x@mail.example.com.", "signed in as " + Redacted + "."},
+		{"GET /users?email=murat.k%40example.com&x=1", "email=" + Redacted + "&x=1"},
+		{
+			`open https://rr3---sn-4g5e.googlevideo.com/videoplayback?expire=17&ip=1.2.3.4&sig=AJf-sig: 403 Forbidden`,
+			"open https://rr3---sn-4g5e.googlevideo.com/" + Redacted + " 403 Forbidden",
+		},
+		{"hls https://manifest.googlevideo.com/api/manifest/ip/1.2.3.4/sig/AJf-sig/x.m3u8", "googlevideo.com/" + Redacted},
+		{"url=https%3A%2F%2Frr1.googlevideo.com%2Fvideoplayback%3Fsig%3DAJf-sig end", "googlevideo.com%2F" + Redacted + " end"},
+		// What a report is read for stays.
+		{"lookup rr3---sn-4g5e.googlevideo.com: no such host", "lookup rr3---sn-4g5e.googlevideo.com: no such host"},
+		{"/go/pkg/mod/github.com/egoist/mygo@v0.7.1/ui/window.go:751 +0x1c", "/egoist/mygo@v0.7.1/ui/window.go:751 +0x1c"},
+		{"golang.org/x/exp@v0.0.0-20260101120000-abcdef123456/x.go:1", "exp@v0.0.0-20260101120000-abcdef123456/x.go:1"},
 	}
 	for _, c := range cases {
 		got := Redact(c.in)
 		if !strings.Contains(got, c.kept) {
 			t.Errorf("Redact(%q) = %q, want it to contain %q", c.in, got, c.kept)
 		}
-		for _, secret := range []string{"abc123", "zzz9", "deadbeef", "a000secret", "tok-123"} {
+		for _, secret := range []string{"abc123", "zzz9", "deadbeef", "a000secret", "tok-123", "murat.k", "1.2.3.4", "AJf-sig"} {
 			if strings.Contains(got, secret) {
 				t.Errorf("Redact(%q) = %q still has %q", c.in, got, secret)
 			}

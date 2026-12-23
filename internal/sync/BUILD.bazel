@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "changes.go",
         "events.go",
+        "feedback.go",
         "imports.go",
         "links.go",
         "mixes.go",
@@ -27,6 +28,7 @@ go_test(
     srcs = [
         "changes_test.go",
         "events_test.go",
+        "feedback_test.go",
         "imports_test.go",
         "mixes_test.go",
         "signals_test.go",

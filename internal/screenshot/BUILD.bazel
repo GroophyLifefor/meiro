@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "screenshot",
+    srcs = [
+        "orientation.go",
+        "screenshot.go",
+    ],
+    importpath = "github.com/elianiva/meiro/internal/screenshot",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "@org_golang_x_image//draw",
+        "@org_golang_x_image//webp",
+    ],
+)
+
+go_test(
+    name = "screenshot_test",
+    srcs = ["screenshot_test.go"],
+    embed = [":screenshot"],
+)

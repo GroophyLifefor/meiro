@@ -2,6 +2,7 @@ package report
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -41,5 +42,11 @@ func TestURLFillsTheBugReportForm(t *testing.T) {
 		if got := q.Get(key); got != want {
 			t.Errorf("%s = %q, want %q", key, got, want)
 		}
+	}
+}
+
+func TestSystemNamesTheVersion(t *testing.T) {
+	if got := System(); !regexp.MustCompile(`^(Linux|macOS|Windows) \d+`).MatchString(got) {
+		t.Errorf("System() = %q", got)
 	}
 }

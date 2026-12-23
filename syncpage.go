@@ -403,6 +403,7 @@ func (a *app) signOutSync() {
 	s.events.stop()
 	s.pullEventsAgain = false
 	a.dislikes.load.stop()
+	a.feedback.send.stop()
 	a.stopMixes()
 	a.stopImport()
 	// A clearing that never reached the server belongs to the account just
@@ -456,6 +457,7 @@ func (a *app) endSyncSession(err error) bool {
 	s.events.stop()
 	s.pullEventsAgain = false
 	a.dislikes.load.stop()
+	a.feedback.send.stop()
 	a.stopMixes()
 	a.stopImport()
 	s.token = ""
