@@ -104,6 +104,9 @@ class ListImportTest {
         lib.before = { lines += p.import.state.value.line }
         p.run(force = true)
         assertEquals(listOf("Listeler aktarılıyor", "Listeler aktarılıyor · 0/2", "Listeler aktarılıyor · 1/2"), lines)
+        nextDay(); lines.clear(); lib.lists["PL1"] = listOf("x", "z"); lib.lists["PL2"] = listOf("y")
+        p.run()
+        assertEquals("a later day says nothing until something new comes over", listOf(null, null, null, null, "Listeler aktarılıyor · 2/3"), lines)
     }
 
     @Test fun aSecondDeviceTakesTurnsAndMakesNothingTwice() {

@@ -192,7 +192,8 @@ class ListImport(
         for (gone in libraries.deleted()) if (gone.provider == ListOrigin.YTM) {
             remember { m -> m.copy(lists = m.lists + (gone.providerId to (m.lists[gone.providerId] ?: ImportedList(gone.providerId)).copy(removed = true))) }
         }
-        if (force) _state.value = ImportState(showing = true)
+        // The first import shows from its start; a later day's look only once it brings something over.
+        if (force || memory.lists.isEmpty()) _state.value = ImportState(showing = true)
         val told = HashMap<String, Set<String>>() // what the server has been told of each list
         if (acc != null) for ((id, l) in serverLists) told[id] = l
         val entries = readLibrary(source)
