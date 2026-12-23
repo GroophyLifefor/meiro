@@ -2,6 +2,7 @@ package com.muratkirazkaya.meiro.sync
 
 import com.muratkirazkaya.meiro.data.MemoryPersistence
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.*
@@ -48,6 +49,47 @@ class OutboxTest {
         val r = o.push(client(f))
         assertNull(r.error); assertEquals(2, r.sent)
         assertEquals(0, o.eventCount())
+    }
+
+    // TestAnIncompleteTrackHoldsNothingBack
+    @Test fun anIncompleteTrackHoldsNothingBack() = runBlocking {
+        val f = fake()
+        f.refuse = { _, body -> if (body.contains("\"artist\":\"\"")) 400 else 0 }
+        fun bad(id: String) = sampleEvent(id).let { it.copy(track = it.track.copy(artist = "")) }
+        val whole = sampleEvent("x").track
+        val broken = bad("y").track
+        fun old(kind: String, batch: String) = Refused(kind, 400, "", 2, batch)
+        val evs = ListSerializer(Event.serializer()); val dls = ListSerializer(Download.serializer())
+        val store = MemoryPersistence()
+        store.saveOutboxJson(SyncJson.encodeToString(OutboxFile.serializer(), OutboxFile(refused = listOf(
+            old("events", SyncJson.encodeToString(evs, listOf(sampleEvent("old-1"), bad("old-2"), sampleEvent("old-3")))),
+            old("downloads", SyncJson.encodeToString(dls, listOf(Download(whole), Download(broken)))),
+            old("library items", SyncJson.encodeToString(LibraryItems.serializer(), LibraryItems("lib", listOf(LibraryItem(whole.copy(providerTrackId = "other")), LibraryItem(broken))))),
+            old("events", SyncJson.encodeToString(evs, listOf(sampleEvent("sound-but-refused")))), // for another reason: stays
+        ))))
+        val o = Outbox(store)
+        o.addEvent(sampleEvent("new-1")); o.addEvent(bad("new-2"))
+        o.setDownloads(listOf(Download(whole), Download(broken)))
+
+        val r = o.push(client(f))
+        assertNull(r.error)
+        assertEquals("3 plays, 1 list item and 1 download", 5, r.sent)
+        assertEquals(listOf("new-1", "old-1", "old-3"), f.playIds().sorted())
+        fun check(count: Int) {
+            assertEquals(0, o.pending())
+            assertEquals(2, o.refused().size)
+            assertEquals(Outbox.INCOMPLETE_REASON, o.refused()[1].error)
+            assertEquals(count, o.refused()[1].count)
+        }
+        check(2)
+        val requests = f.requests
+        assertNull(o.push(client(f)).error)
+        assertEquals("a second push asks nothing", requests, f.requests)
+        o.addEvent(bad("later"))
+        assertNull(o.push(client(f)).error)
+        check(3)
+        // What was set aside is on disk too.
+        assertEquals(o.refused(), Outbox(store).refused())
     }
 
     // TestALargeQueueGoesOutInBatches
@@ -239,7 +281,7 @@ class OutboxTest {
         }
         val o = Outbox()
         for (lib in listOf("gone", "kept")) {
-            o.addLibraryItems(lib, (0..Outbox.MAX_BATCH).map { LibraryItem(Track(provider = "ytm", providerTrackId = lib + it), 0, "", Instant.ofEpochSecond(1)) })
+            o.addLibraryItems(lib, (0..Outbox.MAX_BATCH).map { LibraryItem(Track(provider = "ytm", providerTrackId = lib + it, title = "S", artist = "A"), 0, "", Instant.ofEpochSecond(1)) })
         }
         val r = o.push(client(f))
         assertNull("a 404 stopped the push: ${r.error}", r.error)

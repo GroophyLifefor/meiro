@@ -48,7 +48,10 @@ data class Track(
     val isrc: String = "",
     val thumbnail: String = "",
     @SerialName("album_thumbnail") val albumThumbnail: String = "",
-)
+) {
+    /** The server refuses a batch that holds a track without one of these (`Track.Complete`). */
+    val complete: Boolean get() = provider.isNotEmpty() && providerTrackId.isNotEmpty() && title.isNotEmpty() && artist.isNotEmpty()
+}
 
 /** `TrackFor`: provider defaults to ytm; the id is the key playback uses, or the page URL when there is none. */
 fun trackFor(source: String, key: String, url: String, title: String, artist: String, durationMs: Long): Track =

@@ -190,7 +190,7 @@ class SyncEngineTest {
             val a = device(s)
             val mine = a.libraries.create("Mine")
             a.addSong(mine.id, "keep")
-            fun track(id: String) = Track("ytm", id, id)
+            fun track(id: String) = Track("ytm", id, id, "Artist")
             val old = now.minus(Duration.ofHours(1))
             s.libs["stale-list"] = FakeMeiroServer.Rec(Library("stale-list", "custom", name = "Stale", updatedAt = old), 1)
             s.items["stale-list|ytm|s0"] = FakeMeiroServer.Rec(ChangedItem("stale-list", track("s0"), 0, "", old, false, 2), 2)

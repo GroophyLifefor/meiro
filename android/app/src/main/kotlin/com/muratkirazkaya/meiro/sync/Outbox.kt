@@ -214,15 +214,64 @@ class Outbox(
     }
 
     /**
+     * Passes over the records whose track has no title or artist, which the server refuses together with all beside them
+     * (`setIncompleteAside`). A play is kept aside in one refused entry; a list's item or a download is only left out,
+     * and every sync queues it again. Batches refused earlier for such a record are taken apart once: their sound
+     * records go back in the queue.
+     */
+    private fun setIncompleteAside() = synchronized(lock) {
+        val aside = mutableListOf<Event>()
+        val again = mutableListOf<Event>()
+        val items = mutableListOf<LibraryItems>()
+        val refused = file.refused.filterNot { r ->
+            when (r.kind) {
+                "events" -> {
+                    val (whole, broken) = decoded(evSer, r.batch).orEmpty().partition { it.track.complete }
+                    if (broken.isNotEmpty()) { aside += broken; again += whole }
+                    broken.isNotEmpty()
+                }
+                "library items" -> {
+                    val batch = decoded(LibraryItems.serializer(), r.batch)
+                    val (whole, broken) = batch?.items.orEmpty().partition { it.track.complete }
+                    if (batch != null && broken.isNotEmpty()) items += LibraryItems(batch.libraryId, whole)
+                    broken.isNotEmpty()
+                }
+                // Every sync queues all the downloads afresh.
+                "downloads" -> decoded(dlSer, r.batch).orEmpty().any { !it.track.complete }
+                else -> false
+            }
+        }.toMutableList()
+        val (events, broken) = file.events.partition { it.track.complete }
+        aside += broken
+        val groups = file.libraryItems.map { g -> g.copy(items = g.items.filter { it.track.complete }) }
+        val downloads = file.downloads.filter { it.track.complete }
+        val passed = file.libraryItems.sumOf { it.items.size } - groups.sumOf { it.items.size } + file.downloads.size - downloads.size
+        if (passed == 0 && broken.isEmpty() && refused.size == file.refused.size) return@synchronized
+
+        val kept = aside.distinctBy { it.clientEventId }
+        // The entry of an earlier push was taken apart above, so there is only ever this one.
+        if (kept.isNotEmpty()) refused += Refused("events", 0, INCOMPLETE_REASON, kept.size, SyncJson.encodeToString(evSer, kept), clock.now())
+        // Nothing new: the one entry was only taken apart and put together again.
+        val sameAside = passed == 0 && broken.isEmpty() && again.isEmpty() && items.isEmpty() && refused.size == file.refused.size
+        if (sameAside) return@synchronized
+        file = file.copy(events = events, libraryItems = groups, downloads = downloads, refused = refused)
+        changed()
+        for (e in again) addEvent(e)
+        for (g in items) addLibraryItems(g.libraryId, g.items)
+        SyncLog.log("sync: ${kept.size} plays set aside and $passed other records passed over, their tracks have no title or artist; ${again.size} plays queued again")
+    }
+
+    /** Result of [push]: how many records the server took, and the failure that stopped the push (if any). */
+    data class PushResult(val sent: Int, val error: Throwable?)
+
+    /**
      * Sends everything that waits, in batches, oldest first (`Push`). A 200 takes the batch out of the queue. A batch
      * refused as malformed (400 or 422) would be refused every time and hold up all that follows, so it moves to the
      * refused list and the push goes on. Any other failure, a 401 included, stops the push and everything stays.
      * Returns how many records were taken this time and the failure that stopped the push, if any.
      */
-    /** Result of [push]: how many records the server took, and the failure that stopped the push (if any). */
-    data class PushResult(val sent: Int, val error: Throwable?)
-
     suspend fun push(c: MeiroClient): PushResult {
+        setIncompleteAside()
         val snap = snapshot()
         var sent = 0
         try {
@@ -314,6 +363,12 @@ class Outbox(
         const val MAX_EVENTS = 5000
         /** Caps the refused batches kept for a look. */
         const val MAX_REFUSED = 50
+
+        /** Why a play without a title or artist is kept aside instead of sent. */
+        const val INCOMPLETE_REASON = "the track has no title or artist"
+
+        private fun <T> decoded(ser: kotlinx.serialization.KSerializer<T>, json: String): T? =
+            try { SyncJson.decodeFromString(ser, json) } catch (_: Exception) { null }
 
         private val libsSer = kotlinx.serialization.builtins.ListSerializer(Library.serializer())
         private val dlSer = kotlinx.serialization.builtins.ListSerializer(Download.serializer())
