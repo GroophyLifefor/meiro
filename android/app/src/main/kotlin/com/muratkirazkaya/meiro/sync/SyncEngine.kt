@@ -41,15 +41,22 @@ import kotlin.coroutines.cancellation.CancellationException
 /** The identity the server knows a list by: the one it gave a list that came from it, else derived from the local id. */
 fun libraryServerId(localId: String, serverId: String): String = serverId.ifEmpty { Ids.libraryId(localId) }
 
-/** A 401 from any call made with the session token: the session ended (tokens last 30 days, no refresh). */
+/** A 401 from any call made with the session token: the session ended (signed out, or the account was disabled or deleted). */
 fun sessionEnded(e: Throwable?): Boolean = e is ApiException && e.status == 401
 
 /** What the card says once the server no longer takes the session token. */
 const val SESSION_ENDED_MESSAGE = "Oturumun bitti. Eşitlemeye devam etmek için yeniden giriş yap."
 
+/** What the server says of a sign in to a disabled account with the right password. */
+const val ACCOUNT_DISABLED_MESSAGE = "Hesabın devre dışı. Murat'tan iste."
+/** Too many failed sign-ins for the e-mail from this address. */
+const val TOO_MANY_TRIES_MESSAGE = "Çok fazla deneme. Biraz sonra yeniden dene."
+
 /** One line for a failure (`syncMessage`). */
 fun syncMessage(e: Throwable): String {
     if (e is ApiException && e.status == 401) return "E-posta ya da şifre yanlış"
+    if (e is ApiException && e.status == 403) return ACCOUNT_DISABLED_MESSAGE
+    if (e is ApiException && e.status == 429) return TOO_MANY_TRIES_MESSAGE
     if (e is ApiException && e.status in 400..499) return "Giriş yapılamadı"
     return "Sunucuya ulaşılamadı, adresi kontrol et"
 }

@@ -1021,6 +1021,21 @@ class AppContainer(private val context: Context) {
         }
     }
 
+    /** Whether this version is too old for the server (sync/AppUpdate.kt); asked at each start, with or without an account. */
+    val updates: com.muratkirazkaya.meiro.sync.UpdateCheck by lazy {
+        val p = context.getSharedPreferences("meiro-update", Context.MODE_PRIVATE)
+        com.muratkirazkaya.meiro.sync.UpdateCheck(
+            installed = appVersion(),
+            ask = { com.muratkirazkaya.meiro.sync.MeiroClient(engine.settings.syncUrl).appVersions() },
+            load = { if (p.contains("hard")) com.muratkirazkaya.meiro.sync.AppVersions(p.getString("soft", "").orEmpty(), p.getString("hard", "").orEmpty()) else null },
+            save = { p.edit().putString("soft", it.soft).putString("hard", it.hard).apply() },
+            closedOn = { p.getString("closedOn", "").orEmpty() },
+            saveClosedOn = { p.edit().putString("closedOn", it).apply() },
+            today = { java.time.LocalDate.now().toString() },
+            log = { Log.i(TAG, it) },
+        )
+    }
+
     /** The app's own version, as the package names it. */
     fun appVersion(): String = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
 

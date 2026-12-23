@@ -84,6 +84,9 @@ class MeiroClient(
     suspend fun login(email: String, password: String): String =
         post("/api/v1/auth/login", LoginReq.serializer(), LoginReq(email, password), LoginResp.serializer())!!.token
 
+    /** Which versions of the phone app the server asks for (`GET /app-version`); needs no account. */
+    suspend fun appVersions(): AppVersions = get("/api/v1/app-version?platform=android", AppVersions.serializer())
+
     /** Sends plays; returns which the server took and which it had already. */
     suspend fun pushEvents(events: List<Event>): Pair<List<String>, List<String>> {
         val r = post("/api/v1/sync/events", EventsReq.serializer(), EventsReq(events), EventsResp.serializer())!!

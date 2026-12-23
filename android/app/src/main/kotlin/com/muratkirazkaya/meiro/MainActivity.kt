@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
                 lifecycleScope.launch {
                     val c = app.container()
                     c.mixes.setVisible(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
+                    launch { c.updates.refresh() }
                     c.sync("foreground")
                     c.mixes.refresh("foreground")
                 }

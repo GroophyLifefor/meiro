@@ -130,7 +130,7 @@ fun MeiroApp(app: MeiroApplication, boot: com.muratkirazkaya.meiro.ui.screens.Th
     MeiroTheme(darkTheme = dark, colors = colors) {
         val sb = WindowInsets.systemBars.asPaddingValues()
         val bars = SystemBars(sb.calculateTopPadding(), sb.calculateBottomPadding())
-        if (c == null) Box(Modifier.fillMaxSize().background(Meiro.colors.surface)) else AppRoot(c, bars)
+        if (c == null) Box(Modifier.fillMaxSize().background(Meiro.colors.surface)) else UpdateGate(c, bars) { AppRoot(c, bars) }
     }
 }
 
@@ -145,6 +145,23 @@ private fun ThemedStatusBar(dark: Boolean) {
             it.isAppearanceLightNavigationBars = !dark
         }
         onDispose {}
+    }
+}
+
+/**
+ * What the server says of this version comes before everything, signed in or not: a version it no longer takes shows only
+ * the block (back leaves the app, what plays goes on), an older one the notice over the app until it is closed.
+ */
+@Composable
+private fun UpdateGate(c: AppContainer, bars: SystemBars, content: @Composable () -> Unit) {
+    val need by c.updates.need.collectAsState()
+    if (need == com.muratkirazkaya.meiro.sync.UpdateNeed.Hard) { com.muratkirazkaya.meiro.ui.screens.UpdateBlockScreen(c.appVersion(), bars); return }
+    Box(Modifier.fillMaxSize()) {
+        content()
+        SheetPresence(if (need == com.muratkirazkaya.meiro.sync.UpdateNeed.Soft) Unit else null) {
+            BackHandler { c.updates.dismiss() }
+            com.muratkirazkaya.meiro.ui.screens.UpdateNoticeSheet(c.appVersion(), bars) { c.updates.dismiss() }
+        }
     }
 }
 
