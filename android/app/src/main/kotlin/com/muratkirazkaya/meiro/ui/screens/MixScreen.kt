@@ -50,6 +50,11 @@ const val MIX_NOTE = "Neden önerildiği her şarkının altında. Bir şarkıy�
 /** The note over the tracks of a Daily Mix the server made: it makes them, the same on every device. */
 const val SERVER_MIX_NOTE = "Neden önerildiği her şarkının altında. Meiro sunucusu her gün yeniden yapar, her cihazda aynı."
 
+/** The notes over the tracks of the server's other lists, each saying when it makes it again (the mock's `SLIST`). */
+const val DAYLIST_NOTE = "Neden önerildiği her şarkının altında. Meiro sunucusu günde dört kez, günün saatine göre yeniden yapar, her cihazda aynı."
+const val DISCOVER_NOTE = "Neden önerildiği her şarkının altında. Meiro sunucusu her pazartesi yeniden yapar, her cihazda aynı."
+const val RADAR_NOTE = "Neden önerildiği her şarkının altında. Meiro sunucusu her cuma yeniden yapar, her cihazda aynı."
+
 /** The mix page's cover: the mix's own gradient, not a picture (the mock's `.big` with the `.mix` background). */
 val MixCover = CoverSpec(brush = MixBrush)
 

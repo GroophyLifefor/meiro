@@ -174,9 +174,12 @@ class YtmClient(
     }
 
     /** `GetAlbum` (`browse.go:196`): an album page, `MPR...` or a privately owned release. */
-    suspend fun album(id: String): BrowsePage {
+    suspend fun album(id: String): BrowsePage = YtmBrowse.parse(albumRaw(id))
+
+    /** `AlbumRaw`: the request [album] makes, the browse response as it came (the server's Release Radar reads it). */
+    suspend fun albumRaw(id: String): String {
         require(isAlbumId(id)) { "youtube: invalid album ID \"$id\"" }
-        return YtmBrowse.parse(execute("browse", JSONObject().put("browseId", id)))
+        return execute("browse", JSONObject().put("browseId", id))
     }
 
     /** `GetArtist` (`browse.go:189`): an artist page, `UC...` or a privately owned artist. */

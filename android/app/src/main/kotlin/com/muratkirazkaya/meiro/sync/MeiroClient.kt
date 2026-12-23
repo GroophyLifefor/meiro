@@ -160,12 +160,22 @@ class MeiroClient(
 
     // ---- the server's Daily Mixes (internal/sync/mixes.go) ---------------------------------------------------
 
-    /** The mixes of [day], the phone's local date as YYYY-MM-DD (`FetchMixes`). The first ask of a day starts making them. */
-    suspend fun fetchMixes(day: String): Mixes = get("/api/v1/mixes?day=$day", Mixes.serializer())
+    /**
+     * The mixes of [day], the phone's local date as YYYY-MM-DD, in the time zone [tz], an IANA name (`FetchMixes`). The
+     * first ask of a day starts making them; with [tz] the server makes its other lists too (the Daylist, Haftalık Keşif,
+     * Yeni Çıkanlar Radarı) once the Daily Mixes are ready, and says where each stands in [Mixes.lists].
+     */
+    suspend fun fetchMixes(day: String, tz: String = ""): Mixes =
+        get("/api/v1/mixes?day=$day" + if (tz.isNotEmpty()) "&tz=" + enc(tz) else "", Mixes.serializer())
 
-    /** Leases up to [limit] of the tasks that wait (`LeaseMixTasks`); none is an empty answer: every task is leased or done. */
+    /**
+     * Leases up to [limit] of the tasks that wait, of the kinds this phone can fetch (`LeaseMixTasks`); none is an empty
+     * answer: every task is leased or done.
+     */
     suspend fun leaseMixTasks(limit: Int): List<MixTask> =
-        execute(builder("/api/v1/mixes/tasks/lease?limit=$limit").post(ByteArray(0).toRequestBody(null)).build(), ListSerializer(MixTask.serializer()))!!
+        execute(builder("/api/v1/mixes/tasks/lease?limit=$limit&kinds=" + enc(MixTaskKind.LEASED.joinToString(","))).post(ByteArray(0).toRequestBody(null)).build(), ListSerializer(MixTask.serializer()))!!
+
+    private fun enc(v: String) = java.net.URLEncoder.encode(v, "UTF-8").replace("+", "%20")
 
     /** Sends the provider's response to a task as it came, compressed (`AnswerMixTask`). */
     suspend fun answerMixTask(id: String, raw: ByteArray): MixProgress {
@@ -178,7 +188,7 @@ class MeiroClient(
     suspend fun failMixTask(id: String, reason: String): MixProgress =
         post(mixTaskPath(id), MixFailure.serializer(), MixFailure(reason), MixProgress.serializer())!!
 
-    private fun mixTaskPath(id: String) = "/api/v1/mixes/tasks/" + java.net.URLEncoder.encode(id, "UTF-8").replace("+", "%20")
+    private fun mixTaskPath(id: String) = "/api/v1/mixes/tasks/" + enc(id)
 
     companion object {
         const val MAX_CHANGES = 1000

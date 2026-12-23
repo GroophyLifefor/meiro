@@ -692,7 +692,7 @@ class AppContainer(private val context: Context) {
     val mixBusy: StateFlow<Boolean> = _mixBusy
 
     /**
-     * The server's Daily Mixes (sync/Mixes.kt): with a Meiro account the server makes them and this phone fetches the
+     * The server's Daily Mixes and its other lists (sync/Mixes.kt): with a Meiro account the server makes them and this phone fetches the
      * YouTube Music pages it asks for, with the anonymous client and the Daily mix's pause before each request. One
      * worker for the app, running only while the app is visible (MainActivity) and asked when Home shows.
      */
@@ -705,8 +705,11 @@ class AppContainer(private val context: Context) {
                 override suspend fun related(videoId: String) = ytm.relatedRaw(videoId)
                 override suspend fun search(query: String) = ytm.searchRaw(query)
                 override suspend fun artist(browseId: String) = ytm.artistRaw(browseId)
+                override suspend fun album(browseId: String) = ytm.albumRaw(browseId)
             },
             today = { java.time.LocalDate.now().toString() },
+            // The server's Daylist and weeks go by the phone's own time zone.
+            tz = { com.muratkirazkaya.meiro.sync.MixWorker.zoneName(java.time.ZoneId.systemDefault()) },
             pauseMs = DailyMixMaker.PAUSE_YOUTUBE_MS,
             // The mixes are lists on the server now: the sync brings them.
             onReady = { engine.pullChanges(); engine.settled() },

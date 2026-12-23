@@ -55,6 +55,24 @@ class ServerMixSyncTest {
         assertEquals(0, d.outbox.pending())
     }
 
+    /** The Daylist, Haftalık Keşif and Yeni Çıkanlar Radarı come in as the Daily Mixes do and are never sent back either. */
+    @Test fun theServersOtherListsComeInAndAreNeverSentBack() {
+        val d = Device()
+        d.libraries.create("Mine")
+        val lists = listOf("daylist" to "Daylist · Akşam", "discover-weekly" to "Haftalık Keşif", "release-radar" to "Yeni Çıkanlar Radarı")
+        d.engine.mergeChanges(Changes(
+            libraries = lists.mapIndexed { i, (pid, name) -> ChangedLibrary("srv-$pid", "custom", "meiro", pid, name, "", t0, false, 1L + i, subtitle = "A ve B") },
+            items = lists.mapIndexed { i, (pid, _) -> ChangedItem("srv-$pid", Track("ytm", "v$i", "Song $i", "A"), 0, "", t0, false, 10L + i, reason = "yeni single · Song $i (2026)") },
+            next = 12,
+        ), migrate = false)
+        val got = d.libraries.list().filter { it.serverMade }
+        assertEquals(lists.map { it.first }.toSet(), got.map { it.origin.providerId }.toSet())
+        assertEquals("yeni single · Song 2 (2026)", got.single { it.origin.providerId == "release-radar" }.items.single().why)
+        val snap = d.engine.syncSnapshot()
+        assertEquals(listOf("Mine"), snap.libraries.map { it.name })
+        assertFalse(snap.items.any { it.libraryId.startsWith("srv-") })
+    }
+
     @Test fun aNoteStillWinsOverAReason() {
         val d = Device()
         val c = mixChanges()

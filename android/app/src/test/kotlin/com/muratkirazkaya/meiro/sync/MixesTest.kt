@@ -92,13 +92,14 @@ class FakeMixServer : Dispatcher() {
     }
 }
 
-/** YouTube Music pages made up from the task: "related:<id>", "search:<q>", "artist:<id>"; [fail] makes some throw. */
+/** YouTube Music pages made up from the task: "related:<id>", "search:<q>", "artist:<id>", "album:<id>"; [fail] makes some throw. */
 class FakePages(var fail: (String) -> Boolean = { false }) : MixPages {
     val asked = CopyOnWriteArrayList<String>()
     private fun page(s: String): String { asked += s; if (fail(s)) throw IOException("youtube: browse answered HTTP 500"); return """{"page":"$s"}""" }
     override suspend fun related(videoId: String) = page("related:$videoId")
     override suspend fun search(query: String) = page("search:$query")
     override suspend fun artist(browseId: String) = page("artist:$browseId")
+    override suspend fun album(browseId: String) = page("album:$browseId")
 }
 
 class MixClientTest {
@@ -284,6 +285,7 @@ class MixWorkerTest {
             override suspend fun related(videoId: String): String { gate.await(); return "{}" }
             override suspend fun search(query: String): String { gate.await(); return "{}" }
             override suspend fun artist(browseId: String): String { gate.await(); return "{}" }
+            override suspend fun album(browseId: String): String { gate.await(); return "{}" }
         }
         s.leasesExpire = true
         val w = MixWorker(CoroutineScope(SupervisorJob() + Dispatchers.IO), { MeiroClient(s.url, "TOKEN") }, slow, { "2026-12-17" }, 0).also { it.setVisible(true) }

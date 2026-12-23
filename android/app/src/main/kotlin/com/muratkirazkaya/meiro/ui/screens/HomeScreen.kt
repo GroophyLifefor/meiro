@@ -70,6 +70,11 @@ data class HomeUi(
      * ve C"), or one card "Hazırlanıyor · done/total" while it makes them. Empty hides it.
      */
     val mixShelf: List<TileData> = emptyList(),
+    /**
+     * With a Meiro account, the "Senin için" shelf under it: the server's Daylist, Haftalık Keşif and Yeni Çıkanlar
+     * Radarı (its name over "A, B ve C"), or "Hazırlanıyor · done/total" for one it is making. Empty hides it.
+     */
+    val listShelf: List<TileData> = emptyList(),
     val picks: List<TileData> = emptyList(),
     val resume: List<SongRowData> = emptyList(),
     val releases: List<TileData> = emptyList(),
@@ -83,6 +88,8 @@ class HomeActions(
     val onPlayMix: () -> Unit = {},
     /** A card of the "Daily Mix" shelf. */
     val onServerMix: (Int) -> Unit = {},
+    /** A card of the "Senin için" shelf. */
+    val onServerList: (Int) -> Unit = {},
     val onPick: (Int) -> Unit = {},
     val onHistory: () -> Unit = {},
     val onResume: (Int) -> Unit = {},
@@ -135,6 +142,15 @@ fun HomeScreen(
                     LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         val mixKeys = stableKeys(ui.mixShelf, "d/") { it.key }
                         itemsIndexed(ui.mixShelf, key = { i, _ -> mixKeys[i] }, contentType = { _, _ -> RowType.Tile }) { i, t -> AlbumTile("dmix${i + 1}", t, playing) { actions.onServerMix(i) } }
+                    }
+                }
+            }
+            if (ui.listShelf.isNotEmpty()) {
+                item(key = "slist.head") { SectionHead("Senin için", "slist.title") }
+                item(key = "slist") {
+                    LazyRow(Modifier.blocksTabSwipe(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val listKeys = stableKeys(ui.listShelf, "l/") { it.key }
+                        itemsIndexed(ui.listShelf, key = { i, _ -> listKeys[i] }, contentType = { _, _ -> RowType.Tile }) { i, t -> AlbumTile("slist${i + 1}", t, playing) { actions.onServerList(i) } }
                     }
                 }
             }

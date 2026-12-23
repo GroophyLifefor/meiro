@@ -46,13 +46,24 @@ object MixMapping {
     /** A server mix's kind line: its artists ("A, B ve C") and how many tracks it holds. */
     fun serverKind(lib: Library): String = listOf(lib.origin.subtitle, "${lib.items.size} parça").filter { it.isNotEmpty() }.joinToString(" · ")
 
-    /** The page of a Daily Mix the server made: its name, its artists, each track with the server's reason. */
+    /**
+     * The page of a list the server made (a Daily Mix, the Daylist, Haftalık Keşif, Yeni Çıkanlar Radarı): its name, its
+     * artists, each track with the server's reason, and the note saying when the server makes it again.
+     */
     fun serverPage(lib: Library, links: LinksStore?, playingKey: String?) = MixPageUi(
         kind = serverKind(lib),
         rows = lib.items.map { it.toSongRow(links, playingKey).copy(why = whyText(it.why)) },
         title = lib.name,
-        note = com.muratkirazkaya.meiro.ui.screens.SERVER_MIX_NOTE,
+        note = serverNote(lib),
     )
+
+    /** The note of a server list's page, by the list its provider id names. */
+    fun serverNote(lib: Library): String = when (lib.origin.providerId) {
+        com.muratkirazkaya.meiro.sync.MixListKind.providerId(com.muratkirazkaya.meiro.sync.MixListKind.DAYLIST) -> com.muratkirazkaya.meiro.ui.screens.DAYLIST_NOTE
+        com.muratkirazkaya.meiro.sync.MixListKind.providerId(com.muratkirazkaya.meiro.sync.MixListKind.DISCOVER) -> com.muratkirazkaya.meiro.ui.screens.DISCOVER_NOTE
+        com.muratkirazkaya.meiro.sync.MixListKind.providerId(com.muratkirazkaya.meiro.sync.MixListKind.RADAR) -> com.muratkirazkaya.meiro.ui.screens.RADAR_NOTE
+        else -> com.muratkirazkaya.meiro.ui.screens.SERVER_MIX_NOTE
+    }
 
     /** The library's row for the mix (the mock's "Daily mix", "Meiro · bugün · 30 parça"). */
     fun libraryRow(lib: Library, today: LocalDate, zone: ZoneId): ListRowData =

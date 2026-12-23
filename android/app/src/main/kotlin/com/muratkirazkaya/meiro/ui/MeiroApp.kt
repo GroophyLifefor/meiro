@@ -768,8 +768,10 @@ private fun HomeRoute(
     val playingKey = now?.item?.key
     val minute = clock.withSecond(0).withNano(0)
     val firstRead by c.firstRead.collectAsState()
-    // With a Meiro account the server makes the Daily Mixes: Home asks for today's as it shows, and again every minute
-    // while it is shown (a run that stopped is taken up after its wait, a new day's mixes are asked for).
+    // With a Meiro account the server makes the Daily Mixes and its other lists: Home asks for today's as it shows, and
+    // again every minute while it is shown (a run that stopped is taken up after its wait, a new day's mixes are asked
+    // for, and once all lists are ready the worker asks the server again every 30 minutes, for the Daylist of the time
+    // of day and a new week).
     val account = email.isNotEmpty()
     val mixState by c.mixes.state.collectAsState()
     if (account) LaunchedEffect(Unit) { while (true) { c.mixes.refresh("home"); delay(60_000) } }
@@ -794,7 +796,7 @@ private fun HomeRoute(
     val releases = remember(feed, online) { if (feed != null && online) feed?.releases.orEmpty() else emptyList() }
     HomeScreen(
         data.ui.copy(
-            picks = picks.markingTilesPlaying(from), mixShelf = data.ui.mixShelf.markingTilesPlaying(from), resume = resumeRows, releases = releases.map { YtmMapping.releaseTile(it) }, mixPlaying = mixHere && now?.playing == true,
+            picks = picks.markingTilesPlaying(from), mixShelf = data.ui.mixShelf.markingTilesPlaying(from), listShelf = data.ui.listShelf.markingTilesPlaying(from), resume = resumeRows, releases = releases.map { YtmMapping.releaseTile(it) }, mixPlaying = mixHere && now?.playing == true,
         ),
         playing = now?.playing == true, state = state, pull = pull,
         actions = HomeActions(
@@ -802,6 +804,7 @@ private fun HomeRoute(
             onHistory = onHistory,
             onMix = { if (data.mixId != null) onMix("") },
             onServerMix = { i -> data.serverMixIds.getOrNull(i)?.takeIf { it.isNotEmpty() }?.let(onMix) },
+            onServerList = { i -> data.serverListIds.getOrNull(i)?.takeIf { it.isNotEmpty() }?.let(onMix) },
             onPlayMix = {
                 if (mixHere) PlaybackHost.togglePlay(ctx)
                 else if (data.mixItems.isNotEmpty() && data.mixId != null) {

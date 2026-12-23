@@ -73,6 +73,18 @@ class YtmRawTest {
         assertTrue(runCatching { c.artistRaw("not-an-artist") }.isFailure)
     }
 
+    /** The Release Radar's `album` task: the album browse [YtmClient.album] makes, as it came. */
+    @Test fun albumRawIsTheAlbumBrowseAsItCame() = runBlocking {
+        val page = fixture("ytm_browse_album_ram.json")
+        val f = Fake { _, _ -> page }
+        val c = YtmClient(http = f.http)
+        assertEquals(page, c.albumRaw("MPREb_test1"))
+        assertEquals("browse", f.asked.single().first)
+        assertEquals("MPREb_test1", f.asked.single().second.getString("browseId"))
+        assertSamePage(YtmBrowse.parse(page), c.album("MPREb_test1"))
+        assertTrue(runCatching { c.albumRaw("UC_not_an_album") }.isFailure)
+    }
+
     /** Two reads of one page: the same heading, items and shelves (a shelf is a plain class, so it is compared by its parts). */
     private fun assertSamePage(a: BrowsePage, b: BrowsePage) {
         assertEquals(a.copy(sections = emptyList()), b.copy(sections = emptyList()))

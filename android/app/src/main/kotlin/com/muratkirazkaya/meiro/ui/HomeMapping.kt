@@ -12,6 +12,7 @@ import com.muratkirazkaya.meiro.sync.Ids
 import com.muratkirazkaya.meiro.data.own
 import com.muratkirazkaya.meiro.sync.LinksStore
 import com.muratkirazkaya.meiro.sync.MIX_PROVIDER
+import com.muratkirazkaya.meiro.sync.MixListKind
 import com.muratkirazkaya.meiro.sync.MixState
 import com.muratkirazkaya.meiro.sync.MixStatus
 import com.muratkirazkaya.meiro.ui.screens.MixCover
@@ -42,6 +43,8 @@ data class HomeData(
     val mixId: String? = null,
     /** With a Meiro account: the list each "Daily Mix" card opens, "" for the card of mixes still being made. */
     val serverMixIds: List<String> = emptyList(),
+    /** With a Meiro account: the list each "Senin için" card opens, "" for a card of a list still being made. */
+    val serverListIds: List<String> = emptyList(),
 )
 
 /** Home's "Daily Mix" shelf with a Meiro account: its cards and the list each opens ("" opens nothing). */
@@ -212,11 +215,20 @@ object HomeMapping {
         )
     }
 
-    /** The Daily Mixes the server made, in their order ("daily-mix-3" is the third). */
-    fun serverMixes(libs: List<Library>): List<Library> = libs.filter { it.origin.provider == MIX_PROVIDER }.sortedBy { slot(it) }
+    /** The Daily Mixes the server made, in their order ("daily-mix-3" is the third); its other lists are not among them. */
+    fun serverMixes(libs: List<Library>): List<Library> =
+        libs.filter { it.origin.provider == MIX_PROVIDER && it.origin.providerId.startsWith(MixListKind.DAILY_PREFIX) }.sortedBy { slot(it) }
+
+    /** The one list the server made under [providerId] ("daylist", "discover-weekly", "release-radar"), if the sync brought it. */
+    fun serverList(libs: List<Library>, providerId: String): Library? =
+        libs.firstOrNull { it.origin.provider == MIX_PROVIDER && it.origin.providerId == providerId }
 
     /** The place a mix's provider id gives it, "daily-mix-3" being 3. */
-    fun slot(lib: Library): Int = lib.origin.providerId.removePrefix("daily-mix-").toIntOrNull() ?: Int.MAX_VALUE
+    fun slot(lib: Library): Int = lib.origin.providerId.removePrefix(MixListKind.DAILY_PREFIX).toIntOrNull() ?: Int.MAX_VALUE
+
+    /** The card of a list the server made: its name over its line ("A, B ve C"), with the library's cover rule. */
+    private fun serverTile(lib: Library) =
+        TileData(lib.id, lib.name, lib.origin.subtitle.ifEmpty { "${lib.items.size} şarkı" }, lib.coverSpec(), Provider.Meiro)
 
     /** The card's line while the server makes the day's mixes, with the server's own numbers. */
     fun buildingLine(s: MixState) = "Hazırlanıyor · ${s.done}/${s.total}"
@@ -236,11 +248,37 @@ object HomeMapping {
         if (thisDay && state.building) return card(state.error.ifEmpty { buildingLine(state) })
         val lists = serverMixes(libs).filter { it.items.isNotEmpty() }
         if (lists.isNotEmpty()) {
-            return MixShelf(lists.map { TileData(it.id, it.name, it.origin.subtitle.ifEmpty { "${it.items.size} şarkı" }, it.coverSpec(), Provider.Meiro) }, lists.map { it.id })
+            return MixShelf(lists.map { serverTile(it) }, lists.map { it.id })
         }
         if (thisDay && state.status == MixStatus.READY && state.mixes.isNotEmpty()) return card(buildingLine(state))
         if (thisDay && state.error.isNotEmpty()) return card(state.error)
         return MixShelf.NONE
+    }
+
+    /**
+     * Home's "Senin için" shelf with a Meiro account (`homeListCards`), under the "Daily Mix" shelf: the Daylist,
+     * Haftalık Keşif and Yeni Çıkanlar Radarı in that order. A list the server is making today has a card "Hazırlanıyor
+     * · done/total" with its own numbers (or why the run stopped), and so has one that is ready but whose list the sync
+     * has not brought yet; otherwise the list as the sync brought it (for a list the server has not started, the one of
+     * the period before), or no card. No card at all leaves the shelf out.
+     */
+    fun listShelf(state: MixState, libs: List<Library>, today: String): MixShelf {
+        val tiles = mutableListOf<TileData>()
+        val ids = mutableListOf<String>()
+        for ((list, name) in MixListKind.HOME) {
+            val s = if (state.day == today) state.list(list) else null
+            val lib = serverList(libs, MixListKind.providerId(list))?.takeIf { it.items.isNotEmpty() }
+            val building = s?.status == MixStatus.BUILDING
+            if (building || (s?.status == MixStatus.READY && s.mixes.isNotEmpty() && lib == null)) {
+                val line = if (building && state.error.isNotEmpty()) state.error else "Hazırlanıyor · ${s!!.done}/${s.total}"
+                tiles += TileData(BUILDING_KEY + "building:" + list, name, line, MixCover, Provider.Meiro)
+                ids += ""
+            } else if (lib != null) {
+                tiles += serverTile(lib)
+                ids += lib.id
+            }
+        }
+        return MixShelf(tiles, ids)
     }
 
     /**
@@ -257,6 +295,7 @@ object HomeMapping {
         val others = libs.filter { it.id != mixLib?.id }
         val mix = if (mixes != null) null else mix(mixLib, history, others, today, zone)
         val shelf = if (mixes != null) mixShelf(mixes, libs, today.toString()) else MixShelf.NONE
+        val lists = if (mixes != null) listShelf(mixes, libs, today.toString()) else MixShelf.NONE
         val picks = picks(libs, mixLib?.id, history)
         val resume = resume(history)
         return HomeData(
@@ -265,6 +304,7 @@ object HomeMapping {
                 minutes = minutesLine(listenedTodayMs(history, today, zone)),
                 mix = mix,
                 mixShelf = shelf.tiles,
+                listShelf = lists.tiles,
                 picks = picks.map { it.toTile() },
                 resume = resume.map { it.toSongRow(libs, links, playingKey) },
             ),
@@ -273,6 +313,7 @@ object HomeMapping {
             mixItems = if (mix != null) mixLib!!.items.map { it.toQItem() } else emptyList(),
             mixId = mixLib?.id,
             serverMixIds = shelf.ids,
+            serverListIds = lists.ids,
         )
     }
 }
