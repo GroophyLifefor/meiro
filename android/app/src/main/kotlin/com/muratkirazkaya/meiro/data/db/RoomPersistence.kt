@@ -58,7 +58,7 @@ class RoomPersistence(private val db: MeiroDatabase) : Persistence {
                 removed = tombs[l.id].orEmpty().map { Tombstone(it.source, it.key, it.url, it.title, it.artist, p(it.removedAt)) },
             )
         }
-        val deleted = dao.deletedLists().map { DeletedList(it.id, it.serverId, it.name, p(it.deletedAt)) }
+        val deleted = dao.deletedLists().map { DeletedList(it.id, it.serverId, it.name, p(it.deletedAt), it.provider, it.providerId) }
         LibraryFile(libs, deleted)
     }
 
@@ -81,7 +81,7 @@ class RoomPersistence(private val db: MeiroDatabase) : Persistence {
             dao.insertTombstones(file.libraries.flatMap { l ->
                 l.removed.mapIndexed { n, x -> TombstoneRow(l.id, n, x.source, x.key, x.url, x.title, x.artist, t(x.removedAt)) }
             })
-            dao.insertDeletedLists(file.deleted.mapIndexed { n, d -> DeletedListRow(n, d.id, d.serverId, d.name, t(d.deletedAt)) })
+            dao.insertDeletedLists(file.deleted.mapIndexed { n, d -> DeletedListRow(n, d.id, d.serverId, d.name, t(d.deletedAt), d.provider, d.providerId) })
         }
     }
 
@@ -124,6 +124,8 @@ class RoomPersistence(private val db: MeiroDatabase) : Persistence {
     override fun saveOutboxJson(json: String) = dao.putDocument(DocumentRow("outbox", json))
     override fun loadLinksJson(): String? = dao.document("links")
     override fun saveLinksJson(json: String) = dao.putDocument(DocumentRow("links", json))
+    override fun loadImportsJson(): String? = dao.document("imports")
+    override fun saveImportsJson(json: String) = dao.putDocument(DocumentRow("imports", json))
 }
 
 /** The scanner behind [RoomPersistence.sourceRefs]; null when the text is not exactly the plain shape. Internal for the tests. */

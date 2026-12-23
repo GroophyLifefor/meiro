@@ -75,7 +75,11 @@ data class Tombstone(
 )
 
 /** A list taken away, kept for the same reason. [serverId] is empty for a list made here. */
-data class DeletedList(val id: String, val serverId: String = "", val name: String = "", val deletedAt: Instant = Rfc3339Nano.ZERO)
+data class DeletedList(
+    val id: String, val serverId: String = "", val name: String = "", val deletedAt: Instant = Rfc3339Nano.ZERO,
+    /** Where a list brought over from YouTube Music came from ([ListOrigin]); empty for any other list. */
+    val provider: String = "", val providerId: String = "",
+)
 
 /** One of the user's lists. */
 data class Library(
@@ -95,18 +99,25 @@ data class Library(
     val removed: List<Tombstone> = emptyList(),
     /**
      * Who made a list the server made itself, such as a Daily Mix ("meiro", "daily-mix-3"), and the line it gave it
-     * ("A, B ve C"). Empty for the listener's own lists. A list the server made is the server's to change: the phone
-     * shows and plays it, and never edits or sends it.
+     * ("A, B ve C"). A list the server made is the server's to change: the phone shows and plays it, and never edits or
+     * sends it. A list brought over from YouTube Music names its playlist ("ytm", "LM") and is the listener's own in
+     * every other way. Empty for any other list.
      */
     val origin: ListOrigin = ListOrigin.NONE,
 ) {
     /** The server made the list itself: it is not one of the listener's own (`Library.ServerMade`). */
-    val serverMade: Boolean get() = origin.provider.isNotEmpty()
+    val serverMade: Boolean get() = origin.provider == ListOrigin.SERVER
 }
 
-/** The maker of a list the server made, and the line under its name (`library.RemoteList` minus name and cover). */
+/** The maker of a list the server made, and the line under its name, or the playlist a list was brought over from. */
 data class ListOrigin(val provider: String = "", val providerId: String = "", val subtitle: String = "") {
-    companion object { val NONE = ListOrigin() }
+    companion object {
+        val NONE = ListOrigin()
+        /** The provider of a list the server made itself. */
+        const val SERVER = "meiro"
+        /** The provider of a list brought over from the YouTube Music library. */
+        const val YTM = "ytm"
+    }
 }
 
 /** The listener's own lists: the ones they can open in the Library, rename, delete and add to (`ownLists`). */

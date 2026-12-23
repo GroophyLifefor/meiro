@@ -217,8 +217,14 @@ class YtmClient(
      */
     suspend fun library(): BrowsePage {
         if (auth == null) throw YtmException("youtube: GetLibrary requires cookie authentication")
-        val first = YtmBrowse.parse(execute("browse", JSONObject().put("browseId", YtmLibraryParse.LIBRARY_ID)))
+        val first = libraryPage()
         return YtmLibraryParse.drain(first) { continueBrowse(it) }
+    }
+
+    /** The first page of [library]; its continuation tokens name the rest. */
+    suspend fun libraryPage(): BrowsePage {
+        if (auth == null) throw YtmException("youtube: GetLibrary requires cookie authentication")
+        return YtmBrowse.parse(execute("browse", JSONObject().put("browseId", YtmLibraryParse.LIBRARY_ID)))
     }
 
     /**
@@ -241,8 +247,8 @@ class YtmClient(
         val first = YtmBrowse.parse(execute("browse", JSONObject().put("browseId", browseId)))
         emit(first)
         // The playlist's own shelf names the page after its tracks; the page's token (the suggestions) is the fallback.
-        val shelf = first.sections.indexOfLast { YtmLibraryParse.isPlaylistShelf(it.kind) && it.continuationToken.isNotEmpty() }
-        val token = if (shelf >= 0) first.sections[shelf].continuationToken else first.continuation
+        val shelf = YtmLibraryParse.playlistShelf(first)
+        val token = YtmLibraryParse.playlistNext(first)
         if (!all || token.isEmpty()) return@flow
         val rest = ArrayList<MusicItem>()
         YtmLibraryParse.playlistRest(token, onPage = { more -> rest += more; emit(withRest(first, shelf, rest)) }) { continueBrowse(it) }
@@ -394,7 +400,7 @@ class YtmClient(
         val body = http.newCall(req).await().use { r ->
             // The error names the endpoint and the status only: never the URL's query, a header or the cookie.
             if (r.code == 429 || (r.code == 403 && a == null)) throw YtmTurnedAway("youtube: $endpoint answered HTTP ${r.code}")
-            if (r.code == 401 || r.code == 403) throw YtmUnauthorized("youtube: $endpoint answered HTTP ${r.code}: the session was rejected")
+            if (r.code == 401 || r.code == 403) throw YtmUnauthorized("youtube: $endpoint answered HTTP ${r.code}: the session was rejected", r.code)
             if (!r.isSuccessful) throw YtmException("youtube: $endpoint answered HTTP ${r.code}")
             r.body?.string().orEmpty()
         }

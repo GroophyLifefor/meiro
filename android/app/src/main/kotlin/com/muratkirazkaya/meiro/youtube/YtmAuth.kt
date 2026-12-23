@@ -54,7 +54,7 @@ class YtmCookieAuth private constructor(
 }
 
 /** YouTube refused the session's credentials with HTTP 401 or 403 (`ErrUnauthorized`). */
-class YtmUnauthorized(message: String) : YtmException(message)
+class YtmUnauthorized(message: String, /** The HTTP status, 0 when not known. */ val status: Int = 0) : YtmException(message)
 
 /** `youtube.AccountDetails`: the account the session signs in as. */
 data class YtmAccountDetails(val name: String = "", val email: String = "", val channelId: String = "", val thumbnail: String = "")

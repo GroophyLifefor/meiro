@@ -29,6 +29,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import com.muratkirazkaya.meiro.data.Source
+import com.muratkirazkaya.meiro.sync.EndReason
+import com.muratkirazkaya.meiro.sync.OriginKind
 import kotlin.random.Random
 
 /** What the UI shows of playback: the mini player, the full player and its up-next list. */
@@ -149,6 +151,9 @@ class PlaybackEngine(
     private var awaitingAudio = false
     private var startJob: Job? = null
     private var startedAt = 0L
+    /** The track starting, or playing, began by itself after the one before; and whether one waited for up next will. */
+    private var startsAuto = false
+    private var waitingAuto = false
     /** Where the current track's audio comes from (a local file or a stream URL), once found. */
     private var resolvedNow: Resolved? = null
 
@@ -240,18 +245,21 @@ class PlaybackEngine(
      * starts at a random track of the list in its own order and turns shuffle mode on, so the list order is kept for
      * turning it off again.
      */
-    fun playQueue(items: List<QItem>, index: Int = 0, context: QueueContext = QueueContext.NONE, shuffled: Boolean = false, startAtMs: Long = 0) {
+    fun playQueue(items: List<QItem>, index: Int = 0, context: QueueContext = QueueContext.NONE, shuffled: Boolean = false, startAtMs: Long = 0) =
+        playQueue(items, index, context, shuffled, startAtMs, emptyMap())
+
+    private fun playQueue(items: List<QItem>, index: Int, context: QueueContext, shuffled: Boolean, startAtMs: Long, joined: Map<String, String>) {
         if (items.isEmpty()) return
         if (shuffled) shuffle = true
         val i = if (shuffled) random.nextInt(items.size) else index.coerceIn(0, items.size - 1)
-        queue.replace(items[i], items, i, context)
+        queue.replace(items[i], items, i, context, joined)
         upNext.suggested.clear()
         upNext.reset(if (items[i].provider() == Source.YTM) items[i].key else "")
         if (shuffle) queue.shuffleQueue()
         log("queue: ${items.size} tracks from \"${context.name}\" (${context.kind} ${context.id}), started at ${if (shuffled) "random place $i of the list" else "place $i"}, shuffle ${if (shuffle) "on" else "off"}")
         skipped = 0
         if (startAtMs > 0 && !shuffled) log("resume: ${items[i].key} from ${startAtMs} ms")
-        startTrack(queue.at(queue.index), startAt = startAtMs.takeIf { it > 0 && !shuffled })
+        startTrack(queue.at(queue.index), EndReason.PICKED, startAt = startAtMs.takeIf { it > 0 && !shuffled })
     }
 
     /**
@@ -261,7 +269,9 @@ class PlaybackEngine(
      */
     fun playFromQueue(index: Int) {
         if (index !in 0 until queue.size || (index == queue.index && current != null)) return
-        playQueue(queue.items.toList(), index, queue.context)
+        // The generated tracks become chosen ones, but where they came from stays with them.
+        val joined = queue.items.mapNotNull { i -> queue.joinedAs(i).takeIf { it.isNotEmpty() }?.let { i.queueKey() to it } }.toMap()
+        playQueue(queue.items.toList(), index, queue.context, false, 0, joined)
     }
 
     /** `setShuffle`: arranges the queue behind the track playing, or puts it back in the order it had. */
@@ -305,7 +315,9 @@ class PlaybackEngine(
     fun enqueue(item: QItem, playNext: Boolean): QueueAdd? {
         if (item.queueKey().isEmpty()) return null
         if (current == null || queue.size == 0) { playQueue(listOf(item), 0, QueueContext.queue()); return null }
+        val held = queue.find(item.queueKey()) >= 0
         val add = queue.insert(item, playNext, autoPlay)
+        if (!held) queue.joined[item.queueKey()] = OriginKind.QUEUE
         log("queue: ${if (playNext) "next" else "end"} ${item.provider()}:${item.key}, ${queue.size} tracks")
         queueChanged()
         return add
@@ -356,7 +368,7 @@ class PlaybackEngine(
         val updated = c.copy(source = source, key = key, refs = c.refs + (c.provider() to c.key))
         queue.replaceAt(queue.index, updated)
         log("source: ${c.provider()}:${c.key} -> $source:$key at ${positionNow()} ms")
-        startTrack(updated, sameTrack = true)
+        startTrack(updated, EndReason.PICKED, sameTrack = true)
         return true
     }
 
@@ -373,7 +385,7 @@ class PlaybackEngine(
             if (!upNext.waiting) { publish(); return@ensure }
             when {
                 failed -> { upNext.waiting = false; stopAtQueueEnd() }
-                queue.next(autoPlay, repeat) != null -> { upNext.waiting = false; advance() }
+                queue.next(autoPlay, repeat) != null -> { upNext.waiting = false; advance(waitingAuto) }
                 continuation.isNotEmpty() -> ensureUpNext() // the list had more to pull
                 else -> { upNext.waiting = false; stopAtQueueEnd() } // a fresh request found nothing to follow the queue
             }
@@ -381,11 +393,11 @@ class PlaybackEngine(
     }
 
     /** `advance`: the next track, or (auto-play on) a wait at the end of the queue for what YouTube Music follows it with. */
-    private fun advance() {
+    private fun advance(automatic: Boolean) {
         val n = queue.next(autoPlay, repeat)
-        if (n != null) { skipped = 0; startTrack(queue.moveTo(n)); return }
+        if (n != null) { skipped = 0; startTrack(queue.moveTo(n), EndReason.NEXT, automatic = automatic); return }
         if (autoPlay && upNextAvailable && current?.provider() == Source.YTM) {
-            upNext.waiting = true
+            upNext.waiting = true; waitingAuto = automatic
             startJob?.cancel(); generation++
             loading = false; awaitingAudio = false; holdOld = false; pending = null
             player.stop(); player.clearMediaItems()
@@ -404,7 +416,7 @@ class PlaybackEngine(
             playIntent = true
             if (holdOld) player.play()
         } else if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
-            skipped = 0; startTrack(c, startAt = pending)
+            skipped = 0; startTrack(c, EndReason.STOPPED, startAt = pending)
             return
         } else { playIntent = true; player.play() }
         publish()
@@ -430,7 +442,7 @@ class PlaybackEngine(
     /** The next track of the queue, or the end of it (`advance`, chosen by the listener). */
     fun next() {
         val n = queue.next(autoPlay, repeat)
-        if (n == null) { recorder.finish(false); advance(); return }
+        if (n == null) { recorder.finish(false, EndReason.NEXT); advance(automatic = false); return }
         skipped = 0
         val item = queue.at(n)
         if (preloadedKey == item.queueKey() && player.mediaItemCount == 2) {
@@ -439,7 +451,7 @@ class PlaybackEngine(
             player.seekToNextMediaItem() // followed() runs from the transition
             return
         }
-        startTrack(queue.moveTo(n))
+        startTrack(queue.moveTo(n), EndReason.NEXT)
     }
 
     /** Restarts the track, or plays the one before it when the track has only just started (`previous`). */
@@ -447,7 +459,7 @@ class PlaybackEngine(
         if (current == null) return
         if (queue.index == 0 || positionNow() > 3000) { seekTo(0); return }
         skipped = 0
-        startTrack(queue.moveTo(queue.index - 1))
+        startTrack(queue.moveTo(queue.index - 1), EndReason.PREVIOUS)
     }
 
     fun seekTo(ms: Long) {
@@ -478,7 +490,7 @@ class PlaybackEngine(
     fun release() {
         if (released) return
         released = true
-        recorder.finish(false)
+        recorder.finish(false, EndReason.STOPPED)
         leaveCurrent(sync = true)
         if (current != null) queueStore?.save(snapshot()) // the last word, written here: the scope is going away
         startJob?.cancel(); preloadJob?.cancel()
@@ -504,11 +516,12 @@ class PlaybackEngine(
 
     /**
      * Finds [item]'s audio and plays it from [startAt]. [sameTrack] is a provider switch of the track playing: its play
-     * goes on (not filed, not begun again).
+     * goes on (not filed, not begun again). [leaving] is why the play before it ends ([EndReason]), [automatic] whether
+     * the track starts by itself after it.
      */
-    private fun startTrack(item: QItem, startAt: Long? = null, sameTrack: Boolean = false) {
+    private fun startTrack(item: QItem, leaving: String, startAt: Long? = null, sameTrack: Boolean = false, automatic: Boolean = false) {
         if (!sameTrack && current != null && current?.queueKey() != item.queueKey()) leaveCurrent()
-        if (!sameTrack) recorder.finish(false) // a skip, or a new track: the play before it is filed as not finished
+        if (!sameTrack) { recorder.finish(false, leaving); startsAuto = automatic } // a skip, or a new track: the play before it is filed as not finished
         val gen = ++generation
         upNext.waiting = false
         current = item; totalMs = item.durationMs(); loading = true
@@ -559,7 +572,7 @@ class PlaybackEngine(
         awaitingAudio = false
         skipped = 0
         log("start: ${item.key} audio playing ${SystemClock.elapsedRealtime() - startedAt} ms after the request")
-        recorder.begin(item, item.durationMs().takeIf { it > 0 } ?: totalMs)
+        recorder.begin(item, item.durationMs().takeIf { it > 0 } ?: totalMs, PlayStart(queue.context, queue.joinedAs(item), startsAuto))
         resolvedNow?.let { r -> try { audio?.started(item, r) } catch (e: Exception) { log("audio hook: $e") } }
         applyLoudness(item)
         warmNext()
@@ -647,11 +660,12 @@ class PlaybackEngine(
         val key = preloadedKey ?: return
         preloadedKey = null; preloadFor = ""
         if (auto) startedAt = SystemClock.elapsedRealtime()
-        recorder.finish(auto) // reached its end, or skipped
+        recorder.finish(auto, if (auto) EndReason.FINISHED else EndReason.NEXT) // reached its end, or skipped
+        startsAuto = auto
         player.removeMediaItem(0)
         val i = queue.next(autoPlay, repeat)
         if (i == null || queue.at(i).queueKey() != key) { // the queue changed since the player took it
-            if (i != null) startTrack(queue.moveTo(i)) else stopAtQueueEnd()
+            if (i != null) startTrack(queue.moveTo(i), EndReason.NEXT, automatic = auto) else stopAtQueueEnd()
             return
         }
         val item = queue.moveTo(i)
@@ -671,8 +685,8 @@ class PlaybackEngine(
     private fun trackEnded() {
         recorder.finish(true)
         val c = current ?: return
-        if (repeat == RepeatMode.Track) { skipped = 0; startTrack(c); return }
-        advance()
+        if (repeat == RepeatMode.Track) { skipped = 0; startTrack(c, EndReason.FINISHED, automatic = true); return }
+        advance(automatic = true)
     }
 
     private fun stopAtQueueEnd() {
@@ -690,7 +704,7 @@ class PlaybackEngine(
         botCheck = PlayError.isBotCheck(raw)
         loading = false; playIntent = false; holdOld = false; pending = null
         player.stop(); player.clearMediaItems()
-        recorder.finish(false)
+        recorder.finish(false, EndReason.ERROR)
         publish()
     }
 
@@ -708,7 +722,7 @@ class PlaybackEngine(
         log("skipped ${item.title.ifEmpty { item.key }}: ${errorText?.trimEnd('.')}")
         // The desktop's "Skipped T: reason" toast, in the mock's words (`playerr`).
         notice(skipNotice(item.title.ifEmpty { item.key }, errorText.orEmpty()))
-        startTrack(queue.moveTo(n))
+        startTrack(queue.moveTo(n), EndReason.ERROR, automatic = true)
     }
 
     /** The current track's stream broke off near its end: what is left is shorter than finding it again (`atTrackEnd`). */
@@ -820,7 +834,7 @@ class PlaybackEngine(
         val pos = if (offPlayer()) pending ?: 0L else player.currentPosition
         return QueueSnapshot(
             queue.items.toList(), queue.index, pos.coerceAtLeast(0), shuffle, repeat, queue.context, queue.recStart,
-            queue.generated.toSet(), upNext.suggested.toSet(), queue.playNext, queue.keptOrder(),
+            queue.generated.toSet(), upNext.suggested.toSet(), queue.playNext, queue.keptOrder(), queue.joined.toMap(),
         )
     }
 
@@ -838,7 +852,7 @@ class PlaybackEngine(
      */
     fun restore(s: QueueSnapshot?) {
         if (s == null || current != null || s.items.isEmpty()) return
-        queue.load(s.items, s.index, s.context, s.recStart, s.generated, s.playNext, s.kept)
+        queue.load(s.items, s.index, s.context, s.recStart, s.generated, s.playNext, s.kept, s.joined)
         shuffle = s.shuffle; repeat = s.repeat
         upNext.suggested.addAll(s.suggested)
         val item = queue.at(queue.index)

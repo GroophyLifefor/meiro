@@ -56,7 +56,7 @@ class PlayRecordingTest {
         val begun = mutableListOf<HistoryEntry>()
         val finished = mutableListOf<Triple<String, Long, Boolean>>()
         override fun begin(entry: HistoryEntry) { begun.add(entry) }
-        override fun finish(eventId: String, playedMs: Long, completed: Boolean) { finished.add(Triple(eventId, playedMs, completed)) }
+        override fun finish(eventId: String, playedMs: Long, completed: Boolean, reason: String, start: PlayStart) { finished.add(Triple(eventId, playedMs, completed)) }
     }
 
     private var ids = 0
@@ -110,7 +110,7 @@ class PlayRecordingTest {
         val engine = SyncEngine(LibraryStore(persistence), outbox, InMemoryTokenStore(), persistence, deviceName = "Pixel")
         val r = PlayRecorder(object : PlayStore {
             override fun begin(entry: HistoryEntry) = engine.beginPlay(entry)
-            override fun finish(eventId: String, playedMs: Long, completed: Boolean) { engine.finishPlay(eventId, playedMs, completed) }
+            override fun finish(eventId: String, playedMs: Long, completed: Boolean, reason: String, start: PlayStart) { engine.finishPlay(eventId, playedMs, completed) }
         }, "Pixel", { "11111111-2222-4333-8444-555555555555" })
 
         r.begin(QItem(key = "dQw4w9WgXcQ", title = "Never Gonna Give You Up", artist = "Rick Astley"), 213_000)
@@ -130,7 +130,7 @@ class PlayRecordingTest {
         var n = 0
         val r = PlayRecorder(object : PlayStore {
             override fun begin(entry: HistoryEntry) = engine.beginPlay(entry)
-            override fun finish(eventId: String, playedMs: Long, completed: Boolean) { engine.finishPlay(eventId, playedMs, completed) }
+            override fun finish(eventId: String, playedMs: Long, completed: Boolean, reason: String, start: PlayStart) { engine.finishPlay(eventId, playedMs, completed) }
         }, "Pixel", { "ev${++n}" })
         r.begin(QItem(key = "a", title = "A"), 200_000)
         r.observe(0, 0); for (s in 1..5) r.observe(s * 1000L, s * 1000L)

@@ -53,7 +53,7 @@ class MeiroClient(
         val resp = http.newCall(req).await()
         resp.use {
             val body = it.body.string()
-            if (it.code != 200) throw apiError(it.code, body)
+            if (it.code != 200 && it.code != 204) throw apiError(it.code, body)
             if (ser == null) return null
             return SyncJson.decodeFromString(ser, body)
         }
@@ -92,6 +92,35 @@ class MeiroClient(
         val r = post("/api/v1/sync/events", EventsReq.serializer(), EventsReq(events), EventsResp.serializer())!!
         return r.accepted to r.duplicates
     }
+
+    @Serializable private data class SignalsReq(val signals: List<ListenerSignal>)
+
+    /** Sends what the listener did besides playing; returns the ids the server took or had already. */
+    suspend fun pushSignals(signals: List<ListenerSignal>): List<String> {
+        val r = post("/api/v1/sync/signals", SignalsReq.serializer(), SignalsReq(signals), EventsResp.serializer())!!
+        return r.accepted + r.duplicates
+    }
+
+    @Serializable private data class LeaseReq(val provider: String, val device: String, val force: Boolean = false)
+    @Serializable private data class SeenReq(val seen: List<String>, val count: Int)
+    @Serializable private data class ProviderReq(val provider: String)
+
+    /** Asks for this device's turn to bring the YouTube Music lists over; [force] right after signing in to it. */
+    suspend fun leaseImport(device: String, force: Boolean): ImportLease =
+        post("/api/v1/imports/lease", LeaseReq.serializer(), LeaseReq("ytm", device, force), ImportLease.serializer())!!
+
+    /** Tells the server which songs of a playlist were brought over: they join the ones it has. */
+    suspend fun putImport(providerId: String, seen: List<String>, count: Int) {
+        val path = "/api/v1/imports/ytm/" + java.net.URLEncoder.encode(providerId, "UTF-8").replace("+", "%20")
+        val data = SyncJson.encodeToString(SeenReq.serializer(), SeenReq(seen, count))
+        execute<String>(builder(path).put(data.toRequestBody(JSON)).build(), null)
+    }
+
+    /** Ends this device's turn, and the day's import with it. */
+    suspend fun finishImport() { post<ProviderReq, String>("/api/v1/imports/done", ProviderReq.serializer(), ProviderReq("ytm"), null) }
+
+    /** What the account asked never to be recommended, after all its signals. */
+    suspend fun fetchDislikes(): DislikesState = get("/api/v1/dislikes", DislikesState.serializer())
 
     suspend fun pushLibraries(libraries: List<Library>): List<String> =
         post("/api/v1/sync/libraries", LibrariesReq.serializer(), LibrariesReq(libraries), AcceptedResp.serializer())!!.accepted

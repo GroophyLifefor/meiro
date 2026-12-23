@@ -343,6 +343,7 @@ fun MenuLayer(c: AppContainer, m: MenuState, bars: SystemBars, nav: MenuNav, sna
                     val adds = mutableListOf<com.muratkirazkaya.meiro.playback.QueueAdd>()
                     val all = l.copyItems.map { it.toQItem() }
                     var left = all.size
+                    c.noteQueued(all, playNext = false)
                     all.forEach { q ->
                         PlaybackHost.enqueue(ctx, q, false) { a ->
                             a?.let { adds += it }
@@ -566,6 +567,7 @@ internal fun browseUrl(browseId: String): String {
  * and there is nothing to take back: the snack keeps "Tamam".
  */
 fun enqueueWithUndo(ctx: Context, item: QItem, playNext: Boolean, show: (String, SnackUndo?) -> Unit) {
+    (ctx.applicationContext as? com.muratkirazkaya.meiro.MeiroApplication)?.containerNow()?.noteQueued(listOf(item), playNext)
     PlaybackHost.enqueue(ctx, item, playNext) { add ->
         show(
             if (playNext) "Sıradaki olarak eklendi" else "Kuyruğun sonuna eklendi",

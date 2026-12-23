@@ -2,6 +2,7 @@ package com.muratkirazkaya.meiro.playback
 
 import com.muratkirazkaya.meiro.data.HistoryEntry
 import com.muratkirazkaya.meiro.data.Source
+import com.muratkirazkaya.meiro.sync.EndReason
 import java.time.Instant
 
 /**
@@ -41,7 +42,7 @@ interface PlayStore {
     /** Adds the play to the history, as the desktop does when audio starts. */
     fun begin(entry: HistoryEntry)
     /** Records how much was heard and whether it finished, and files the play for the server (`queueEvent`). */
-    fun finish(eventId: String, playedMs: Long, completed: Boolean)
+    fun finish(eventId: String, playedMs: Long, completed: Boolean, reason: String, start: PlayStart)
 }
 
 /**
@@ -57,6 +58,7 @@ class PlayRecorder(
 ) {
     private var eventId = ""
     private var watch = Watch()
+    private var start = PlayStart()
     val active get() = eventId.isNotEmpty()
 
     /**
@@ -64,8 +66,9 @@ class PlayRecorder(
      * on it starts. [durationMs] is the track's length ([QItem.durationMs], or what the resolve found when the row
      * had none).
      */
-    fun begin(item: QItem, durationMs: Long) {
-        finish(false)
+    fun begin(item: QItem, durationMs: Long, start: PlayStart = PlayStart()) {
+        finish(false, EndReason.PICKED)
+        this.start = start
         if (item.queueKey().isEmpty()) return
         val id = newId()
         store.begin(
@@ -84,11 +87,11 @@ class PlayRecorder(
 
     fun listenedMs(): Long = watch.listenedMs
 
-    /** Files the play in progress: how much was heard, whether it reached the end, and the event the sync sends. */
-    fun finish(completed: Boolean) {
+    /** Files the play in progress: how much was heard, whether it reached the end, why it ended, and the event the sync sends. */
+    fun finish(completed: Boolean, reason: String = if (completed) EndReason.FINISHED else EndReason.STOPPED) {
         if (!active) return
         val id = eventId
         eventId = ""
-        store.finish(id, watch.listenedMs, completed)
+        store.finish(id, watch.listenedMs, completed, reason, start)
     }
 }

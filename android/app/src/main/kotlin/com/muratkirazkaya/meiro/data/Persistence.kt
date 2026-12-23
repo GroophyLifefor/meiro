@@ -17,6 +17,9 @@ interface Persistence {
     fun saveOutboxJson(json: String)
     fun loadLinksJson(): String?
     fun saveLinksJson(json: String)
+    /** What the import of the YouTube Music lists remembers (sync/ListImport.kt), as a JSON document. */
+    fun loadImportsJson(): String?
+    fun saveImportsJson(json: String)
 }
 
 data class LibraryFile(val libraries: List<Library> = emptyList(), val deleted: List<DeletedList> = emptyList())
@@ -27,6 +30,7 @@ class MemoryPersistence : Persistence {
     @Volatile var settings = SyncSettings()
     @Volatile var outbox: String? = null
     @Volatile var links: String? = null
+    @Volatile var imports: String? = null
     override fun loadLibraries() = libraries
     override fun saveLibraries(file: LibraryFile) { libraries = file }
     override fun loadHistory() = history
@@ -37,4 +41,6 @@ class MemoryPersistence : Persistence {
     override fun saveOutboxJson(json: String) { outbox = json }
     override fun loadLinksJson() = links
     override fun saveLinksJson(json: String) { links = json }
+    override fun loadImportsJson() = imports
+    override fun saveImportsJson(json: String) { imports = json }
 }

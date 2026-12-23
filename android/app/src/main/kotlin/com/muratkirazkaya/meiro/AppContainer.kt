@@ -24,6 +24,9 @@ import com.muratkirazkaya.meiro.sync.SyncLog
 import com.muratkirazkaya.meiro.data.HistoryEntry
 import com.muratkirazkaya.meiro.data.History
 import com.muratkirazkaya.meiro.playback.PlayStore
+import com.muratkirazkaya.meiro.playback.origin
+import com.muratkirazkaya.meiro.sync.ListenerSignal
+import com.muratkirazkaya.meiro.sync.SignalKind
 import java.util.concurrent.Executors
 import com.muratkirazkaya.meiro.data.Source
 import com.muratkirazkaya.meiro.playback.YtdlpSetup
@@ -83,7 +86,7 @@ data class Session(val signedIn: Boolean, val expired: Boolean, val email: Strin
 
 /** Manual DI: the Room database, the encrypted token store and the sync engine, created once per process. */
 class AppContainer(private val context: Context) {
-    private val db = Room.databaseBuilder(context, MeiroDatabase::class.java, "meiro.db").addMigrations(MeiroDatabase.MIGRATION_1_2).build()
+    private val db = Room.databaseBuilder(context, MeiroDatabase::class.java, "meiro.db").addMigrations(*MeiroDatabase.MIGRATIONS).build()
     private val persistence = RoomPersistence(db)
     val libraries = LibraryStore(persistence)
     val links = LinksStore(persistence)
@@ -99,13 +102,31 @@ class AppContainer(private val context: Context) {
     val scCache = com.muratkirazkaya.meiro.downloads.AudioCache(java.io.File(context.cacheDir, "audio/soundcloud"), fetch = fetch, scope = dlScope, log = { Log.i(DL_TAG, it) })
     fun cacheFor(source: String) = if (source == Source.SOUNDCLOUD) scCache else ytCache
 
+    private val dislikePrefs = context.getSharedPreferences("dislikes", Context.MODE_PRIVATE)
+    /** "Bunu önerme" and "Bu sanatçıyı önerme": kept on this phone, and with an account the same on every device. */
+    val dislikes = com.muratkirazkaya.meiro.recommend.DislikeStore(
+        load = { dislikePrefs.getString("all", "").orEmpty() },
+        save = { dislikePrefs.edit().putString("all", it).apply() },
+    )
+
+    /** The dislikes kept before they were signals (0.1.0) are filed once, to go with the first sync of an account. */
+    private fun fileOldDislikes() {
+        if (dislikePrefs.getBoolean("filed", false)) return
+        val old = dislikes.trackNames().map { (title, artist) -> ListenerSignal(kind = SignalKind.DISLIKE, track = com.muratkirazkaya.meiro.sync.Track(title = title, artist = artist)) } +
+            dislikes.snapshot().artists.map { ListenerSignal(kind = SignalKind.DISLIKE_ARTIST, artist = it) }
+        if (old.isNotEmpty()) { engine.signal(*old.toTypedArray()); Log.i(TAG, "dislikes: ${old.size} kept from before are filed to be sent") }
+        dislikePrefs.edit().putBoolean("filed", true).apply()
+    }
+
     init {
         SyncLog.sink = { Log.i(TAG, it) }
         engine = SyncEngine(
             libraries, Outbox(persistence), EncryptedTokenStore(context), persistence, links,
             deviceName = Build.MODEL,
             downloads = { downloadSnapshot() },
+            onDislikes = { d -> if (dislikes.replace(d.tracks.map { it.title to it.artist }, d.artists)) Log.i(TAG, "dislikes: the account's taken over, ${d.tracks.size} songs, ${d.artists.size} artists") },
         )
+        fileOldDislikes()
         // Reads the saved session token (this is the first use of the Keystore) and sends/reads what waits.
         val s = engine.settings
         Log.i(TAG, "start: account=${s.syncEmail.ifEmpty { "none" }} server=${s.syncUrl}")
@@ -189,13 +210,14 @@ class AppContainer(private val context: Context) {
             }
         }
 
-        override fun finish(eventId: String, playedMs: Long, completed: Boolean) {
+        override fun finish(eventId: String, playedMs: Long, completed: Boolean, reason: String, start: com.muratkirazkaya.meiro.playback.PlayStart) {
             playWriter.execute {
-                val e = engine.finishPlay(eventId, playedMs, completed)
+                val how = com.muratkirazkaya.meiro.sync.PlayHow(reason, start.origin { libraries.get(it) }, start.automatic)
+                val e = engine.finishPlay(eventId, playedMs, completed, how)
                 _historyVersion.value += 1
                 Log.i(
                     TAG,
-                    "play: finish event=$eventId played=$playedMs ms completed=$completed " +
+                    "play: finish event=$eventId played=$playedMs ms completed=$completed reason=$reason origin=${how.origin?.kind ?: "none"} automatic=${start.automatic} " +
                         (if (e == null) "(not in the history any more)" else "counted=${History.counted(e)} queued, outbox=${engine.outbox.eventCount()}"),
                 )
             }
@@ -222,8 +244,41 @@ class AppContainer(private val context: Context) {
             online = { com.muratkirazkaya.meiro.downloads.Online.state.value },
             log = { Log.i(SEARCH_TAG, it) },
             mbArtists = { searchMbArtists(it) },
+            onSubmitted = { noteSearch(it) },
         )
     }
+
+    // ---- what the listener does besides playing (sync/Wire.kt ListenerSignal) ---------------------------------
+
+    /** Files signals off the main thread, on the plays' writer; "Kaydı duraklat" stops all but the dislikes. */
+    private fun note(vararg s: ListenerSignal) {
+        val kept = if (prefs.value.historyPaused) s.filter { it.kind in SignalKind.DISLIKES } else s.toList()
+        if (kept.isNotEmpty()) playWriter.execute { engine.signal(*kept.toTypedArray()) }
+    }
+
+    private fun wire(item: com.muratkirazkaya.meiro.playback.QItem) =
+        com.muratkirazkaya.meiro.sync.trackFor(item.provider(), item.key, "", item.title, item.artist, item.durationMs()).copy(thumbnail = item.thumbnail)
+
+    private fun noteSearch(query: String) = note(ListenerSignal(kind = SignalKind.SEARCH, text = query.take(200)))
+
+    /** A song of the results was played. */
+    fun noteSearchPick(query: String, item: com.muratkirazkaya.meiro.playback.QItem) =
+        note(ListenerSignal(kind = SignalKind.SEARCH_PICK, text = query.take(200), track = wire(item)))
+
+    /** Songs were put in the queue by hand. */
+    fun noteQueued(items: List<com.muratkirazkaya.meiro.playback.QItem>, playNext: Boolean) =
+        note(*items.map { ListenerSignal(kind = if (playNext) SignalKind.QUEUE_NEXT else SignalKind.QUEUE_ADD, track = wire(it)) }.toTypedArray())
+
+    /** The listener put a song in a list of theirs, or took it out. */
+    private fun noteList(kind: String, id: String, item: com.muratkirazkaya.meiro.data.Item) {
+        val serverId = com.muratkirazkaya.meiro.sync.libraryServerId(id, libraries.get(id)?.serverId.orEmpty())
+        note(ListenerSignal(kind = kind, track = wire(item.toQItem()), libraryId = serverId))
+    }
+
+    private fun noteDislike(title: String, artist: String, wholeArtist: Boolean, undo: Boolean) = engine.signal(
+        if (wholeArtist) ListenerSignal(kind = if (undo) SignalKind.UNDISLIKE_ARTIST else SignalKind.DISLIKE_ARTIST, artist = artist)
+        else ListenerSignal(kind = if (undo) SignalKind.UNDISLIKE else SignalKind.DISLIKE, track = com.muratkirazkaya.meiro.sync.Track(title = title, artist = artist)),
+    )
 
     /**
      * The tracks this device holds for a search without a network (`localItems`): the downloads, then what the playback
@@ -408,6 +463,7 @@ class AppContainer(private val context: Context) {
             dlScope.launch {
                 try { sync("sign-in") } finally { _firstRead.value = false; Log.i(TAG, "sign-in: first read done") }
                 mixes.refresh("sign-in")
+                imports.reset(); imports.request("sign-in")
             }
             null
         } else {
@@ -469,7 +525,7 @@ class AppContainer(private val context: Context) {
         val t0 = SystemClock.elapsedRealtime()
         val added = libraries.addItem(id, item)
         Log.i(TAG, "list: add ${item.source}:${item.key} to id=$id added=$added")
-        if (added) { pushLists("add"); linker.autoLinkAll(listOf(item.toQItem())) }
+        if (added) { noteList(SignalKind.LIST_ADD, id, item); pushLists("add"); linker.autoLinkAll(listOf(item.toQItem())) }
         Log.i(TAG, "list: add returned after ${SystemClock.elapsedRealtime() - t0} ms (the push goes on in the background)")
         added
     }
@@ -477,6 +533,7 @@ class AppContainer(private val context: Context) {
     /** `removeFromLibrary`: takes the track with [key] out of the list [id] (a tombstone the server is told of). */
     suspend fun removeFromList(id: String, key: String): com.muratkirazkaya.meiro.data.RemovedItem = withContext(Dispatchers.IO) {
         val taken = libraries.removeItem(id, key)
+        noteList(SignalKind.LIST_REMOVE, id, taken.item)
         Log.i(TAG, "list: removed $key from id=$id at ${taken.position}")
         pushLists("remove")
         taken
@@ -486,7 +543,7 @@ class AppContainer(private val context: Context) {
     suspend fun restoreToList(id: String, taken: com.muratkirazkaya.meiro.data.RemovedItem): Boolean = withContext(Dispatchers.IO) {
         val back = libraries.insertItem(id, taken.item, taken.position)
         Log.i(TAG, "list: restored ${taken.item.key} to id=$id at ${taken.position} back=$back")
-        if (back) pushLists("restore")
+        if (back) { noteList(SignalKind.LIST_ADD, id, taken.item); pushLists("restore") }
         back
     }
 
@@ -553,18 +610,15 @@ class AppContainer(private val context: Context) {
             com.muratkirazkaya.meiro.ui.HomeMapping.dailyMix(libraries.list(), engine.settings.dailyMixId)?.items?.filterNot { no.bans(it.title, it.artist) }?.map { it.toQItem() }.orEmpty()
         }
 
-    /** "Bunu önerme" and "Bu sanatçıyı önerme": kept on this phone (the server has no field for them). */
-    val dislikes = com.muratkirazkaya.meiro.recommend.DislikeStore(
-        load = { context.getSharedPreferences("dislikes", Context.MODE_PRIVATE).getString("all", "").orEmpty() },
-        save = { context.getSharedPreferences("dislikes", Context.MODE_PRIVATE).edit().putString("all", it).apply() },
-    )
-
     /**
      * "Bunu önerme" ([artist] false) or "Bu sanatçıyı önerme": the song or the artist is never recommended again, and what
      * today's Daily mix holds of it goes now. Returns what left the mix, for the snack's "Geri al" ([undoDislike]).
      */
     suspend fun dislike(title: String, artist: String, wholeArtist: Boolean): List<com.muratkirazkaya.meiro.data.RemovedItem> = withContext(Dispatchers.IO) {
-        if (wholeArtist) dislikes.addArtist(artist) else dislikes.addTrack(title, artist)
+        if (if (wholeArtist) dislikes.addArtist(artist) else dislikes.addTrack(title, artist)) {
+            noteDislike(title, artist, wholeArtist, undo = false)
+            pushLists("dislike")
+        }
         val no = com.muratkirazkaya.meiro.recommend.Dislikes(
             if (wholeArtist) emptySet() else setOf(com.muratkirazkaya.meiro.recommend.Taste.trackKey(title, artist)),
             if (wholeArtist) setOf(com.muratkirazkaya.meiro.recommend.Taste.artistKey(artist)) else emptySet(),
@@ -576,7 +630,10 @@ class AppContainer(private val context: Context) {
     }
 
     suspend fun undoDislike(title: String, artist: String, wholeArtist: Boolean, gone: List<com.muratkirazkaya.meiro.data.RemovedItem>) = withContext(Dispatchers.IO) {
-        if (wholeArtist) dislikes.removeArtist(artist) else dislikes.removeTrack(title, artist)
+        if (if (wholeArtist) dislikes.removeArtist(artist) else dislikes.removeTrack(title, artist)) {
+            noteDislike(title, artist, wholeArtist, undo = true)
+            pushLists("dislike undo")
+        }
         val mix = com.muratkirazkaya.meiro.ui.HomeMapping.dailyMix(libraries.list(), engine.settings.dailyMixId)
         if (mix != null) gone.forEach { libraries.insertItem(mix.id, it.item, it.position) }
         Log.i(MIX_TAG, "dislike: undone for \"$title\", ${gone.size} back in today's mix")
@@ -697,7 +754,6 @@ class AppContainer(private val context: Context) {
      * worker for the app, running only while the app is visible (MainActivity) and asked when Home shows.
      */
     val mixes: com.muratkirazkaya.meiro.sync.MixWorker by lazy {
-        val mixPrefs = context.getSharedPreferences("meiro-mixes", Context.MODE_PRIVATE)
         val http = com.muratkirazkaya.meiro.sync.MeiroClient.defaultHttp()
         com.muratkirazkaya.meiro.sync.MixWorker(
             recScope,
@@ -718,6 +774,44 @@ class AppContainer(private val context: Context) {
             onReady = { engine.pullChanges(); engine.settled() },
             onSessionEnded = { engine.sessionFailed(it) },
             log = { Log.i(MIX_TAG, it) },
+            pacer = ytmPacer,
+        )
+    }
+
+    private val mixPrefs = context.getSharedPreferences("meiro-mixes", Context.MODE_PRIVATE)
+    /** The background pages of YouTube Music, the mixes' and the import's: one at a time, ten seconds apart. */
+    private val ytmPacer = com.muratkirazkaya.meiro.sync.YtmPacer(com.muratkirazkaya.meiro.sync.MixWorker.PAUSE_PAGE_MS)
+
+    /** The lists of the YouTube Music library come over by themselves (sync/ListImport.kt). */
+    val imports: com.muratkirazkaya.meiro.sync.ListImport by lazy {
+        val http = com.muratkirazkaya.meiro.sync.MeiroClient.defaultHttp()
+        com.muratkirazkaya.meiro.sync.ListImport(
+            ytmScope,
+            pages = {
+                val s = ytmAccount.session.value
+                // An account whose session ended, or whose sync is paused, is still the account: nothing is made beside it.
+                val waits = engine.settings.syncEmail.isNotEmpty() && (engine.token.isEmpty() || !engine.settings.syncEnabled)
+                val auth = if (s == null || waits) null else try {
+                    com.muratkirazkaya.meiro.youtube.YtmCookieAuth.create(s.cookie, onBehalfOfUser = s.channel)
+                } catch (e: IllegalArgumentException) { null }
+                auth?.let { com.muratkirazkaya.meiro.ui.YtmImportPages(com.muratkirazkaya.meiro.youtube.YtmClient(auth = it)) }
+            },
+            account = {
+                engine.token.takeIf { it.isNotEmpty() && !engine.expired }?.let {
+                    com.muratkirazkaya.meiro.sync.ImportAccount(com.muratkirazkaya.meiro.sync.MeiroClient(engine.settings.syncUrl, it, http), engine.settings.syncEmail)
+                }
+            },
+            libraries = libraries, persistence = persistence, pacer = ytmPacer,
+            sync = {
+                engine.settled(); engine.syncNow(); engine.settled(); engine.pullChanges(); engine.settled()
+                engine.token.isNotEmpty() && engine.lastError.isEmpty()
+            },
+            today = { java.time.LocalDate.now().toString() },
+            stoppedOn = { mixPrefs.getString("stoppedOn", "").orEmpty() },
+            stop = { mixPrefs.edit().putString("stoppedOn", it).apply() },
+            deviceName = Build.MODEL,
+            onSessionEnded = { engine.sessionFailed(it) },
+            log = { Log.i(YTM_TAG, it) },
         )
     }
 
@@ -818,6 +912,8 @@ class AppContainer(private val context: Context) {
         ytmScope.launch {
             try { ytmAccount.restore() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.i(YTM_TAG, "ytm: restore failed (${e.javaClass.simpleName})") }
             while (true) {
+                // Asks at most once an hour, and the day's import is made once.
+                imports.request("schedule")
                 delay(com.muratkirazkaya.meiro.youtube.YtmAccount.CHECK_EVERY_MS)
                 try { ytmAccount.check() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.i(YTM_TAG, "ytm: check failed (${e.javaClass.simpleName})") }
             }
@@ -970,7 +1066,7 @@ class AppContainer(private val context: Context) {
     /** "Çıkış yap" (`signOutSync`): the account is forgotten (its token leaves the disk); the lists and plays here stay. */
     suspend fun signOut() = withContext(Dispatchers.IO) {
         // The engine writes its settings to Room, which must not happen on the main thread.
-        mixes.reset()
+        mixes.reset(); imports.reset()
         engine.signOut()
         WorkManager.getInstance(context).cancelUniqueWork(SyncScheduler.NAME)
         _historyVersion.value += 1
@@ -1038,6 +1134,9 @@ class AppContainer(private val context: Context) {
 
     /** The app's own version, as the package names it. */
     fun appVersion(): String = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
+
+    // What the import remembers is read here, with the other stores, off the main thread.
+    init { imports }
 
     companion object {
         const val TAG = "MeiroSync"

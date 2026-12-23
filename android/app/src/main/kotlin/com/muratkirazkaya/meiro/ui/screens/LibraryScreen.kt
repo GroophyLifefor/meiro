@@ -35,6 +35,11 @@ import com.muratkirazkaya.meiro.ui.theme.MeiroType
 /** The mock's note under the YouTube Music tab's lists. */
 const val YTM_LIBRARY_NOTE = "YouTube Music sekmesi yalnız YouTube Music girişi varken görünür. Bir listeyi Meiro listesine kopyalamak için ⋮ menüsü."
 
+/** The quiet line over the Meiro lists while the YouTube Music ones come over. */
+@Composable
+internal fun ImportingLine(text: String, modifier: Modifier = Modifier) =
+    MText(text, MeiroType.Note, Meiro.colors.onSurfaceVariant, "importing", modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp))
+
 /**
  * Mock screens `library` and `library-ytm` (`V.library`): top bar with the (inert) sort button and avatar, the tabs,
  * then the selected tab. Meiro tab: the lists, the sync note and the "Yeni liste" FAB. "YouTube Music" tab (only with
@@ -66,6 +71,8 @@ fun LibraryScreen(
     pull: PullRefreshState? = null,
     /** The sort button: the order sheet. */
     onSort: () -> Unit = {},
+    /** "Listeler aktarılıyor · 3/12" while the YouTube Music lists come over; null otherwise. */
+    importing: String? = null,
 ) {
     val c = Meiro.colors
     val ytm = ytmTab && ytmSelected
@@ -88,6 +95,7 @@ fun LibraryScreen(
                     }
                     item(key = "ytm.end") { Spacer(Modifier.height(16.dp)) }
                 } else {
+                    if (importing != null) item(key = "importing") { ImportingLine(importing, Modifier.animateItem()) }
                     val rowKeys = stableKeys(rows, "m/") { it.id }
                     itemsIndexed(rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> RowType.List }) { i, r ->
                         ListRow("row${i + 1}", r, { onOpen(r.id) }, modifier = Modifier.animateItem(), onMore = { onMore(r.id) }, playing = playing)

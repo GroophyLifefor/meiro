@@ -53,6 +53,13 @@ class Queue(private val random: Random = Random.Default) {
     private var shuffleKept: MutableList<QItem> = mutableListOf()
     var context = QueueContext.NONE
 
+    /** How a track that is not of [context]'s list came in: key to [OriginKind.QUEUE] or [OriginKind.RADIO]. */
+    var joined: MutableMap<String, String> = mutableMapOf(); private set
+
+    /** How [item] came into the queue when not with [context]'s list, else "". */
+    fun joinedAs(item: QItem): String =
+        joined[item.queueKey()] ?: if (item.queueKey() in generated) com.muratkirazkaya.meiro.sync.OriginKind.RADIO else ""
+
     val size get() = items.size
 
     /** The track at the queue's place, or null when the queue is empty. */
@@ -68,7 +75,8 @@ class Queue(private val random: Random = Random.Default) {
      * or else wherever item first is. A queue without item in it holds item alone. Generated tracks and the
      * play-next mark of the queue before are dropped.
      */
-    fun replace(item: QItem, tracks: List<QItem>, index: Int, context: QueueContext) {
+    fun replace(item: QItem, tracks: List<QItem>, index: Int, context: QueueContext, joined: Map<String, String> = emptyMap()) {
+        this.joined = joined.toMutableMap()
         items = tracks.toMutableList(); generated = mutableSetOf(); recStart = -1; playNext = ""
         shuffleKept = mutableListOf(); this.context = context
         var i = index
@@ -83,7 +91,8 @@ class Queue(private val random: Random = Random.Default) {
     fun keptOrder(): List<QItem> = shuffleKept.toList()
 
     /** Puts back a saved queue (a cold start): [items] with the place [index], the generated boundary and set, the play-next mark. */
-    fun load(items: List<QItem>, index: Int, context: QueueContext, recStart: Int, generated: Set<String>, playNext: String, kept: List<QItem>) {
+    fun load(items: List<QItem>, index: Int, context: QueueContext, recStart: Int, generated: Set<String>, playNext: String, kept: List<QItem>, joined: Map<String, String> = emptyMap()) {
+        this.joined = joined.toMutableMap()
         this.items = items.toMutableList()
         this.index = index.coerceIn(0, (items.size - 1).coerceAtLeast(0))
         this.context = context
@@ -134,6 +143,7 @@ class Queue(private val random: Random = Random.Default) {
         items[i] = item
         if (playNext == old) playNext = item.queueKey()
         if (generated.remove(old)) generated.add(item.queueKey())
+        joined.remove(old)?.let { joined[item.queueKey()] = it }
         for (j in shuffleKept.indices) if (shuffleKept[j].queueKey() == old) shuffleKept[j] = item
     }
 

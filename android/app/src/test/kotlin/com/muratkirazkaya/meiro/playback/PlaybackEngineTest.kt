@@ -106,6 +106,7 @@ class PlaybackEngineTest {
     private lateinit var resolver: FakeResolver
     private val ui = ArrayList<PlayerUi?>()
     private val logs = ArrayList<String>()
+    private val ended = ArrayList<Triple<String, String, Boolean>>()
     private var sessionChanges = 0
     private lateinit var engine: PlaybackEngine
     private val store = MemoryStore()
@@ -120,7 +121,7 @@ class PlaybackEngineTest {
         resolver = FakeResolver()
         engine = PlaybackEngine(
             ApplicationProvider.getApplicationContext(), player, resolver,
-            object : PlayStore { override fun begin(entry: HistoryEntry) {} override fun finish(eventId: String, playedMs: Long, completed: Boolean) {} },
+            object : PlayStore { override fun begin(entry: HistoryEntry) {} override fun finish(eventId: String, playedMs: Long, completed: Boolean, reason: String, start: PlayStart) { ended += Triple(reason, start.joined, start.automatic) } },
             "test", scope, { ui += it }, log = { logs += it }, newId = { "id" },
             queueStore = store, io = Dispatchers.Main.immediate, random = Random(7), onSession = { sessionChanges++ },
         )
@@ -310,7 +311,7 @@ class PlaybackEngineTest {
         val ui2 = ArrayList<PlayerUi?>()
         val e2 = PlaybackEngine(
             ApplicationProvider.getApplicationContext(), player2, resolver,
-            object : PlayStore { override fun begin(entry: HistoryEntry) {} override fun finish(eventId: String, playedMs: Long, completed: Boolean) {} },
+            object : PlayStore { override fun begin(entry: HistoryEntry) {} override fun finish(eventId: String, playedMs: Long, completed: Boolean, reason: String, start: PlayStart) {} },
             "test", scope, { ui2 += it }, log = {}, newId = { "id" }, queueStore = MemoryStore(), io = Dispatchers.Main.immediate,
         )
         e2.restore(store.load())
@@ -356,7 +357,7 @@ class PlaybackEngineTest {
         var on = true
         val e = PlaybackEngine(
             ApplicationProvider.getApplicationContext(), player, resolver,
-            object : PlayStore { override fun begin(entry: HistoryEntry) {} override fun finish(eventId: String, playedMs: Long, completed: Boolean) {} },
+            object : PlayStore { override fun begin(entry: HistoryEntry) {} override fun finish(eventId: String, playedMs: Long, completed: Boolean, reason: String, start: PlayStart) {} },
             "test", scope, { ui += it }, log = { logs += it }, newId = { "id" }, queueStore = MemoryStore(), io = Dispatchers.Main.immediate,
             normalize = { on }, loudness = LoudnessSource { item -> if (item.key == "t1") 6f else null },
         )
@@ -371,5 +372,35 @@ class PlaybackEngineTest {
         assertEquals(1f, player.volumeNow, 0f)
         assertTrue(logs.toString(), logs.any { it.startsWith("loudness: off, volume 1") })
         e.release()
+    }
+
+    private fun hear(key: String) {
+        resolver.answer(key); idle()
+        player.pbState = Player.STATE_READY; player.refresh(); idle()
+    }
+
+    // Contract section 4: why each play ended, how the song came to be played, and whether it began by itself.
+    @Test fun eachPlaySaysHowItEndedAndHowItBegan() {
+        engine.playQueue(tracks, 0, QueueContext(ContextKind.Album, "MPRE1", "Albüm")); hear("t1")
+        engine.next(); hear("t2")
+        engine.previous(); hear("t1")
+        engine.enqueue(t(9), playNext = true); idle()
+        player.pbState = Player.STATE_ENDED; player.refresh(); idle(); hear("t9") // its end: the one put next by hand
+        engine.playFromQueue(3); hear("t3")
+        engine.release()
+        assertEquals(
+            listOf(
+                Triple("next", "", false), Triple("previous", "", false), Triple("finished", "", false),
+                Triple("picked", "queue", true), Triple("stopped", "", false),
+            ),
+            ended,
+        )
+    }
+
+    @Test fun aSongPutInTheQueueByHandStaysOneThroughARestart() {
+        engine.playQueue(tracks, 0, QueueContext(ContextKind.Album, "MPRE1", "Albüm")); idle()
+        engine.enqueue(t(9), playNext = false); idle()
+        val saved = QueueJson.decode(QueueJson.encode(store.saved!!))!!
+        assertEquals(mapOf(t(9).queueKey() to "queue"), saved.joined)
     }
 }

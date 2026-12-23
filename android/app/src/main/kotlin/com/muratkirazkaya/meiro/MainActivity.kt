@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
                     launch { c.updates.refresh() }
                     c.sync("foreground")
                     c.mixes.refresh("foreground")
+                    c.imports.request("foreground")
                 }
             }
 

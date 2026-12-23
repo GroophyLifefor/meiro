@@ -61,6 +61,9 @@ fun syncMessage(e: Throwable): String {
     return "Sunucuya ulaşılamadı, adresi kontrol et"
 }
 
+/** What the server is told of a play besides how long it was heard: how it ended, and how it began. */
+data class PlayHow(val endReason: String = "", val origin: Origin? = null, val automatic: Boolean? = null)
+
 /**
  * The local playlists, their items and the downloads, ready to queue for the server (`syncSnapshot`).
  */
@@ -98,6 +101,8 @@ class SyncEngine(
     private val sleep: suspend (Duration) -> Unit = { delay(it.toMillis()) },
     /** The downloads of this device to send; the downloads store (M5) plugs in here. */
     private val downloads: () -> List<Download> = { emptyList() },
+    /** Takes over the account's dislikes, read after this phone's own were sent. */
+    private val onDislikes: (DislikesState) -> Unit = {},
 ) {
     private val lock = ReentrantLock()
 
@@ -141,6 +146,10 @@ class SyncEngine(
     private val pull = Task()
     private val changes = Task()
     private val events = Task()
+    private val dislikes = Task()
+    /** Counts the dislikes made here, so an answer read while one was made is not taken over it. */
+    private var dislikeEdits = 0L
+    private var dislikesMissingLogged = false
     private var pullAgain = false
     private var pullEventsAgain = false
 
@@ -260,6 +269,7 @@ class SyncEngine(
             token = t; lastError = ""; expired = false
             update { it.copy(syncUrl = url, syncEmail = e, syncEnabled = true) }
             saveSettings()
+            libraries.adoptImported { Ids.importedListId(e, it) }
             followUp { pullLinks() }; followUp { pullChanges() }; followUp { pullEvents() }; followUp { syncNow() }
         }
     }
@@ -268,7 +278,7 @@ class SyncEngine(
     fun signOut() {
         lock.withLock {
             loadTask.stop(); login.stop(); push.stop(); pull.stop(); changes.stop(); pullAgain = false
-            events.stop(); pullEventsAgain = false
+            events.stop(); pullEventsAgain = false; dislikes.stop()
             // A clearing that never reached the server belongs to the account just left.
             update { it.copy(historyClearPending = null, historyClearedAt = null) }
             token = ""; lastError = ""; expired = false
@@ -293,7 +303,7 @@ class SyncEngine(
         if (!sessionEnded(err) || (token.isEmpty() && !expired)) return false
         if (expired) return true
         SyncLog.log("sync: the server no longer takes the session, waiting for a new sign in")
-        push.stop(); pull.stop(); changes.stop(); pullAgain = false; events.stop(); pullEventsAgain = false
+        push.stop(); pull.stop(); changes.stop(); pullAgain = false; events.stop(); pullEventsAgain = false; dislikes.stop()
         token = ""
         markSessionEnded()
         try { tokens.delete() } catch (e: Exception) { SyncLog.log("sync: removing the saved session: $e") }
@@ -344,11 +354,11 @@ class SyncEngine(
                 items.add(LibraryItem(track = trackFor(gone.source, gone.key, gone.url, gone.title, gone.artist, 0), updatedAt = gone.removedAt, deleted = true))
             }
             val id = libraryServerId(lib.id, lib.serverId)
-            libs.add(Library(id = id, kind = "custom", name = lib.name, cover = lib.cover, updatedAt = lib.updatedAt))
+            libs.add(Library(id = id, kind = "custom", name = lib.name, cover = lib.cover, updatedAt = lib.updatedAt, provider = lib.origin.provider, providerId = lib.origin.providerId))
             groups.add(LibraryItems(id, items))
         }
         for (gone in libraries.deleted()) {
-            libs.add(Library(id = libraryServerId(gone.id, gone.serverId), kind = "custom", name = gone.name, updatedAt = gone.deletedAt, deleted = true))
+            libs.add(Library(id = libraryServerId(gone.id, gone.serverId), kind = "custom", name = gone.name, updatedAt = gone.deletedAt, deleted = true, provider = gone.provider, providerId = gone.providerId))
         }
         return SyncSnapshot(libs, groups, downloads())
     }
@@ -417,7 +427,7 @@ class SyncEngine(
             update { it.copy(syncLastAt = clock.now()) }
             saveSettings()
             // What another device changed meanwhile is read once ours is there.
-            followUp { pullChanges() }; followUp { pullEvents() }
+            followUp { pullChanges() }; followUp { pullEvents() }; followUp { pullDislikes() }
         }
     }
 
@@ -617,8 +627,8 @@ class SyncEngine(
             if (remote.kind != "custom") continue
             val local = localList(remote.id)
             val origin = com.muratkirazkaya.meiro.data.ListOrigin(remote.provider, remote.providerId, remote.subtitle)
-            // A list the server made itself, a Daily Mix, was never this device's to keep or to delete: it is taken in
-            // as on any read.
+            // A list the server made itself, a Daily Mix, was never this device's to keep or to delete, and one brought
+            // over from YouTube Music is newer than such an install: they are taken in as on any read.
             if (migrate && remote.provider.isEmpty()) {
                 if (local == null && !remote.deleted) {
                     staleLists.add(Library(id = remote.id, kind = "custom", name = remote.name, updatedAt = now, deleted = true))
@@ -664,7 +674,7 @@ class SyncEngine(
             val applied = mutableListOf<RemoteItem>()
             for (remote in byList.getValue(serverId)) {
                 val item = remoteItem(remote) ?: continue
-                if (!migrate || local.serverMade) {
+                if (!migrate || local.origin.provider.isNotEmpty()) {
                     applied.add(RemoteItem(item, remote.position, remote.deleted))
                     continue
                 }
@@ -677,6 +687,9 @@ class SyncEngine(
                 SyncLog.log("sync: taking a list's tracks from the server: $e"); continue
             }
             changed = changed || n > 0
+            // New liked songs push the others down without a new stamp, and this device may just have sent the places
+            // from before: it sends the ones it has now, or the account would keep the old order.
+            if (n > 0 && local.origin.providerId == LibraryStore.LIKED_PLAYLIST) queued = true
         }
 
         if (adoptDailyMix()) changed = true
@@ -759,13 +772,52 @@ class SyncEngine(
         }
     }
 
+    // ---- signals and dislikes --------------------------------------------------------------------------------
+
+    /**
+     * Files something the listener did, for the next sync to send. With no account it waits, as the plays do. The
+     * record gets its id and time here, and this device's name.
+     */
+    fun signal(vararg made: ListenerSignal) {
+        val filed = made.map { it.copy(clientSignalId = Ids.newId(), device = deviceName, at = clock.now()) }
+        lock.withLock {
+            if (filed.any { it.kind in SignalKind.DISLIKES }) dislikeEdits++
+            outbox.addSignals(filed)
+        }
+    }
+
+    /**
+     * Takes over what the account asked never to be recommended, on any device. Only once this phone's own word is
+     * sent: until then, and when one is made while the answer is on its way, the phone knows better.
+     */
+    suspend fun pullDislikes() {
+        val c: MeiroClient
+        val edits: Long
+        lock.withLock {
+            if (token.isEmpty() || dislikes.busy || outbox.dislikesWait()) return
+            c = client(settings.syncUrl); edits = dislikeEdits
+        }
+        startTask(dislikes, SYNC_CALL_TIMEOUT_MS, { c.fetchDislikes() }) { r ->
+            val state = r.getOrNull()
+            if (state == null) {
+                val err = r.exceptionOrNull()!!
+                val older = err is ApiException && err.status == 404
+                if (!older || !dislikesMissingLogged) SyncLog.log(if (older) "sync: this server keeps no dislikes yet" else "sync: reading the dislikes: $err")
+                if (older) dislikesMissingLogged = true
+                endSyncSession(err)
+                return@startTask
+            }
+            if (edits == dislikeEdits) onDislikes(state)
+        }
+    }
+
     // ---- plays and history ----------------------------------------------------------------------------------
 
     /** Files a finished play with the sync, which sends it when the server is reachable (`queueEvent`). */
-    fun queueEvent(e: HistoryEntry) {
+    fun queueEvent(e: HistoryEntry, how: PlayHow = PlayHow()) {
         if (e.eventId.isEmpty()) return // recorded before plays were synced
         val track = trackFor(e.source, e.videoId, "", e.title, e.artist, e.durationMs).copy(thumbnail = e.thumbnail)
-        outbox.addEvent(Event(e.eventId, track, e.playedMs, e.durationMs, e.completed, e.device, e.playedAt))
+        outbox.addEvent(Event(e.eventId, track, e.playedMs, e.durationMs, e.completed, e.device, e.playedAt, how.endReason, how.origin, how.automatic))
     }
 
     /** Appends a finished play to the history (cap 5000) and queues it: what the desktop does when a play ends. */
@@ -794,7 +846,7 @@ class SyncEngine(
      * (`completed`), and the play is filed with the sync. Returns the finished entry, or null if the history no
      * longer holds it (it was cleared meanwhile).
      */
-    fun finishPlay(eventId: String, playedMs: Long, completed: Boolean): HistoryEntry? {
+    fun finishPlay(eventId: String, playedMs: Long, completed: Boolean, how: PlayHow = PlayHow()): HistoryEntry? {
         val entry = lock.withLock {
             val i = history.indexOfLast { it.eventId == eventId }
             if (i < 0) return null
@@ -803,7 +855,7 @@ class SyncEngine(
             saveHistory()
             done
         }
-        queueEvent(entry)
+        queueEvent(entry, how)
         return entry
     }
 
@@ -818,6 +870,7 @@ class SyncEngine(
         lock.withLock {
             history = emptyList()
             outbox.dropEventsThrough(clearedAt)
+            outbox.dropSignalsThrough(clearedAt)
             if (settings.syncEmail.isNotEmpty()) {
                 update { it.copy(historyClearPending = clearedAt) }
                 saveSettings()

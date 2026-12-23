@@ -18,7 +18,7 @@ class QueueContextTest {
         val all = listOf(
             QueueContext.playlist("p1", "Gece Sürüşü"), QueueContext.ytmList("PLabc", "Hareketli"), QueueContext.album("MPREb_K8", "Random Access Memories"),
             QueueContext.artist("UCRr", "Daft Punk"), QueueContext.mbArtist("mbid-1", "Daft Punk"), QueueContext.mix("mix1"),
-            QueueContext.search("daft punk"), QueueContext.history(), QueueContext.downloads(), QueueContext.home(), QueueContext.related(), QueueContext.queue(),
+            QueueContext.search("daft punk"), QueueContext.history(), QueueContext.downloads(), QueueContext.home(), QueueContext.related(), QueueContext.queue(), QueueContext.link("Kuyruk"),
         )
         assertEquals(ContextKind.entries.size - 1, all.map { it.kind }.toSet().size) // every kind but None
         for (c in all) {

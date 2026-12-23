@@ -71,7 +71,82 @@ data class Event(
     @EncodeDefault val completed: Boolean = false,
     val device: String = "",
     @SerialName("played_at") @EncodeDefault val playedAt: @Serializable(with = InstantSerializer::class) Instant = Rfc3339Nano.ZERO,
+    /** How the play ended ([EndReason]); "" when not known. */
+    @SerialName("end_reason") val endReason: String = "",
+    /** Where the song was started from; null when not known. */
+    val origin: Origin? = null,
+    /** The song began by itself after the one before (true), or the listener chose it (false); null when not known. */
+    val automatic: Boolean? = null,
 )
+
+/** How a play ended, as the server keeps it. */
+object EndReason {
+    const val FINISHED = "finished"
+    const val NEXT = "next"
+    const val PREVIOUS = "previous"
+    const val PICKED = "picked"
+    const val STOPPED = "stopped"
+    const val ERROR = "error"
+}
+
+/** Where a song was started from: the kind of place ([OriginKind]), its id and its name (a search's query). */
+@Serializable
+data class Origin(val kind: String = "", val id: String = "", val name: String = "")
+
+object OriginKind {
+    const val MIX = "mix"
+    const val LIST = "list"
+    const val ALBUM = "album"
+    const val ARTIST = "artist"
+    const val PLAYLIST = "playlist"
+    const val SEARCH = "search"
+    const val RELATED = "related"
+    const val HOME = "home"
+    const val HISTORY = "history"
+    const val DOWNLOADS = "downloads"
+    const val LINK = "link"
+    const val QUEUE = "queue"
+    const val RADIO = "radio"
+}
+
+/** What the listener does besides playing (`POST /sync/signals`). */
+object SignalKind {
+    const val SEARCH = "search"
+    const val SEARCH_PICK = "search_pick"
+    const val QUEUE_ADD = "queue_add"
+    const val QUEUE_NEXT = "queue_next"
+    const val LIST_ADD = "list_add"
+    const val LIST_REMOVE = "list_remove"
+    const val DISLIKE = "dislike"
+    const val UNDISLIKE = "undislike"
+    const val DISLIKE_ARTIST = "dislike_artist"
+    const val UNDISLIKE_ARTIST = "undislike_artist"
+
+    /** The kinds that stay when the history is cleared: they are the listener's word, not a trace of listening. */
+    val DISLIKES = setOf(DISLIKE, UNDISLIKE, DISLIKE_ARTIST, UNDISLIKE_ARTIST)
+}
+
+/** One thing the listener did. Unlike a play's, its track may lack an artist. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class ListenerSignal(
+    @SerialName("client_signal_id") @EncodeDefault val clientSignalId: String = "",
+    @EncodeDefault val kind: String = "",
+    val track: Track? = null,
+    val artist: String = "",
+    val text: String = "",
+    @SerialName("library_id") val libraryId: String = "",
+    val origin: Origin? = null,
+    val device: String = "",
+    @EncodeDefault val at: @Serializable(with = InstantSerializer::class) Instant = Rfc3339Nano.ZERO,
+)
+
+/** The account's dislikes after every signal (`GET /dislikes`). */
+@Serializable
+data class DislikesState(val tracks: List<DislikedTrack> = emptyList(), val artists: List<String> = emptyList())
+
+@Serializable
+data class DislikedTrack(val title: String = "", val artist: String = "")
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable

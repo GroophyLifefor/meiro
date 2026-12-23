@@ -13,7 +13,7 @@ import java.time.Instant
  */
 @Serializable
 data class Refused(
-    /** What the batch held: "events", "libraries", "library items", "downloads" or "links". */
+    /** What the batch held: "events", "libraries", "library items", "downloads", "links" or "signals". */
     val kind: String,
     val status: Int,
     val error: String,
@@ -31,6 +31,8 @@ data class OutboxFile(
     val downloads: List<Download> = emptyList(),
     val links: Links = Links(),
     val refused: List<Refused> = emptyList(),
+    /** What the listener did besides playing; not among [Outbox.pending], as an older server never takes them. */
+    val signals: List<ListenerSignal> = emptyList(),
 )
 
 /**
@@ -68,6 +70,56 @@ class Outbox(
         val n = before - kept.size
         if (n > 0) { file = file.copy(events = kept); changed() }
         n
+    }
+
+    // ---- signals -------------------------------------------------------------------------------------------
+
+    /** Keeps signals to send, in the order they were made; past [MAX_SIGNALS] the oldest go, the dislikes last. */
+    fun addSignals(signals: List<ListenerSignal>) = synchronized(lock) {
+        if (signals.isEmpty()) return@synchronized
+        var all = file.signals + signals
+        var over = all.size - MAX_SIGNALS
+        if (over > 0) all = all.filter { it.kind in SignalKind.DISLIKES || over-- <= 0 }
+        file = file.copy(signals = all.takeLast(MAX_SIGNALS))
+        changed()
+    }
+
+    fun signals(): List<ListenerSignal> = synchronized(lock) { file.signals }
+
+    /** Whether a dislike, or one taken back, still waits: until it is sent the server's state is behind this phone's. */
+    fun dislikesWait(): Boolean = synchronized(lock) { file.signals.any { it.kind in SignalKind.DISLIKES } }
+
+    /** Forgets the waiting signals at or before [at] with the history that was cleared; the dislikes stay. */
+    fun dropSignalsThrough(at: Instant) = synchronized(lock) {
+        val kept = file.signals.filter { it.at.isAfter(at) || it.kind in SignalKind.DISLIKES }
+        if (kept.size != file.signals.size) { file = file.copy(signals = kept); changed() }
+    }
+
+    private fun removeSignals(ids: Set<String>) = synchronized(lock) {
+        file = file.copy(signals = file.signals.filterNot { it.clientSignalId in ids }); changed()
+    }
+
+    private var signalsMissingLogged = false
+
+    /** Sends the waiting signals. An older server (404) is no failure: they wait for it to learn them. */
+    private suspend fun pushSignals(c: MeiroClient, waiting: List<ListenerSignal>) {
+        for (batch in chunks(waiting, MAX_BATCH)) {
+            val ids = batch.map { it.clientSignalId }
+            try {
+                val taken = c.pushSignals(batch)
+                if (taken.isEmpty()) return // took the request but named nothing: not again on this push
+                removeSignals(taken.toSet())
+            } catch (e: ApiException) {
+                if (e.status == 404) {
+                    if (!signalsMissingLogged) SyncLog.log("sync: this server takes no signals yet, ${waiting.size} wait")
+                    signalsMissingLogged = true
+                    return
+                }
+                if (!isRefusedStatus(e)) throw e
+                refuse("signals", batch.size, SyncJson.encodeToString(sigSer, batch), e)
+                removeSignals(ids.toSet())
+            }
+        }
     }
 
     /**
@@ -348,6 +400,8 @@ class Outbox(
                 removeEvents(accepted + duplicates)
                 sent += batch.size
             }
+
+            pushSignals(c, snap.signals)
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -361,6 +415,8 @@ class Outbox(
         const val MAX_BATCH = 200
         /** Caps the plays kept while the server is out of reach; the oldest go first. */
         const val MAX_EVENTS = 5000
+        /** Caps the signals kept while the server is out of reach or too old for them. */
+        const val MAX_SIGNALS = 5000
         /** Caps the refused batches kept for a look. */
         const val MAX_REFUSED = 50
 
@@ -372,6 +428,7 @@ class Outbox(
 
         private val libsSer = kotlinx.serialization.builtins.ListSerializer(Library.serializer())
         private val dlSer = kotlinx.serialization.builtins.ListSerializer(Download.serializer())
+        private val sigSer = kotlinx.serialization.builtins.ListSerializer(ListenerSignal.serializer())
         private val evSer = kotlinx.serialization.builtins.ListSerializer(Event.serializer())
 
         /** A 400 or a 422: the server turned down the batch itself, not the sender. */

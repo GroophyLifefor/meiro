@@ -358,7 +358,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 ContextKind.Search -> { openTab(Tab.Search); if (c.search.state.value.submitted != q.id) c.search.submit(q.id) }
                 ContextKind.Downloads -> openTab(Tab.Downloads)
                 ContextKind.Home -> openTab(Tab.Home)
-                ContextKind.Related, ContextKind.Queue, ContextKind.None -> {}
+                ContextKind.Related, ContextKind.Queue, ContextKind.Link, ContextKind.None -> {}
             }
         }
         // W7: a link from outside (VIEW, SEND) or a notification's tap, queued by the activity (see LinkInbox): a page opens, a track
@@ -388,7 +388,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                                 if (queue.isEmpty()) snack("Bu bağlantıda çalınacak bir şey bulunamadı")
                                 else {
                                     android.util.Log.i(AppContainer.TAG, "link: playing ${queue.size} tracks, first ${queue[0].title}")
-                                    PlaybackHost.playQueue(ctx, queue, 0, if (queue.size > 1) QueueContext.queue() else QueueContext.NONE)
+                                    PlaybackHost.playQueue(ctx, queue, 0, QueueContext.link(if (queue.size > 1) "Kuyruk" else ""))
                                 }
                             }
                         }
@@ -597,7 +597,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 onCancel = { signOutAsk = "" },
             ) {
                 signOutAsk = ""
-                scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.ytmAccount.signOut() }; snack("YouTube Music oturumu kapatıldı") }
+                scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.imports.reset(); c.ytmAccount.signOut() }; snack("YouTube Music oturumu kapatıldı") }
             }
         }
         if (clearAsk) BackHandler { clearAsk = false }
@@ -892,7 +892,8 @@ private fun LibraryRoute(
     val lib = feed?.library
     val ytmRows = remember(lib) { YtmMapping.libraryRows(lib) }
     val onTab = { ytm: Boolean -> onYtmSelected(ytm); if (ytm) c.ytmFeed.refresh() }
-    if (!(signedIn && ytmSelected) && rows.isEmpty()) { LibraryEmptyScreen(onNew, ytmTab = signedIn, onTab = onTab); return }
+    val importing by c.imports.state.collectAsState()
+    if (!(signedIn && ytmSelected) && rows.isEmpty()) { LibraryEmptyScreen(onNew, ytmTab = signedIn, onTab = onTab, importing = importing.line); return }
     val from = now?.queue?.context
     val shownRows = remember(rows, from) { rows.markingPlaying(from) }
     LibraryScreen(
@@ -913,6 +914,7 @@ private fun LibraryRoute(
         meiroState = tabStates.libraryMeiro, ytmState = tabStates.libraryYtm, pull = pull,
         // The account's lists are not read yet: skeleton rows (a read that failed shows what it has, which is nothing).
         ytmLoading = signedIn && feed?.loaded == false && lib == null,
+        importing = importing.line,
     )
 }
 
@@ -1019,7 +1021,9 @@ private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (S
             onProvider = ctl::toggleProvider,
             onSong = { i ->
                 val items = SearchMapping.songs(ctl.state.value)
-                with(SearchMapping) { playRow(ctx, items.map { it.toQItem() }, i, QueueContext.search(s.submitted), openPlayer) }
+                val queue = with(SearchMapping) { items.map { it.toQItem() } }
+                queue.getOrNull(i)?.let { c.noteSearchPick(s.submitted, it) }
+                playRow(ctx, queue, i, QueueContext.search(s.submitted), openPlayer)
             },
             onSongMore = { i -> with(SearchMapping) { SearchMapping.songs(ctl.state.value).getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem())) } } },
             onEnd = ctl::loadMore,
@@ -1033,6 +1037,7 @@ private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (S
             onLibraryListMore = { i -> library.lists.getOrNull(i)?.let { menus.list(ListMenuTarget.own(it)) } },
             onLibrarySong = { i ->
                 val items = library.songs.map { it.toQItem() }
+                items.getOrNull(i)?.let { c.noteSearchPick(s.submitted, it) }
                 playRow(ctx, items, i, QueueContext.search(s.submitted), openPlayer)
             },
             onLibrarySongMore = { i -> library.songs.getOrNull(i)?.let { menus.track(MenuTarget(it.toQItem())) } },
@@ -1778,7 +1783,7 @@ private fun YtmLoginRoute(c: AppContainer, onBack: () -> Unit, onDone: (String) 
         ready = false
         wipeWebData {}
         try {
-            val s = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.ytmAccount.completeSignIn(header, attempt) }
+            val s = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.ytmAccount.completeSignIn(header, attempt).also { c.imports.signedIn() } }
             onDone(AccountMapping.ytmSignedIn(s))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e

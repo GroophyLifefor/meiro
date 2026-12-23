@@ -155,11 +155,13 @@ object Taste {
     val HALF_LIFE: Duration = Duration.ofDays(30)
     const val EXPLICIT_SLOWDOWN = 3L
 
+    const val KEY_SEPARATOR = '\u0000'
+
     /** The folded title and artist, so one recording on two providers is one song; "" for a song with no title. */
     fun trackKey(title: String, artist: String): String {
         val t = Match.normalize(title)
         if (t.isEmpty()) return ""
-        return t + "\u0000" + Match.normalize(artist)
+        return t + KEY_SEPARATOR + Match.normalize(artist)
     }
 
     fun artistKey(artist: String): String = Match.normalize(artist)

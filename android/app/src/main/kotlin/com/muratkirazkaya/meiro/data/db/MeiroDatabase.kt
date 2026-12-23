@@ -81,6 +81,9 @@ data class DeletedListRow(
     val serverId: String,
     val name: String,
     val deletedAt: String,
+    /** Version 3: the playlist a list brought over from YouTube Music came from; empty for any other. */
+    @ColumnInfo(defaultValue = "") val provider: String = "",
+    @ColumnInfo(defaultValue = "") val providerId: String = "",
 )
 
 @Entity(tableName = "history", indices = [Index("eventId"), Index("playedAt")])
@@ -152,7 +155,7 @@ interface MeiroDao {
 
 @Database(
     entities = [LibraryRow::class, ItemRow::class, TombstoneRow::class, DeletedListRow::class, HistoryRow::class, SettingsRow::class, DocumentRow::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class MeiroDatabase : RoomDatabase() {
@@ -165,5 +168,15 @@ abstract class MeiroDatabase : RoomDatabase() {
                 for (column in listOf("provider", "providerId", "subtitle")) db.execSQL("ALTER TABLE libraries ADD COLUMN $column TEXT NOT NULL DEFAULT ''")
             }
         }
+
+        /** Version 3 keeps where a list taken away was brought over from, as the server is told of it with the deletion. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (column in listOf("provider", "providerId")) db.execSQL("ALTER TABLE deleted_lists ADD COLUMN $column TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /** Every step from the first version to this one. */
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
     }
 }

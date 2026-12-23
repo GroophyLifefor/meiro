@@ -109,25 +109,27 @@ object YtmLibraryParse {
         val seen = HashSet<String>()
         var token = start
         while (token.isNotEmpty() && seen.add(token)) {
-            val page = continueBrowse(token)
-            var playlistPage = false
-            var next = ""
-            var suggestions = false
-            for (s in page.sections) {
-                if (isPlaylistContinuation(s.kind)) {
-                    playlistPage = true
-                    tracks += s.items
-                    if (s.items.isNotEmpty()) onPage(s.items)
-                    if (s.continuationToken.isNotEmpty()) next = s.continuationToken
-                } else suggestions = true
-            }
-            if (suggestions) break
-            if (playlistPage) { token = next.ifEmpty { page.continuation }; continue }
-            tracks += page.items
-            if (page.items.isNotEmpty()) onPage(page.items)
-            token = page.continuation
+            val (more, next) = playlistMore(continueBrowse(token))
+            tracks += more
+            if (more.isNotEmpty()) onPage(more)
+            token = next
         }
         return tracks
+    }
+
+    /** The playlist's own shelf on its first page, -1 when none of them goes on. */
+    fun playlistShelf(first: BrowsePage): Int = first.sections.indexOfLast { isPlaylistShelf(it.kind) && it.continuationToken.isNotEmpty() }
+
+    /** The token of the page after a playlist's first one, "" when it has no more. */
+    fun playlistNext(first: BrowsePage): String = playlistShelf(first).let { if (it >= 0) first.sections[it].continuationToken else first.continuation }
+
+    /** The tracks of a page after a playlist's first one and the token of the next, "" at its end (the suggestions begin there). */
+    fun playlistMore(page: BrowsePage): Pair<List<MusicItem>, String> {
+        val own = page.sections.filter { isPlaylistContinuation(it.kind) }
+        if (own.isEmpty() && page.sections.isEmpty()) return page.items to page.continuation
+        val tracks = own.flatMap { it.items }
+        if (own.size < page.sections.size) return tracks to ""
+        return tracks to (own.lastOrNull { it.continuationToken.isNotEmpty() }?.continuationToken ?: page.continuation)
     }
 
     /**

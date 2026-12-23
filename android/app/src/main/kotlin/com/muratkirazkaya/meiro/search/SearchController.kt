@@ -111,6 +111,8 @@ class SearchController(
     private val mbTimeoutMs: Long = com.muratkirazkaya.meiro.musicbrainz.Artists.ARTIST_TIMEOUT_MS,
     /** How long the typing must pause before YouTube Music is asked for suggestions. */
     private val suggestDelayMs: Long = SUGGEST_DELAY_MS,
+    /** A search was submitted (typed, a recent one, a suggestion): what the listener looks for. */
+    private val onSubmitted: (String) -> Unit = {},
 ) {
     private val _state = MutableStateFlow(SearchState(recent = recentStore.load()))
     val state: StateFlow<SearchState> = _state
@@ -156,6 +158,7 @@ class SearchController(
         val q = query.trim()
         if (q.isEmpty()) { clear(); return }
         suggestJob?.cancel()
+        onSubmitted(q)
         val recent = remember(_state.value.recent, q)
         recentStore.save(recent)
         _state.update {

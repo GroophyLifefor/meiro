@@ -30,8 +30,12 @@ class RoomMigrationTest {
     @After fun tearDown() { db?.close(); ctx.deleteDatabase(name) }
 
     /** A version 1 database exactly as Room made it (its exported schema), with one list and one track in it. */
-    private fun createVersion1() {
-        val schema = JSONObject(File("schemas/com.muratkirazkaya.meiro.data.db.MeiroDatabase/1.json").readText()).getJSONObject("database")
+    private fun createVersion1() = create(1) { sql ->
+        sql.execSQL("INSERT INTO libraries (id, position, name, createdAt, serverId, updatedAt, cover) VALUES ('l1', 0, 'Gece Sürüşü', '2026-11-21T10:00:00Z', 'srv-1', '2026-11-21T10:00:00.123456789Z', '')")
+    }
+
+    private fun create(version: Int, fill: (SQLiteDatabase) -> Unit) {
+        val schema = JSONObject(File("schemas/com.muratkirazkaya.meiro.data.db.MeiroDatabase/$version.json").readText()).getJSONObject("database")
         val file = ctx.getDatabasePath(name).also { it.parentFile?.mkdirs() }
         SQLiteDatabase.openOrCreateDatabase(file, null).use { sql ->
             val entities = schema.getJSONArray("entities")
@@ -42,12 +46,12 @@ class RoomMigrationTest {
             }
             val setup = schema.getJSONArray("setupQueries")
             for (i in 0 until setup.length()) sql.execSQL(setup.getString(i))
-            sql.execSQL("INSERT INTO libraries (id, position, name, createdAt, serverId, updatedAt, cover) VALUES ('l1', 0, 'Gece Sürüşü', '2026-11-21T10:00:00Z', 'srv-1', '2026-11-21T10:00:00.123456789Z', '')")
-            sql.version = 1
+            fill(sql)
+            sql.version = version
         }
     }
 
-    private fun open() = Room.databaseBuilder(ctx, MeiroDatabase::class.java, name).addMigrations(MeiroDatabase.MIGRATION_1_2).allowMainThreadQueries().build().also { db = it }
+    private fun open() = Room.databaseBuilder(ctx, MeiroDatabase::class.java, name).addMigrations(*MeiroDatabase.MIGRATIONS).allowMainThreadQueries().build().also { db = it }
 
     @Test fun aVersion1DatabaseKeepsItsListsAndTakesServerMixesAfterTheUpgrade() {
         createVersion1()
@@ -63,5 +67,31 @@ class RoomMigrationTest {
         assertEquals(listOf("Gece Sürüşü", "Daily Mix 1"), again.map { it.name })
         assertEquals(ListOrigin("meiro", "daily-mix-1", "A, B ve C"), again[1].origin)
         assertTrue(again[1].serverMade)
+    }
+
+    /** The version every phone had before 0.2.0: its lists, songs, removals, plays, settings and documents all stay. */
+    @Test fun aVersion2DatabaseKeepsEverythingAndRemembersWhereADeletedListCameFrom() {
+        val at = "2026-12-20T10:00:00.123456789Z"
+        create(2) { sql ->
+            sql.execSQL("INSERT INTO libraries (id, position, name, createdAt, serverId, updatedAt, cover, provider, providerId, subtitle) VALUES ('l1', 0, 'Gece Sürüşü', '$at', 'srv-1', '$at', '', '', '', '')")
+            sql.execSQL("INSERT INTO library_items (libraryId, position, source, key, url, title, artist, durationMs, state, thumbnail, albumThumbnail, why, mbid, artistMbid, artistState, addedAt, updatedAt, sourcesJson) VALUES ('l1', 0, 'ytm', 'v1', '', 'Yolla', 'Bir Sanatçı', 1000, '', '', '', '', '', '', '', '$at', '$at', '[]')")
+            sql.execSQL("INSERT INTO deleted_lists (position, id, serverId, name, deletedAt) VALUES (0, 'l0', 'srv-0', 'Eski', '$at')")
+            sql.execSQL("INSERT INTO history (eventId, videoId, title, artist, playedAt, source, durationMs, playedMs, completed, device, thumbnail) VALUES ('e1', 'v1', 'Yolla', 'Bir Sanatçı', '$at', 'ytm', 1000, 900, 1, 'phone', '')")
+            sql.execSQL("INSERT INTO documents (name, json) VALUES ('outbox', '{}')")
+        }
+        val p = RoomPersistence(open())
+        val store = LibraryStore(p) { Instant.parse("2026-12-23T10:00:00Z") }
+        assertEquals(listOf("v1"), store.list().single().items.map { it.key })
+        assertEquals("Eski" to "", store.deleted().single().let { it.name to it.provider })
+        assertEquals("e1", p.loadHistory().single().eventId)
+        assertEquals("{}", p.loadOutboxJson())
+        store.importSongs("PLx", "srv-x", "Yol", "", listOf(Item(source = "ytm", key = "a", title = "A")), emptySet(), atPlace = false)
+        store.delete(store.imported("PLx")!!.id)
+        p.saveImportsJson("{\"day\":\"x\"}")
+        db!!.close()
+
+        val again = RoomPersistence(open())
+        assertEquals(DeletedList("", "srv-x", "Yol", provider = "ytm", providerId = "PLx"), again.loadLibraries().deleted.last().copy(id = "", deletedAt = Rfc3339Nano.ZERO))
+        assertEquals("{\"day\":\"x\"}", again.loadImportsJson())
     }
 }

@@ -21,6 +21,8 @@ data class QueueSnapshot(
     val playNext: String = "",
     /** The order the queue had before shuffle arranged it, so shuffle off still puts it back. */
     val kept: List<QItem> = emptyList(),
+    /** The tracks that came in another way than with the list ([Queue.joined]). */
+    val joined: Map<String, String> = emptyMap(),
 )
 
 interface QueueStore {
@@ -46,6 +48,7 @@ object QueueJson {
         put("suggested", JSONArray(s.suggested.toList()))
         put("playNext", s.playNext)
         put("kept", JSONArray(s.kept.map { item(it) }))
+        put("joined", JSONObject(s.joined))
     }.toString()
 
     fun decode(text: String): QueueSnapshot? = try {
@@ -64,6 +67,7 @@ object QueueJson {
             suggested = strings(o.optJSONArray("suggested")),
             playNext = o.optString("playNext", ""),
             kept = items(o.optJSONArray("kept")),
+            joined = o.optJSONObject("joined")?.let { j -> j.keys().asSequence().associateWith { j.optString(it) } }.orEmpty(),
         )
     } catch (e: Exception) { null }
 

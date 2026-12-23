@@ -49,6 +49,16 @@ class FakeMeiroServer : Dispatcher() {
     /** When set, every call but a sign in is answered 401 (the token ran out). */
     var ended = false
     var requests = 0
+    val sentEvents = mutableListOf<Event>()
+    val signals = mutableListOf<ListenerSignal>()
+    /** An account's imports, as the real server keeps them; [older] answers 404 to every path 0.2 added. */
+    var older = false
+    val seen = LinkedHashMap<String, LinkedHashSet<String>>()
+    val counts = HashMap<String, Int>()
+    val puts = mutableListOf<String>()
+    var leaseDevice = ""
+    var importedToday = false
+    var leases = 0
     /** Overrides the status of a request by path and body; 0 lets it through. */
     var refuse: (String, String) -> Int = { _, _ -> 0 }
     /** The token a sign in is given. */
@@ -72,7 +82,41 @@ class FakeMeiroServer : Dispatcher() {
         val forced = refuse(path, body)
         if (forced != 0) return json("""{"error":"boom"}""", forced)
         val m = request.method
+        if (older && (path.endsWith("/sync/signals") || path.endsWith("/dislikes") || "/imports/" in path)) return json("""{"error":"not found"}""", 404)
         return when {
+            path.endsWith("/sync/signals") -> {
+                val req = SyncJson.decodeFromString(SignalsBody.serializer(), body)
+                val (dups, fresh) = req.signals.partition { s -> signals.any { it.clientSignalId == s.clientSignalId } }
+                signals += fresh
+                json("""{"accepted":${SyncJson.encodeToString(strList, fresh.map { it.clientSignalId })},"duplicates":${SyncJson.encodeToString(strList, dups.map { it.clientSignalId })}}""")
+            }
+            path.endsWith("/dislikes") -> {
+                val t = LinkedHashSet<DislikedTrack>(); val a = LinkedHashSet<String>()
+                for (s in signals.sortedBy { it.at }) when (s.kind) {
+                    "dislike" -> t += DislikedTrack(s.track!!.title, s.track!!.artist)
+                    "undislike" -> t -= DislikedTrack(s.track!!.title, s.track!!.artist)
+                    "dislike_artist" -> a += s.artist
+                    "undislike_artist" -> a -= s.artist
+                }
+                json(SyncJson.encodeToString(DislikesState.serializer(), DislikesState(t.toList(), a.toList())))
+            }
+            path.endsWith("/imports/lease") -> {
+                leases++
+                val req = SyncJson.decodeFromString(LeaseBody.serializer(), body)
+                val granted = if (leaseDevice.isNotEmpty()) leaseDevice == req.device else req.force || !importedToday
+                if (granted) leaseDevice = req.device
+                val gone = libs.values.map { it.value }.filter { it.provider == "ytm" && it.deleted }.map { it.providerId }
+                val lists = (seen.keys + gone).distinct().map { ImportedList(it, seen[it].orEmpty().toList(), counts[it] ?: 0, it in gone) }
+                json(SyncJson.encodeToString(ImportLease.serializer(), ImportLease(granted, lists)))
+            }
+            path.endsWith("/imports/done") -> { leaseDevice = ""; importedToday = true; MockResponse().setResponseCode(204) }
+            "/imports/ytm/" in path && m == "PUT" -> {
+                val id = path.substringAfterLast('/')
+                val req = SyncJson.decodeFromString(SeenBody.serializer(), body)
+                puts += id
+                seen.getOrPut(id) { LinkedHashSet() } += req.seen; counts[id] = req.count
+                json("""{"provider_id":"$id","count":${req.count}}""")
+            }
             path.endsWith("/sync/libraries") -> {
                 val req = SyncJson.decodeFromString(LibrariesBody.serializer(), body)
                 for (lib in req.libraries) {
@@ -120,6 +164,7 @@ class FakeMeiroServer : Dispatcher() {
                     val c = clearedAt
                     if (c != null && !e.playedAt.isAfter(c)) { accepted += e.clientEventId; continue } // taken, not kept
                     if (plays.any { it.clientEventId == e.clientEventId }) { dups += e.clientEventId; continue }
+                    sentEvents += e
                     plays += PlayedEvent(e.clientEventId, e.track, e.playedMs, e.durationMs, e.completed, e.device, e.playedAt, nextPlaySeq())
                     accepted += e.clientEventId
                 }
@@ -144,6 +189,9 @@ class FakeMeiroServer : Dispatcher() {
     }
 
     @kotlinx.serialization.Serializable private data class LibrariesBody(val libraries: List<Library> = emptyList())
+    @kotlinx.serialization.Serializable private data class SignalsBody(val signals: List<ListenerSignal> = emptyList())
+    @kotlinx.serialization.Serializable private data class LeaseBody(val provider: String, val device: String, val force: Boolean = false)
+    @kotlinx.serialization.Serializable private data class SeenBody(val seen: List<String>, val count: Int)
     @kotlinx.serialization.Serializable private data class DownloadsBody(val downloads: List<Download> = emptyList())
     @kotlinx.serialization.Serializable private data class EventsBody(val events: List<Event> = emptyList())
     private val strList = ListSerializer(String.serializer())
@@ -186,11 +234,13 @@ class Device(
 ) {
     val libraries = LibraryStore(persistence, clock)
     val outbox = Outbox(persistence, clock)
+    val dislikes = com.muratkirazkaya.meiro.recommend.DislikeStore({ "" }, { })
     val links = if (withLinks) LinksStore(persistence, clock) else null
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val engine = SyncEngine(
         libraries, outbox, tokens, persistence, links, clock, ZoneId.of("UTC"), name,
         scope = scope, sleep = { }, // backoff costs no time in tests
+        onDislikes = { d -> dislikes.replace(d.tracks.map { it.title to it.artist }, d.artists) },
     )
 
     init { if (signedIn) engine.testSignIn(url) }

@@ -31,6 +31,10 @@ object Ids {
 
     fun libraryId(localId: String): String = deriveId(LIBRARY_NS, localId)
 
+    /** The identity the list a YouTube Music playlist becomes has for one account: the same on each of its devices. */
+    fun importedListId(email: String, providerId: String): String =
+        deriveId(LIBRARY_NS, "ytm-list|" + email.trim().lowercase(java.util.Locale.ROOT) + "|" + providerId)
+
     /** The Daily mix's server identity: the same on every device of an account. */
     fun dailyMixId(): String = deriveId(DAILY_MIX_NS, "daily-mix")
 

@@ -1,7 +1,7 @@
 package com.muratkirazkaya.meiro.playback
 
 /** What kind of page or list a queue was made from. */
-enum class ContextKind { None, Playlist, YtmList, Album, Artist, MbArtist, Mix, Search, History, Downloads, Home, Related, Queue }
+enum class ContextKind { None, Playlist, YtmList, Album, Artist, MbArtist, Mix, Search, History, Downloads, Home, Related, Queue, Link }
 
 /**
  * Where a queue came from: the kind of list, its id (the list's id, an album's or artist's browse id, a MusicBrainz id,
@@ -17,7 +17,7 @@ data class QueueContext(val kind: ContextKind = ContextKind.None, val id: String
     fun matches(other: QueueContext): Boolean = kind != ContextKind.None && kind == other.kind && id == other.id
 
     /** Whether a tap on the context line can open a page: the kinds that are a place of their own. */
-    val opensPage: Boolean get() = kind != ContextKind.None && kind != ContextKind.Related && kind != ContextKind.Queue
+    val opensPage: Boolean get() = kind != ContextKind.None && kind != ContextKind.Related && kind != ContextKind.Queue && kind != ContextKind.Link
 
     companion object {
         val NONE = QueueContext()
@@ -34,5 +34,7 @@ data class QueueContext(val kind: ContextKind = ContextKind.None, val id: String
         fun home() = QueueContext(ContextKind.Home, "", "Dinleme geçmişi")
         fun related() = QueueContext(ContextKind.Related, "", "Benzerler")
         fun queue() = QueueContext(ContextKind.Queue, "", "Kuyruk")
+        /** What an opened or shared link plays: one track (no name) or a set. */
+        fun link(name: String = "") = QueueContext(ContextKind.Link, "", name)
     }
 }

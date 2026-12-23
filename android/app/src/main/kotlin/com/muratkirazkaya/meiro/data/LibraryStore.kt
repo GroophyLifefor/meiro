@@ -139,7 +139,7 @@ class LibraryStore(
     fun delete(id: String) = synchronized(lock) {
         val i = at(id)
         val lib = libs[i]
-        deleted.add(DeletedList(id = lib.id, serverId = lib.serverId, name = lib.name, deletedAt = clock.now()))
+        deleted.add(DeletedList(id = lib.id, serverId = lib.serverId, name = lib.name, deletedAt = clock.now(), provider = lib.origin.provider, providerId = lib.origin.providerId))
         libs.removeAt(i)
         save()
     }
@@ -303,6 +303,65 @@ class LibraryStore(
         save()
     }
 
+    // ---- lists brought over from YouTube Music -------------------------------------------------------------
+
+    /** The list a YouTube Music playlist became, if it is here. */
+    fun imported(providerId: String): Library? = snapshot.libs.firstOrNull { it.origin.provider == ListOrigin.YTM && it.origin.providerId == providerId }
+
+    /** What [importSongs] did: how many songs it added, and the place after the last one of the page, for the next page. */
+    data class Imported(val added: Int, val next: Int)
+
+    /**
+     * Puts the songs of one page of the playlist [providerId] in its list, all in one write; the list is made, as
+     * [serverId] and with [name] and [cover], when it is not here yet. Added are the songs that are not in [seen], not
+     * held already and not taken out by the listener. They go to the end, or with [atPlace] after the song before them on the
+     * page, counted from [from]: what is new at the top of the playlist is then at the top of the list. The songs that
+     * were there keep their stamps, so none of them is news to the server.
+     */
+    fun importSongs(providerId: String, serverId: String, name: String, cover: String, songs: List<Item>, seen: Set<String>, atPlace: Boolean, from: Int = 0): Imported = synchronized(lock) {
+        val now = clock.now()
+        var i = libs.indexOfFirst { it.origin.provider == ListOrigin.YTM && it.origin.providerId == providerId }
+        val made = i < 0
+        val lib = if (made) Library(id = newLocalId(), serverId = serverId, name = name.trim().ifEmpty { providerId }, createdAt = now, updatedAt = now, cover = cover, origin = ListOrigin(ListOrigin.YTM, providerId)) else libs[i]
+        val gone = lib.removed.mapTo(HashSet()) { it.key }
+        val held = lib.items.mapTo(HashSet()) { it.key }
+        val items = lib.items.toMutableList()
+        var next = from.coerceIn(0, items.size)
+        var added = 0
+        for (song in songs) {
+            if (song.key in held) { if (atPlace) next = items.indexOfFirst { it.key == song.key } + 1; continue }
+            if (song.key.isEmpty() || song.key in seen || song.key in gone) continue
+            items.add(if (atPlace) next++ else items.size, song.copy(addedAt = now, updatedAt = now))
+            held.add(song.key); added++
+        }
+        if (!made && added == 0) return Imported(0, next)
+        if (made) { libs.add(lib); i = libs.lastIndex }
+        libs[i] = lib.copy(items = items)
+        save()
+        Imported(added, next)
+    }
+
+    /**
+     * Gives every list brought over the identity it has for the account signed in to ([idOf] a playlist's id), whichever
+     * account or none it was made under, so the devices of the account hold it as one list.
+     */
+    fun adoptImported(idOf: (String) -> String) = synchronized(lock) {
+        var changed = false
+        for (i in libs.indices) {
+            val lib = libs[i]
+            if (lib.origin.provider != ListOrigin.YTM) continue
+            val id = idOf(lib.origin.providerId)
+            if (lib.serverId != id) { libs[i] = lib.copy(serverId = id); changed = true }
+        }
+        for (i in deleted.indices) {
+            val gone = deleted[i]
+            if (gone.provider != ListOrigin.YTM) continue
+            val id = idOf(gone.providerId)
+            if (gone.serverId != id) { deleted[i] = gone.copy(serverId = id); changed = true }
+        }
+        if (changed) save()
+    }
+
     // ---- what the server reports --------------------------------------------------------------------------
 
     /**
@@ -323,7 +382,8 @@ class LibraryStore(
      */
     fun applyRemoteList(id: String, name: String, cover: String, updated: Instant, origin: ListOrigin = ListOrigin.NONE) = synchronized(lock) {
         val i = at(id)
-        libs[i] = libs[i].copy(name = name, cover = cover, updatedAt = updated, origin = origin)
+        // An older app sends a list without where it came from: that is no news of it.
+        libs[i] = libs[i].copy(name = name, cover = cover, updatedAt = updated, origin = if (origin.provider.isEmpty()) libs[i].origin else origin)
         save()
     }
 
@@ -347,6 +407,10 @@ class LibraryStore(
         // places is where each track asks to stand: the place the server gave it, or the one it already has.
         val places = MutableList(items.size) { it }
         var changed = 0
+        // New liked songs come in at the top, and the ones they push down are not stamped: here they are put in
+        // where they ask to stand, after the rest is in order.
+        val atPlace = lib.origin.provider == ListOrigin.YTM && lib.origin.providerId == LIKED_PLAYLIST
+        val arrived = mutableListOf<RemoteItem>()
         for (change in changes) {
             val remote = change.item
             val j = items.indexOfFirst { sameRef(it, remote) }
@@ -372,8 +436,12 @@ class LibraryStore(
                     val (src, ref) = remote.activeRef()
                     if (removed.any { it.source == src && it.key == ref && it.removedAt.isAfter(remote.updatedAt) }) continue
                     removed = forget(removed, remote)
-                    items.add(remote); places.add(change.position)
                     changed++
+                    if (atPlace) {
+                        if (arrived.none { sameRef(it.item, remote) }) arrived.add(change)
+                        continue
+                    }
+                    items.add(remote); places.add(change.position)
                 }
             }
         }
@@ -390,6 +458,7 @@ class LibraryStore(
             }
         }
         items = order.map { items[it] }.toMutableList()
+        for (change in arrived.sortedBy { it.position }) items.add(change.position.coerceIn(0, items.size), change.item)
         lib = lib.copy(items = items, removed = removed)
         libs[i] = lib
         save()
@@ -397,6 +466,9 @@ class LibraryStore(
     }
 
     companion object {
+        /** The playlist id of the account's liked songs. */
+        const val LIKED_PLAYLIST = "LM"
+
         /** How long a removal is remembered. */
         val TOMBSTONE_LIFE: Duration = Duration.ofHours(90 * 24)
         private val random = SecureRandom()

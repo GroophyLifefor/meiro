@@ -153,6 +153,15 @@ data class MixState(
     fun list(list: String): MixList? = lists.firstOrNull { it.list == list }
 }
 
+/** One background page of YouTube at a time, each after a pause, whichever worker asks for it. */
+class YtmPacer(private val pauseMs: Long, private val sleep: suspend (Long) -> Unit = { delay(it) }) {
+    private val turn = kotlinx.coroutines.sync.Mutex()
+    suspend fun <T> page(read: suspend () -> T): T {
+        turn.lock()
+        try { sleep(pauseMs); return read() } finally { turn.unlock() }
+    }
+}
+
 /** A run stopped because YouTube Music kept failing the mix's requests. */
 class MixYouTubeException : IOException("YouTube Music did not answer the mix's requests")
 
@@ -196,6 +205,8 @@ class MixWorker(
     /** The day YouTube turned the phone away on, kept over a restart; [stop] writes it. */
     private val stoppedOn: () -> String = { "" },
     private val stop: (String) -> Unit = {},
+    /** The pages' pace, shared with the import of the YouTube Music lists. */
+    private val pacer: YtmPacer = YtmPacer(pauseMs, sleep),
 ) {
     private val _state = MutableStateFlow(MixState())
     val state: StateFlow<MixState> = _state
@@ -311,9 +322,8 @@ class MixWorker(
                 continue
             }
             for (t in tasks) {
-                sleep(pauseMs)
                 val raw = try {
-                    fetch(t)
+                    pacer.page { fetch(t) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
