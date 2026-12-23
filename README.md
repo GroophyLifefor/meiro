@@ -30,7 +30,7 @@ it.
 | Music sources | YouTube Music | YouTube Music **and** SoundCloud, side by side |
 | Search | YouTube Music | Both sources at once; the same song from both shows as one row with two source marks, and either can be played |
 | Account | Your Google account | A separate **Meiro account** on my own server; YouTube Music sign-in is optional |
-| Playlists | Your YouTube Music library | **Meiro playlists** that mix YouTube Music and SoundCloud tracks, plus "copy this album/playlist as a Meiro playlist" |
+| Playlists | Your YouTube Music library | **Meiro playlists** that mix YouTube Music and SoundCloud tracks, plus "copy this album/playlist as a Meiro playlist"; your YouTube Music playlists and liked songs come over by themselves |
 | Sync | None | Two-way sync of playlists, deletions, renames, covers and plays across devices |
 | Artists and songs | As YouTube names them | Linked to **MusicBrainz** (popularity from ListenBrainz): automatic when certain, a "link" button on every song row otherwise; links are shared through the server |
 | Recommendations | YouTube Music's | Its own as well: a taste profile from my plays, a **Daily mix** with the reason under each song, and suggestions in the queue |

@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.17] - 2026-12-23
+
+### Added
+
+- **Your YouTube Music playlists come over by themselves.** Signed in to YouTube Music, Meiro now makes a Meiro playlist of every playlist in your library, and one of your liked songs, called "Beğenilenler". Once a day it adds the songs you added to them since: at the end of a playlist, and at the top of the liked songs. They are playlists of your own, to rename, change and delete like any other, and what you do to them stays: a song you take out does not come back, a playlist you delete is not made again, and nothing is removed because YouTube Music lost it. The Playlists page says how far it is, such as "Listeler aktarılıyor · 3/12". Meiro reads one page every ten seconds, in turn with the Daily Mixes, so a large library takes a while, and if YouTube turns the requests away it goes on the next day. With a Meiro account your devices take turns and share the result. Saved albums are not copied, and the copies you made with "Duplicate as Meiro playlist" stay as they are.
+- **Don't recommend this song, or this artist.** Two new entries in a song's menu keep a song or everything by an artist out of what Meiro recommends: its own Daily mix, the songs Auto-play adds, and with a Meiro account the mixes your server makes, on all your devices. The notice has an Undo, and the same menu takes it back later. You can still find and play them yourself.
+- **Your Meiro server learns more from how you listen.** With each play Meiro now sends why it ended, such as a skip or the end of the song, where you started it from, and whether it began by itself. It also sends what you search for and pick, the songs you queue, and the songs you add to or take out of a playlist. The server uses it for your mixes. Clearing your history clears what has not been sent yet too, and an older server is sent plays as before.
+
+### Changed
+
+- **A play is recorded whenever a song sounds.** A song on repeat, and a song resumed after Meiro was closed, now count as plays of their own, and a song that runs into the next without a pause counts as finished.
+- **A long menu stays inside the window.** A song's menu opens beside its button when there is no room above or below, and scrolls in a very low window.
+
+### Fixed
+
+- **Signing in to Meiro says why it was turned down.** An account that was disabled, and too many tries in a row, each have their own message instead of the one for a failed request.
+
 ## [0.4.16] - 2026-12-23
 
 ### Added
