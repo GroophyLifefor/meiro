@@ -52,3 +52,31 @@ func TestBylineArtistNeverAppears(t *testing.T) {
 		}
 	}
 }
+
+// A disliked song and a disliked artist are in no list, not as the listener's
+// own and not from a page, also where the artist shares the credit.
+func TestDislikedNeverAppears(t *testing.T) {
+	w := baseWorld()
+	for _, page := range []string{"Ada", "Bora"} {
+		w.pages[seedPage(page)] = append(w.pages[seedPage(page)],
+			Song{ID: "dl1", Title: "İstenmeyen", Artist: "Kimse"}, Song{ID: "dl2", Title: "Ortak", Artist: "Kimse, Yasak"})
+	}
+	before := w.run(t, w.input())
+	if len(before.Mixes) == 0 {
+		t.Fatal("no mix was made")
+	}
+	own := before.Mixes[0].Tracks[0]
+	in := w.input()
+	in.Dislikes = Dislikes{Songs: []Song{{Title: "istenmeyen", Artist: "kimse"}, {Title: own.Title, Artist: own.Artist}}, Artists: []string{"Bora", "yasak"}}
+	after := w.run(t, in)
+	if len(after.Mixes) == 0 {
+		t.Fatal("no mix was made")
+	}
+	for _, m := range after.Mixes {
+		for _, tr := range m.Tracks {
+			if in.Dislikes.without()(tr.Title, tr.Artist) {
+				t.Errorf("%s holds %q by %q", m.Name, tr.Title, tr.Artist)
+			}
+		}
+	}
+}

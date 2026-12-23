@@ -72,6 +72,8 @@ type Input struct {
 	// is read at it, and its date (in its own location) orders ties for the
 	// day.
 	Now time.Time
+	// Dislikes are the songs and artists no list may hold.
+	Dislikes Dislikes
 	// Pages are the related pages fetched, by the video ID asked for. A page
 	// that could not be fetched is recorded with no songs, so it is not asked
 	// for again.
@@ -227,7 +229,7 @@ type seed struct {
 // Plan reads a run's input and says what it needs next: the tasks of the
 // stage it is in, or, when every page it asked for is in, the lists.
 func Plan(in Input) Result {
-	in = withoutBadArtists(in)
+	in = withoutUnwanted(in)
 	switch in.List {
 	case ListDaylist:
 		return planDaylist(in)
