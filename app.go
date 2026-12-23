@@ -156,6 +156,10 @@ type app struct {
 	// mixes is the day's Daily Mixes the Meiro server makes, and the worker
 	// that fetches the pages it asks for.
 	mixes mixState
+	// imports is the import of the YouTube Music lists, and pace the turn it
+	// and the mixes take at asking YouTube Music for a page.
+	imports ytmImport
+	pace    *pagePace
 	// links is what the app knows of which MusicBrainz record each song and
 	// artist is, and which provider's copy of a song is another's.
 	links *mblinks.Store
@@ -291,6 +295,7 @@ func newApp() *app {
 		carousels:     lru.New[string, *m3.CarouselState](pageCacheLimit * 4),
 		writing:       make(map[string]bool),
 		stop:          make(chan struct{}),
+		pace:          newPagePace(),
 		statsRange:    14,
 		keyboard:      keyboardState{hintDelay: hintDelay},
 		libraries:     library.New(""),

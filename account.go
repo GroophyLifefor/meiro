@@ -331,6 +331,7 @@ func (a *app) stopAccountWork() {
 	a.account.restore.stop()
 	a.account.check.stop()
 	a.account.switching.stop()
+	a.stopImport()
 }
 
 // accountChanged reloads the page when it is one the account changes. The
@@ -371,6 +372,7 @@ func (a *app) restoreAccount() {
 			a.endSession("Could not restore your YouTube Music session: " + err.Error())
 		default:
 			a.useSession(s, from)
+			a.importLists()
 		}
 	})
 }

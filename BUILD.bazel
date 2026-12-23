@@ -161,6 +161,7 @@ go_library(
         "miniplayer.go",
         "navigation.go",
         "nowplaying.go",
+        "pagepace.go",
         "playback.go",
         "playbackstate.go",
         "playerbar.go",
@@ -190,6 +191,7 @@ go_library(
         "theme.go",
         "toolhelp.go",
         "upnext.go",
+        "ytmimport.go",
         "zoom.go",
     ],
     embedsrcs = [
@@ -293,6 +295,7 @@ go_test(
         "syncclear_test.go",
         "syncpull_test.go",
         "theme_test.go",
+        "ytmimport_test.go",
         "zoom_test.go",
     ],
     embed = [":meiro_lib"],

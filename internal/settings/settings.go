@@ -123,8 +123,8 @@ type Settings struct {
 	// SyncEmail is the account signed in for syncing, or empty when none is.
 	// Its session token is not kept here: see sync.TokenStore.
 	SyncEmail string `json:"syncEmail,omitempty"`
-	// MixStoppedOn is the local date YouTube turned the mixes' requests away
-	// on: no more are made that day, however often the app is started.
+	// MixStoppedOn is the local date YouTube turned the requests of the mixes
+	// or of the import of the lists away on: no more are made that day, however often the app is started.
 	MixStoppedOn string `json:"mixStoppedOn,omitempty"`
 	// SyncLastAt is when a sync last delivered everything it had.
 	SyncLastAt time.Time `json:"syncLastAt,omitempty"`

@@ -110,6 +110,7 @@ func main() {
 		a.every(syncInterval, func() { a.update(a.pullChanges) })
 		a.every(syncInterval, func() { a.update(a.pullEvents) })
 		a.every(syncInterval, func() { a.update(a.mixTick) })
+		a.every(syncInterval, func() { a.update(a.importLists) })
 		a.every(recommendEvery, func() { a.update(a.recommendTick) })
 		time.AfterFunc(recommendStartDelay, func() { a.update(a.recommendTick) })
 		a.desktop.win.OnClosed(a.stopTicking)
@@ -192,6 +193,7 @@ func (a *app) setup() {
 		a.openScrobbler(filepath.Join(directory, "lastfm-session.txt"), filepath.Join(directory, "lastfm-pending.json"))
 		a.openSync(filepath.Join(directory, "sync-outbox.json"), filepath.Join(directory, "sync-token.txt"))
 		a.openDislikes(filepath.Join(directory, "dislikes.json"))
+		a.openImport(filepath.Join(directory, "ytm-import.json"))
 		a.openCredits(filepath.Join(directory, "credits.json"))
 	} else {
 		a.account.signIn.err = err.Error()

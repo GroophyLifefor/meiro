@@ -39,7 +39,8 @@ const (
 	// 25 minutes of fetching, later days far less, as the server keeps the
 	// pages for a week; a run cut off by it is taken up again later.
 	mixTimeout = time.Hour
-	// pauseMixPage is the wait before each page. YouTube turned this app
+	// pauseMixPage is the wait before each page, of the mixes or of the import
+	// of the lists (pagepace.go). YouTube turned this app
 	// away once when a day's pages were asked for within minutes.
 	pauseMixPage = 10 * time.Second
 	// mixPollEvery is how long the worker waits before asking again when no
@@ -96,7 +97,8 @@ type mixState struct {
 // errMixYouTube stops a run whose YouTube requests keep failing.
 var errMixYouTube = errors.New("YouTube Music did not answer the mix's requests")
 
-// errMixTurnedAway stops the mixes' YouTube requests for the day.
+// errMixTurnedAway stops the YouTube requests of the mixes and of the import for
+// the day.
 var errMixTurnedAway = errors.New("YouTube is turning the mix's requests away")
 
 // turnedAway reports whether err is YouTube refusing this network address,
@@ -139,7 +141,7 @@ func (a *app) refreshMixes() {
 	m.checkedAt = time.Now()
 	tz := localTZ()
 	client := &meirosync.Client{BaseURL: a.settings.SyncURL, Token: a.sync.token}
-	yt, sleep := a.ytClient(), a.sleep
+	yt, pace, sleep := a.ytClient(), a.pace, a.sleep
 	stopped := a.settings.MixStoppedOn == day
 	show := func(s meirosync.Mixes) func() {
 		return func() {
@@ -154,7 +156,7 @@ func (a *app) refreshMixes() {
 	}
 	startProgress(a, &m.work, mixTimeout, func(ctx context.Context, progress func(func())) (meirosync.Mixes, error) {
 		report := func(s meirosync.Mixes) { progress(show(s)) }
-		return buildMixes(ctx, client, yt, day, tz, stopped, sleep, report)
+		return buildMixes(ctx, client, yt, day, tz, stopped, pace, sleep, report)
 	}, func(state meirosync.Mixes, err error) {
 		if err != nil {
 			log.Printf("mixes: %v", err)
@@ -162,8 +164,7 @@ func (a *app) refreshMixes() {
 				return
 			}
 			if errors.Is(err, errMixTurnedAway) && !stopped {
-				a.settings.MixStoppedOn = day
-				a.saveSettings()
+				a.stopPagesToday()
 			}
 			m.err, m.retryAt = mixMessage(err), time.Now().Add(mixRetryAfter)
 			a.page.rowsDirty = true
@@ -196,7 +197,7 @@ func (a *app) stopMixes() {
 // shows each new count. With stopped, YouTube turned the device away earlier
 // in the day: the server is still asked, as another device may have made the
 // mixes, but no page is fetched.
-func buildMixes(ctx context.Context, client *meirosync.Client, yt *youtube.Client, day, tz string, stopped bool, sleep func(context.Context, time.Duration) error, report func(meirosync.Mixes)) (meirosync.Mixes, error) {
+func buildMixes(ctx context.Context, client *meirosync.Client, yt *youtube.Client, day, tz string, stopped bool, pace *pagePace, sleep func(context.Context, time.Duration) error, report func(meirosync.Mixes)) (meirosync.Mixes, error) {
 	state, err := client.FetchMixes(ctx, day, tz)
 	if err != nil {
 		return state, err
@@ -222,10 +223,11 @@ func buildMixes(ctx context.Context, client *meirosync.Client, yt *youtube.Clien
 			continue
 		}
 		for _, t := range tasks {
-			if err := sleep(ctx, pauseMixPage); err != nil {
-				return state, err
-			}
-			raw, fetchErr := fetchMixPage(ctx, yt, t)
+			var raw json.RawMessage
+			fetchErr := pace.page(ctx, sleep, func() (err error) {
+				raw, err = fetchMixPage(ctx, yt, t)
+				return err
+			})
 			if ctx.Err() != nil {
 				return state, ctx.Err()
 			}

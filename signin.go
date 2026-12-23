@@ -154,6 +154,7 @@ func (a *app) trySignIn(from sessionSource, timeout time.Duration, read func(con
 		// YouTube retires its cookie. A pasted session names none, which is
 		// also what forgets a browser the user has moved on from.
 		a.useSession(opened, sessionSource{channel: opened.channel, browser: from.browser})
+		a.importNow()
 	})
 }
 

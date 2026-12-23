@@ -170,7 +170,7 @@ func (a *app) mergeEvents(events []meirosync.PlayedEvent) bool {
 // the server under it, or one made here whose derived identity it is.
 func (a *app) localList(serverID string) (library.Library, bool) {
 	for _, lib := range a.libraries.List() {
-		if libraryServerID(lib.ID, lib.ServerID) == serverID {
+		if lib.ServerID == serverID || a.libraryServerID(lib) == serverID {
 			return lib, true
 		}
 	}
@@ -262,7 +262,8 @@ func (a *app) mergeChanges(changes meirosync.Changes, migrate bool) (changed, qu
 		}
 		local, found := a.localList(remote.ID)
 		// A list the server made itself, a Daily Mix, was never this device's
-		// to keep or to delete: it is taken in as on any read.
+		// to keep or to delete, and a device that has yet to migrate never had
+		// one brought over from YouTube Music: they are taken in as on any read.
 		if migrate && remote.Provider == "" {
 			if !found && !remote.Deleted {
 				staleIDs[remote.ID] = true
@@ -275,7 +276,7 @@ func (a *app) mergeChanges(changes meirosync.Changes, migrate bool) (changed, qu
 			// A list deleted here after the server's record was made stays
 			// deleted: the push tells the server.
 			if slices.ContainsFunc(deleted, func(d library.DeletedList) bool {
-				return libraryServerID(d.ID, d.ServerID) == remote.ID && d.DeletedAt.After(remote.UpdatedAt)
+				return a.deletedServerID(d) == remote.ID && d.DeletedAt.After(remote.UpdatedAt)
 			}) {
 				continue
 			}
@@ -325,7 +326,7 @@ func (a *app) mergeChanges(changes meirosync.Changes, migrate bool) (changed, qu
 			if !ok {
 				continue
 			}
-			if !migrate || local.ServerMade() {
+			if !migrate || local.Provider != "" {
 				applied = append(applied, library.RemoteItem{Item: item, Position: remote.Position, Deleted: remote.Deleted})
 				continue
 			}

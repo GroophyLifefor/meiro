@@ -122,7 +122,7 @@ func (a *app) pageOrigin() meirosync.Origin {
 // listOrigin is one of the app's lists as an origin: a mix, when the server or
 // the app made it, or a list of the user's.
 func (a *app) listOrigin(lib library.Library) meirosync.Origin {
-	id := libraryServerID(lib.ID, lib.ServerID)
+	id := a.libraryServerID(lib)
 	switch {
 	case lib.ServerMade():
 		return meirosync.Origin{Kind: meirosync.OriginMix, ID: lib.ProviderID, Name: lib.Name}

@@ -18,8 +18,9 @@ import (
 )
 
 // The app's own playlists: lists of tracks from either provider, made by hand
-// and kept on this device. Nothing here is synced to an account; a service's
-// own library is read elsewhere (routeLibrary).
+// or brought over from YouTube Music (ytmimport.go), kept on this device and,
+// with a Meiro account, on its others. A service's own library is read elsewhere
+// (routeLibrary).
 
 // libraryListPrefix names a row's list when it is one of the app's playlists,
 // so a row drawn from a list can offer to take its track out of that list.
@@ -105,7 +106,7 @@ func (a *app) addItemToLibrary(id string, item youtube.MusicItem) {
 		a.notice = "“" + item.Title + "” is already in “" + lib.Name + "”"
 		return
 	}
-	a.signal(meirosync.Signal{Kind: meirosync.SignalListAdd, Track: signalTrack(item), LibraryID: libraryServerID(lib.ID, lib.ServerID)})
+	a.signal(meirosync.Signal{Kind: meirosync.SignalListAdd, Track: signalTrack(item), LibraryID: a.libraryServerID(lib)})
 	a.notice = "Added “" + item.Title + "” to “" + lib.Name + "”"
 	a.page.rowsDirty = true
 	a.autoLink(item)
@@ -245,7 +246,7 @@ func (a *app) removeFromLibrary(id, key string) {
 		return
 	}
 	if track != nil {
-		a.signal(meirosync.Signal{Kind: meirosync.SignalListRemove, Track: track, LibraryID: libraryServerID(lib.ID, lib.ServerID)})
+		a.signal(meirosync.Signal{Kind: meirosync.SignalListRemove, Track: track, LibraryID: a.libraryServerID(lib)})
 	}
 	removed := "The track"
 	if title != "" {
@@ -389,6 +390,11 @@ func (a *app) libraryList(c *ui.Context) {
 			make = true
 		}
 	})
+	if line := a.importLine(); line != "" {
+		ui.Row(c).Padding(0, pageGutter, 8).Children(func() {
+			m3.Text(c, m3.BodySmall, line).SingleLine().TextColor(sc.OnSurfaceVariant)
+		})
+	}
 	if make {
 		a.openLibraryName("", "")
 	}

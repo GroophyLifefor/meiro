@@ -171,7 +171,7 @@ func (a *app) tasteSignals() []taste.Signal {
 	var out []taste.Signal
 	if a.libraries != nil {
 		for _, lib := range a.libraries.List() {
-			if lib.ServerMade() || lib.ID == a.settings.DailyMixID || libraryServerID(lib.ID, lib.ServerID) == meirosync.DailyMixID() {
+			if lib.ServerMade() || lib.ID == a.settings.DailyMixID || a.libraryServerID(lib) == meirosync.DailyMixID() {
 				continue
 			}
 			for _, item := range lib.Items {

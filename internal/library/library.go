@@ -106,6 +106,10 @@ type DeletedList struct {
 	ServerID  string    `json:"serverId,omitempty"`
 	Name      string    `json:"name"`
 	DeletedAt time.Time `json:"deletedAt"`
+	// Provider and ProviderID are those of an imported list, whose server
+	// identity follows from them.
+	Provider   string `json:"provider,omitempty"`
+	ProviderID string `json:"providerId,omitempty"`
 }
 
 // tombstoneLife is how long a removal is remembered. A device that has not
@@ -132,9 +136,11 @@ type Library struct {
 	// kept as the list's own. It is empty for a list made by hand.
 	Cover string `json:"cover,omitempty"`
 	// Provider and ProviderID name the maker of a list the server made itself,
-	// such as a Daily Mix, and Subtitle is the line it gave it. They are empty
-	// for the listener's own lists. A list the server made is the server's to
-	// change: this device shows and plays it, and never edits or sends it.
+	// such as a Daily Mix, and Subtitle is the line it gave it. A list the
+	// server made is the server's to change: this device shows and plays it,
+	// and never edits or sends it. For a list brought over from YouTube Music
+	// they name the playlist it came from, and the list is the listener's own
+	// like any other. They are empty for a list made here.
 	Provider   string `json:"provider,omitempty"`
 	ProviderID string `json:"providerId,omitempty"`
 	Subtitle   string `json:"subtitle,omitempty"`
@@ -276,6 +282,16 @@ func (s *Store) Create(name string) (Library, error) {
 	return lib, err
 }
 
+// AddImported makes the empty list a playlist of YouTube Music comes over as.
+func (s *Store) AddImported(providerID, name, cover string) (Library, error) {
+	now := time.Now()
+	lib := Library{ID: newID(), Name: name, CreatedAt: now, UpdatedAt: now, Cover: cover, Provider: importProvider, ProviderID: providerID}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.libs = append(s.libs, lib)
+	return lib, s.save()
+}
+
 // ReplaceItems puts the given tracks in a list in place of what it held, for a
 // list the app makes again each day. It writes the file once.
 func (s *Store) ReplaceItems(id string, items []Item) error {
@@ -370,7 +386,10 @@ func (s *Store) Delete(id string) error {
 		return errors.New("library: no library with that ID")
 	}
 	lib := s.libs[i]
-	s.deleted = append(s.deleted, DeletedList{ID: lib.ID, ServerID: lib.ServerID, Name: lib.Name, DeletedAt: time.Now()})
+	s.deleted = append(s.deleted, DeletedList{
+		ID: lib.ID, ServerID: lib.ServerID, Name: lib.Name, DeletedAt: time.Now(),
+		Provider: lib.Provider, ProviderID: lib.ProviderID,
+	})
 	s.libs = slices.Delete(s.libs, i, i+1)
 	return s.save()
 }
@@ -403,31 +422,55 @@ func (s *Store) AddItem(id string, item Item) (bool, error) {
 // AddItems puts several tracks in a list as AddItem does one, leaving out the
 // ones the list already holds, or that an earlier one of them repeats, and
 // writes the file once. It returns how many it added.
-func (s *Store) AddItems(id string, items []Item) (int, error) {
+func (s *Store) AddItems(id string, items []Item) (int, error) { return s.addItems(id, items, false) }
+
+// AddItemsOnTop is AddItems for tracks that go ahead of the ones held, in the
+// order given.
+func (s *Store) AddItemsOnTop(id string, items []Item) (int, error) {
+	return s.addItems(id, items, true)
+}
+
+// shiftStep is how much newer a track gets when others push it down. Its new
+// place has to reach the other devices, so its record must be newer than the
+// one they hold; but nobody touched the track, so the record stays older than
+// a removal another device made meanwhile and has yet to send.
+const shiftStep = time.Millisecond
+
+func (s *Store) addItems(id string, items []Item, top bool) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	i := s.index(id)
 	if i < 0 {
 		return 0, errors.New("library: no library with that ID")
 	}
-	added := 0
+	lib := &s.libs[i]
+	held := newItemSet(lib.Items)
+	var fresh []Item
 	now := time.Now()
 	for _, item := range items {
-		if slices.ContainsFunc(s.libs[i].Items, func(existing Item) bool { return sameItem(existing, item) }) {
+		if held.has(item) {
 			continue
 		}
 		if item.AddedAt.IsZero() {
 			item.AddedAt = now
 		}
 		item.UpdatedAt = now
-		s.libs[i].forget(item)
-		s.libs[i].Items = append(s.libs[i].Items, item)
-		added++
+		lib.forget(item)
+		held.add(item)
+		fresh = append(fresh, item)
 	}
-	if added == 0 {
+	if len(fresh) == 0 {
 		return 0, nil
 	}
-	return added, s.save()
+	if top {
+		for j := range lib.Items {
+			lib.Items[j].UpdatedAt = lib.Items[j].UpdatedAt.Add(shiftStep)
+		}
+		lib.Items = append(fresh, lib.Items...)
+	} else {
+		lib.Items = append(lib.Items, fresh...)
+	}
+	return len(fresh), s.save()
 }
 
 // RemoveItem takes the track with a key out of a list.
@@ -567,7 +610,14 @@ func (s *Store) MoveItem(id string, from, to int) error {
 
 // ServerMade says the server made the list itself, so it is not one of the
 // listener's own.
-func (l Library) ServerMade() bool { return l.Provider != "" }
+func (l Library) ServerMade() bool { return l.Provider != "" && !l.Imported() }
+
+// importProvider is the provider of a list brought over from YouTube Music.
+const importProvider = "ytm"
+
+// Imported says the list was brought over from YouTube Music. It is the
+// listener's own: they rename, change and delete it as one they made.
+func (l Library) Imported() bool { return l.Provider == importProvider }
 
 // RemoteList is what the server holds of a list: its name and cover, and for a
 // list the server made itself, who made it and the line under its name.
@@ -596,7 +646,9 @@ func (s *Store) AddRemote(serverID string, remote RemoteList, updated time.Time)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.deleted = slices.DeleteFunc(s.deleted, func(d DeletedList) bool { return d.ServerID == serverID })
+	s.deleted = slices.DeleteFunc(s.deleted, func(d DeletedList) bool {
+		return d.ServerID == serverID || (lib.Imported() && d.Provider == lib.Provider && d.ProviderID == lib.ProviderID)
+	})
 	s.libs = append(s.libs, lib)
 	return lib, s.save()
 }
@@ -794,6 +846,42 @@ func sameItem(a, b Item) bool {
 		return false
 	}
 	return match.Match(track(a), track(b)) == match.Matched
+}
+
+// itemSet finds the track of a list that sameItem would, without comparing with
+// every one: a playlist of thousands of songs is added in one go.
+type itemSet struct {
+	keys   map[itemKey]struct{}
+	titles map[string][]Item
+}
+
+type itemKey struct {
+	source media.Source
+	key    string
+}
+
+func newItemSet(items []Item) *itemSet {
+	set := &itemSet{keys: make(map[itemKey]struct{}, len(items)), titles: make(map[string][]Item, len(items))}
+	for _, item := range items {
+		set.add(item)
+	}
+	return set
+}
+
+func (s *itemSet) add(item Item) {
+	if item.Key != "" {
+		s.keys[itemKey{item.Source, item.Key}] = struct{}{}
+	}
+	if title := match.Normalize(item.Title); title != "" {
+		s.titles[title] = append(s.titles[title], item)
+	}
+}
+
+func (s *itemSet) has(item Item) bool {
+	if _, ok := s.keys[itemKey{item.Source, item.Key}]; ok {
+		return true
+	}
+	return slices.ContainsFunc(s.titles[match.Normalize(item.Title)], func(held Item) bool { return sameItem(held, item) })
 }
 
 // track is what a list item offers a recording comparison.

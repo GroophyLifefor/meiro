@@ -3,6 +3,8 @@ package library
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -433,4 +435,74 @@ func TestApplyRemoteItems(t *testing.T) {
 	if n != 1 || len(got.Items) != 3 || got.Items[2].Key != "c" || len(got.Removed) != 0 {
 		t.Errorf("applied %d, items = %v, tombstones = %+v", n, keys(got.Items), got.Removed)
 	}
+}
+
+// Tracks put on top come in their order ahead of the ones held, whose records
+// get newer by a hair, so their new places are sent on.
+func TestAddItemsOnTop(t *testing.T) {
+	s := New("")
+	lib, err := s.AddImported("LM", "Liked", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addTracks(t, s, lib.ID, "a", "b")
+	before, _ := s.Get(lib.ID)
+	was := before.Items[0].UpdatedAt
+	n, err := s.AddItemsOnTop(lib.ID, []Item{{Key: "x", Title: "x"}, {Key: "a", Title: "a", Source: before.Items[0].Source}, {Key: "y", Title: "y"}, {Key: "y", Title: "y"}})
+	if err != nil || n != 2 {
+		t.Fatalf("added %d, %v", n, err)
+	}
+	got, _ := s.Get(lib.ID)
+	var keys []string
+	for _, item := range got.Items {
+		keys = append(keys, item.Key)
+	}
+	if !slices.Equal(keys, []string{"x", "y", "a", "b"}) {
+		t.Errorf("order = %v", keys)
+	}
+	if shifted := got.Items[2].UpdatedAt.Sub(was); shifted <= 0 || shifted > time.Second {
+		t.Errorf("a track pushed down is newer by %v", shifted)
+	}
+}
+
+// An imported list is the listener's own, and what is left of a deleted one
+// still says which playlist it was. A list the server made is not theirs.
+func TestAnImportedListIsTheListenersOwn(t *testing.T) {
+	s := New("")
+	lib, _ := s.AddImported("PLx", "Road", "")
+	if lib.ServerMade() || !lib.Imported() {
+		t.Error("an imported list is taken for the server's")
+	}
+	if mix := (Library{Provider: "meiro"}); !mix.ServerMade() || mix.Imported() {
+		t.Error("a mix is taken for the listener's")
+	}
+	if err := s.Delete(lib.ID); err != nil {
+		t.Fatal(err)
+	}
+	if gone := s.Deleted(); len(gone) != 1 || gone[0].Provider != "ytm" || gone[0].ProviderID != "PLx" {
+		t.Errorf("deleted = %+v", gone)
+	}
+	// The server says the list is there again, later: the deletion is let go.
+	if _, err := s.AddRemote("id", RemoteList{Name: "Road", Provider: "ytm", ProviderID: "PLx"}, time.Now()); err != nil || len(s.Deleted()) != 0 {
+		t.Errorf("the deletion is still held: %v %+v", err, s.Deleted())
+	}
+}
+
+// Thousands of songs are added in a moment: this runs on the main thread.
+func TestAddingThousandsOfTracksIsQuick(t *testing.T) {
+	s := New("")
+	lib, _ := s.Create("Big")
+	items := make([]Item, 5000)
+	for i := range items {
+		name := strconv.Itoa(i)
+		items[i] = Item{Key: "k" + name, Title: "Song " + name, Artist: "Artist"}
+	}
+	start := time.Now()
+	if n, err := s.AddItems(lib.ID, items); err != nil || n != len(items) {
+		t.Fatalf("added %d, %v", n, err)
+	}
+	if took := time.Since(start); took > 2*time.Second {
+		t.Errorf("it took %v", took)
+	}
+	t.Logf("5000 tracks in %v", time.Since(start))
 }

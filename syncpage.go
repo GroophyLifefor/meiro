@@ -125,6 +125,7 @@ func (a *app) loadSyncToken() {
 		a.pullEvents()
 		a.syncNow()
 		a.refreshMixes()
+		a.importLists()
 	})
 }
 
@@ -219,11 +220,24 @@ func syncTrack(item youtube.MusicItem, title, artist string, durationMS int64) m
 
 // libraryServerID is the identity the server knows a list by: the one it gave
 // a list that came from it, and otherwise the one derived from the local ID.
-func libraryServerID(localID, serverID string) string {
-	if serverID != "" {
-		return serverID
+//
+// An imported list goes by the playlist it came from and the account it is sent
+// to, so each device of the account finds the same list. That holds for one that
+// came from the server too, or a list left by an account that signed out would
+// be sent to the next one under an identity that is not its own.
+func (a *app) libraryServerID(lib library.Library) string {
+	if email := a.settings.SyncEmail; lib.Imported() && email != "" {
+		return meirosync.ImportedListID(email, lib.ProviderID)
 	}
-	return meirosync.LibraryID(localID)
+	if lib.ServerID != "" {
+		return lib.ServerID
+	}
+	return meirosync.LibraryID(lib.ID)
+}
+
+// deletedServerID is libraryServerID for a list taken away.
+func (a *app) deletedServerID(gone library.DeletedList) string {
+	return a.libraryServerID(library.Library{ID: gone.ID, ServerID: gone.ServerID, Provider: gone.Provider, ProviderID: gone.ProviderID})
 }
 
 // syncSnapshot is the local playlists, their items and the downloads, ready to
@@ -232,6 +246,31 @@ type syncSnapshot struct {
 	libraries []meirosync.Library
 	items     []meirosync.LibraryItems
 	downloads []meirosync.Download
+}
+
+// listRecords is one of the user's lists and its tracks as the server is sent
+// them.
+func (a *app) listRecords(lib library.Library) (meirosync.Library, meirosync.LibraryItems) {
+	items := make([]meirosync.LibraryItem, 0, len(lib.Items)+len(lib.Removed))
+	for i, item := range lib.Items {
+		track := syncTrack(musicItem(item), item.Title, item.Artist, item.DurationMS)
+		track.Thumbnail, track.AlbumThumbnail = item.Thumbnail, item.AlbumThumbnail
+		items = append(items, meirosync.LibraryItem{Track: track, Position: i, Note: item.Why, UpdatedAt: item.UpdatedAt})
+	}
+	// A track taken out is sent as deleted, at the time it was taken out,
+	// or the server would keep it and send it back to every device.
+	for _, gone := range lib.Removed {
+		items = append(items, meirosync.LibraryItem{
+			Track:     meirosync.TrackFor(gone.Source, gone.Key, gone.URL, gone.Title, gone.Artist, 0),
+			UpdatedAt: gone.RemovedAt,
+			Deleted:   true,
+		})
+	}
+	id := a.libraryServerID(lib)
+	return meirosync.Library{
+		ID: id, Kind: "custom", Provider: lib.Provider, ProviderID: lib.ProviderID,
+		Name: lib.Name, Cover: lib.Cover, UpdatedAt: lib.UpdatedAt,
+	}, meirosync.LibraryItems{LibraryID: id, Items: items}
 }
 
 // syncSnapshot reads the local stores. It runs off the main thread; the stores
@@ -244,28 +283,14 @@ func (a *app) syncSnapshot() syncSnapshot {
 			// marks that make it the server's.
 			continue
 		}
-		items := make([]meirosync.LibraryItem, 0, len(lib.Items)+len(lib.Removed))
-		for i, item := range lib.Items {
-			track := syncTrack(musicItem(item), item.Title, item.Artist, item.DurationMS)
-			track.Thumbnail, track.AlbumThumbnail = item.Thumbnail, item.AlbumThumbnail
-			items = append(items, meirosync.LibraryItem{Track: track, Position: i, Note: item.Why, UpdatedAt: item.UpdatedAt})
-		}
-		// A track taken out is sent as deleted, at the time it was taken out,
-		// or the server would keep it and send it back to every device.
-		for _, gone := range lib.Removed {
-			items = append(items, meirosync.LibraryItem{
-				Track:     meirosync.TrackFor(gone.Source, gone.Key, gone.URL, gone.Title, gone.Artist, 0),
-				UpdatedAt: gone.RemovedAt,
-				Deleted:   true,
-			})
-		}
-		id := libraryServerID(lib.ID, lib.ServerID)
-		snap.libraries = append(snap.libraries, meirosync.Library{ID: id, Kind: "custom", Name: lib.Name, Cover: lib.Cover, UpdatedAt: lib.UpdatedAt})
-		snap.items = append(snap.items, meirosync.LibraryItems{LibraryID: id, Items: items})
+		list, items := a.listRecords(lib)
+		snap.libraries = append(snap.libraries, list)
+		snap.items = append(snap.items, items)
 	}
 	for _, gone := range a.libraries.Deleted() {
 		snap.libraries = append(snap.libraries, meirosync.Library{
-			ID: libraryServerID(gone.ID, gone.ServerID), Kind: "custom", Name: gone.Name, UpdatedAt: gone.DeletedAt, Deleted: true,
+			ID: a.deletedServerID(gone), Kind: "custom", Provider: gone.Provider, ProviderID: gone.ProviderID,
+			Name: gone.Name, UpdatedAt: gone.DeletedAt, Deleted: true,
 		})
 	}
 	for _, rec := range a.downloads.List() {
@@ -353,11 +378,15 @@ func (a *app) signInSync() {
 		a.settings.SyncURL, a.settings.SyncEmail, a.settings.SyncEnabled = url, email, true
 		a.saveSettings()
 		a.notice = "Signed in to sync"
+		// An import this device runs by itself gives way to one that takes its
+		// turn with the account's other devices.
+		a.stopImport()
 		a.pullLinks()
 		a.pullChanges()
 		a.pullEvents()
 		a.syncNow()
 		a.refreshMixes()
+		a.importLists()
 	})
 }
 
@@ -375,6 +404,7 @@ func (a *app) signOutSync() {
 	s.pullEventsAgain = false
 	a.dislikes.load.stop()
 	a.stopMixes()
+	a.stopImport()
 	// A clearing that never reached the server belongs to the account just
 	// left; it must not clear whichever account signs in next.
 	a.settings.HistoryClearPending, a.settings.HistoryClearedAt = time.Time{}, time.Time{}
@@ -427,6 +457,7 @@ func (a *app) endSyncSession(err error) bool {
 	s.pullEventsAgain = false
 	a.dislikes.load.stop()
 	a.stopMixes()
+	a.stopImport()
 	s.token = ""
 	a.markSessionEnded()
 	store := s.tokens
