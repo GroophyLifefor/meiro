@@ -36,5 +36,6 @@ class ListPush(private val scope: CoroutineScope, private val log: (String) -> U
     }
 
     /** Waits until every push asked for so far is done (a test, or leaving the app). */
-    suspend fun idle() { jobs.toList().joinAll() }
+    // ArrayList copies in one step; toList() asks the size first and fails when the last push ends in between.
+    suspend fun idle() { ArrayList(jobs).joinAll() }
 }
