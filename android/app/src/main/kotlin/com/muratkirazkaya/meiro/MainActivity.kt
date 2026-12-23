@@ -51,6 +51,15 @@ class MainActivity : ComponentActivity() {
                 ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        // yt-dlp is unpacked and updated (once a day) now, not under the first song: that one waited seconds for it.
+        lifecycleScope.launch {
+            kotlinx.coroutines.delay(com.muratkirazkaya.meiro.playback.YtdlpSetup.WARM_AFTER_MS)
+            try {
+                com.muratkirazkaya.meiro.playback.YtdlpSetup.ensure(applicationContext) { android.util.Log.i(com.muratkirazkaya.meiro.playback.AudioResolver.TAG, it) }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
+                android.util.Log.i(com.muratkirazkaya.meiro.playback.AudioResolver.TAG, "yt-dlp could not be readied at the start: $e")
+            }
+        }
         // A cold start with a queue from the last run: the playback service starts and shows its last track paused.
         if (PlaybackHost.ui.value == null && com.muratkirazkaya.meiro.playback.FileQueueStore(com.muratkirazkaya.meiro.playback.PlaybackService.queueFile(this)).exists()) {
             PlaybackHost.withEngine(this) {}

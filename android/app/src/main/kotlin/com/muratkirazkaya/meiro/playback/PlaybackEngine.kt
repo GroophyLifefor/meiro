@@ -761,12 +761,11 @@ class PlaybackEngine(
         val before = lastNetwork
         lastNetwork = network
         if (before == null || before == network) return
+        resolver.forgetAll()
         val item = current ?: return
         // A downloaded or cached file does not care which network is up.
         if (resolvedNow?.local == true) return
         log("network changed: ${before} -> $network")
-        resolver.forget(item)
-        following()?.let { resolver.forget(it) }
         if (!loading && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED) {
             recover("network changed", counted = false)
         }

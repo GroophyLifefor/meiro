@@ -14,6 +14,8 @@ import kotlinx.coroutines.withContext
  */
 object YtdlpSetup {
     const val UPDATE_EVERY_MS = 24 * 60 * 60 * 1000L
+    /** How long after the app opens yt-dlp is readied: the first screen is drawn and settled by then. */
+    const val WARM_AFTER_MS = 1_500L
     private val lock = Mutex()
     @Volatile private var ready = false
 

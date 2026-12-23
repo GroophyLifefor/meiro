@@ -88,6 +88,7 @@ class PlaybackEngineTest {
         override suspend fun get(item: QItem): Resolved = gates.getOrPut(item.key) { CompletableDeferred() }.await()
         override fun cached(item: QItem): Resolved? = null
         override fun forget(item: QItem) {}
+        override fun forgetAll() {}
         fun answer(key: String, durationMs: Long = 200_000) { gates.getOrPut(key) { CompletableDeferred() }.complete(Resolved("https://audio.test/$key", durationMs, false)) }
     }
 

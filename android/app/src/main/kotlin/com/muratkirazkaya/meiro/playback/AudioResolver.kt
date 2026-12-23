@@ -30,6 +30,9 @@ interface TrackResolver {
     suspend fun get(item: QItem): Resolved
     fun cached(item: QItem): Resolved?
     fun forget(item: QItem)
+
+    /** Forgets every URL: they are bound to the address that asked, and the network changed. */
+    fun forgetAll()
 }
 
 /** A resolve that failed; [message] is the raw reason (yt-dlp's last ERROR line), for [PlayError.message]. */
@@ -47,11 +50,18 @@ class AudioResolver(
     private val local: (QItem) -> java.io.File? = { null },
     /** Whether a streamed YouTube Music track is resolved in the low format now (mobile data and "Mobil veride ses kalitesi" on). */
     private val lowQuality: () -> Boolean = { false },
+    /**
+     * Keep YouTube's URLs until shortly before they expire (about five hours) instead of 30 minutes, so a song heard
+     * again starts at once and asks YouTube nothing. Only for an owner that calls [forgetAll] when the network changes.
+     */
+    longLived: Boolean = false,
 ) : TrackResolver {
     private val pids = AtomicLong()
 
-    private val ytm = UrlCache<Resolved>(scope) { id -> resolveYtm(id, false) }
-    private val ytmLow = UrlCache<Resolved>(scope) { id -> resolveYtm(id, true) }
+    private val ytmLimit = if (longLived) LONG_LIVED_LIMIT else UrlCache.LIMIT
+    private val ytmUntil: (Resolved) -> Long? = { if (longLived) usableUntilMs(it.url) else null }
+    private val ytm = UrlCache(scope, limit = ytmLimit, usableUntil = ytmUntil) { id -> resolveYtm(id, false) }
+    private val ytmLow = UrlCache(scope, limit = ytmLimit, usableUntil = ytmUntil) { id -> resolveYtm(id, true) }
     private val sc = UrlCache<Resolved>(scope) { url -> resolveSoundCloud(url) }
 
     /** A stream follows the network it starts on; a download or a cache copy always takes the best ([network]). */
@@ -73,6 +83,8 @@ class AudioResolver(
 
     /** Drops a track's URL so the next [get] resolves again (it stopped working, or the network changed). */
     override fun forget(item: QItem) { if (item.provider() == Source.SOUNDCLOUD) sc.forget(item.key) else { ytm.forget(item.key); ytmLow.forget(item.key) } }
+
+    override fun forgetAll() { ytm.clear(); ytmLow.clear(); sc.clear() }
 
     /** yt-dlp is set up once per process, shared with the SoundCloud search ([YtdlpSetup]). */
     private suspend fun ensureInit() = YtdlpSetup.ensure(context, log)
@@ -126,6 +138,7 @@ class AudioResolver(
 
     companion object {
         const val TAG = "MeiroPlay"
+        const val LONG_LIVED_LIMIT = 64
 
         /** The non-secret shape of a media URL for the log: the client, itag and the address family it was issued for. */
         fun urlShape(url: String): String {

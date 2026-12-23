@@ -65,7 +65,7 @@ class PlaybackService : MediaSessionService() {
             val container = (application as MeiroApplication).container()
             val store = FileQueueStore(queueFile(this@PlaybackService))
             val e = PlaybackEngine(
-                this@PlaybackService, player, AudioResolver(this@PlaybackService, scope, local = container::localAudio, lowQuality = container::lowQualityNow),
+                this@PlaybackService, player, AudioResolver(this@PlaybackService, scope, local = container::localAudio, lowQuality = container::lowQualityNow, longLived = true),
                 container.playStore(), container.engine.deviceName, scope, PlaybackHost::publish,
                 upNextSource = container.upNextSource, suggestions = container::suggestionPicks,
                 autoPlayInitially = container.autoPlay(), saveAutoPlay = container::saveAutoPlay,
