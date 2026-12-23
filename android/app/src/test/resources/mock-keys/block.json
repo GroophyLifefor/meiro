@@ -1,0 +1,39 @@
+{
+ "screen": "block",
+ "systemNote": "Status bar row (y 0..36) and the gesture pill are system UI: not drawn by the app. The mock draws no bottom bar or mini player on this screen.",
+ "elements": [
+  {
+   "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
+   "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span.sys:nth-child(2)>span#netIcon:nth-child(1)",
+   "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span.sys:nth-child(2)>i:nth-child(2)",
+   "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.upblock:nth-child(1)>svg:nth-child(1)",
+   "key": "block.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.upblock:nth-child(1)>b:nth-child(2)",
+   "key": "block.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.upblock:nth-child(1)>p:nth-child(3)",
+   "key": "block.text"
+  },
+  {
+   "path": "#box>div.gesture:nth-child(7)",
+   "system": true
+  }
+ ],
+ "aux": [],
+ "centered": [],
+ "rows": [],
+ "tolerance": {},
+ "toleranceNote": "None."
+}

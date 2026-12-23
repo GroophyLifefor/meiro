@@ -250,6 +250,10 @@
   .empty > svg{width:56px; height:56px; fill:var(--outline); margin:0 auto 14px}
   .empty b{display:block; color:var(--on-surface); font-size:18px; font-weight:500; margin-bottom:6px}
   .empty p{margin:0 0 18px}
+  .upblock{min-height:100%; box-sizing:border-box; padding:24px 32px 40px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:var(--on-surface-variant)}
+  .upblock > svg{width:56px; height:56px; fill:var(--outline); margin:0 0 14px}
+  .upblock b{align-self:stretch; color:var(--on-surface); font-size:20px; font-weight:500; line-height:26px; margin-bottom:6px}
+  .upblock p{margin:0}
   .skel{background:linear-gradient(90deg, var(--surface-container) 0%, var(--surface-container-high) 50%, var(--surface-container) 100%); background-size:200% 100%; animation:sk 1.4s ease-in-out infinite; border-radius:8px}
   @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
@@ -761,7 +765,7 @@ V.library = () => {
   let h = topbar('Kütüphane', {right:'<button class="ibtn" data-act="sheet" data-k="libsort" aria-label="Sırala">' + I('sort') + '</button>'}) +
     '<div class="tabs">' + tabs.map(t => '<button class="' + (st.libTab === t[0] ? 'on' : '') + '" data-act="libtab" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' + offlineBanner();
   if (st.libTab === 'meiro'){
-    h += '<div style="height:8px"></div>' +
+    h += '<div style="height:8px"></div>' + (st.importing ? '<div class="note">Listeler aktarılıyor · 3/12</div>' : '') +
       listRow('Daily mix', 'Meiro · bugün · 30 parça', 'meiro', 270, 'open-mix', st.pl === 'daily') +
       listRow('Gece Sürüşü', 'Meiro · 28 parça · YT 18, SC 10', 'meiro', 280, null, st.pl === 'gece') +
       listRow('Simülasyon', 'Meiro · Hidra albümünden kopya · 11', 'meiro', 200) +
@@ -956,6 +960,8 @@ V.loading = () => topbar('Meiro') + '<div style="padding:8px 16px">' +
   '<div class="skel" style="height:34px;width:70%;margin-bottom:10px"></div><div class="skel" style="height:14px;width:40%;margin-bottom:24px"></div>' +
   '<div class="skel" style="height:128px;border-radius:24px;margin-bottom:24px"></div>' +
   [1,2,3,4].map(() => '<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px"><div class="skel" style="width:48px;height:48px"></div><div style="flex:1"><div class="skel" style="height:14px;width:70%;margin-bottom:8px"></div><div class="skel" style="height:12px;width:45%"></div></div></div>').join('') + '</div>';
+// The server no longer takes this version: nothing else opens and nothing closes it. What plays goes on.
+V.block = () => '<div class="upblock">' + I('download') + '<b>Güncelleme var, Murat\'tan iste</b><p>Yüklü sürüm 0.2.0. Bu sürüm artık açılmıyor. Yenisini kurunca listelerin ve indirdiklerin yerinde durur.</p></div>';
 V.empty = () => topbar('Kütüphane') + '<div class="tabs"><button class="on">Meiro listeleri</button></div>' +
   '<div class="empty">' + I('library') + '<b>Henüz liste yok</b><p>Bir şarkının ⋮ menüsünden "Listeye ekle" ya da bir albümü Meiro listesine kopyala.</p><button class="btn filled" data-act="new-playlist">' + I('add') + 'Yeni liste</button></div>';
 // The search bar as V.search draws it with a query in it (its clear button too).
@@ -1043,7 +1049,10 @@ const SCREENS = [
     ['libsort','Kütüphane sırası','Son çalınan, Eklenme, Ad; seçili olanın yanında tik.'],
     ['releases','Yeni çıkanlar: Tümü','Ana sayfadaki Tümü: yeni çıkan albümlerin listesi.'],
     ['pledit','Listeyi düzenle','Sırayı düzenle açık: her satırda sürükleme tutacağı, "Bitti" ile kapanır.'],
-    ['mixmenu','Daily mix menüsü','Kopyala, hepsini indir, kuyruğa ekle.']]]
+    ['mixmenu','Daily mix menüsü','Kopyala, hepsini indir, kuyruğa ekle.'],
+    ['library-importing','Kütüphane: listeler aktarılıyor','YouTube Music listeleri kendiliğinden gelirken üstte sessiz bir satır.'],
+    ['update','Güncelleme bildirimi','Yeni sürüm var: kapatılır, ertesi gün yine çıkar.'],
+    ['block','Güncelleme şart','Sunucunun artık almadığı sürüm: kapatılamaz.']]]
 ];
 
 /* ---------- cizim ---------- */
@@ -1052,7 +1061,7 @@ let current = 'home';
 function render(){
   const page = st.stack.length ? st.stack[st.stack.length - 1] : st.tab;
   $('content').innerHTML = V[page]();
-  const full = page === 'signin';
+  const full = page === 'signin' || page === 'block';
   $('navbar').style.display = full ? 'none' : '';
   $('miniWrap').innerHTML = full ? '' : mini();
   $('navbar').innerHTML = [['home','Ana sayfa','home'],['search','Ara','search'],['library','Kütüphane','library'],['downloads','İndirilenler','download']]
@@ -1213,6 +1222,10 @@ SHEET.signout = () => '<div class="shead"><h3>Çıkış yap</h3></div>' +
 SHEET.ytmout = () => '<div class="shead"><h3>YouTube Music\'ten çık</h3></div>' +
   '<div class="note">YouTube Music girişi bu cihazdan kalkar. Meiro listelerin etkilenmez.</div>' +
   '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled danger" data-act="ytm-out-ok">Çık</button></div>';
+// A newer version is out: closable, back the next day.
+SHEET.update = () => '<div class="shead"><h3>Güncelleme var, Murat\'tan iste</h3></div>' +
+  '<div class="note">Yüklü sürüm 0.2.0. Meiro bu sürümle de çalışır.</div>' +
+  '<div class="acts"><span class="sp"></span><button class="btn filled" data-act="close-sheet">Tamam</button></div>';
 // Clearing the history cannot be undone and reaches every device, so it asks first (as the desktop does).
 SHEET.clearhist = () => '<div class="shead"><h3>Geçmişi temizle</h3></div>' +
   '<div class="note">Bütün cihazlardaki çalmalar Meiro hesabından silinir, bu geri alınamaz.</div>' +
@@ -1553,7 +1566,7 @@ function goTo(key){
   reset();
   const tabs = ['home','search','library','downloads'];
   st.signin.busy = false; st.signin.err = ''; st.pl = null;
-  st.searchDone = false; st.sview = ''; st.stack = []; st.histFilter = 'Hepsi'; st.libTab = 'meiro'; st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false; st.plEdit = false; st.libSort = 0; st.dlFail = false; st.mixes = ''; st.smix = null; st.lists = ''; st.slist = null;
+  st.searchDone = false; st.sview = ''; st.stack = []; st.histFilter = 'Hepsi'; st.libTab = 'meiro'; st.importing = false; st.plSearch = false; st.plQ = ''; st.plSort = 0; st.plDesc = false; st.plEdit = false; st.libSort = 0; st.dlFail = false; st.mixes = ''; st.smix = null; st.lists = ''; st.slist = null;
   if (key !== 'offline') st.online = $('tNet').classList.contains('on');
   if (key === 'album-offline') st.online = false;
   if (tabs.includes(key)) { st.tab = key; }
@@ -1587,6 +1600,8 @@ function goTo(key){
   else if (key === 'home-lists' || key === 'home-lists-building') { st.tab = 'home'; st.mixes = 'ready'; st.lists = key === 'home-lists' ? 'ready' : 'building'; }
   else if (key === 'mix-daylist') { st.tab = 'downloads'; st.mixes = 'ready'; st.lists = 'ready'; st.slist = 0; st.stack = ['mix']; }
   else if (key === 'downloads-failed') { st.tab = 'downloads'; st.stack = []; st.dlFail = true; }
+  else if (key === 'library-importing') { st.tab = 'library'; st.importing = true; }
+  else if (key === 'update') { st.tab = 'library'; render(); openSheet('update'); return; }
   else if (key === 'libsort') { st.tab = 'library'; render(); openSheet('libsort'); return; }
   else if (key === 'pledit') { st.stack = ['playlist']; st.plEdit = true; }
   else if (key === 'mixmenu') { st.stack = ['mix']; render(); openSheet('mixmenu'); return; }

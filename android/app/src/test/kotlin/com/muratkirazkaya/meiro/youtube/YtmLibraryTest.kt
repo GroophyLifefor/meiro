@@ -119,6 +119,25 @@ class YtmLibraryTest {
         assertEquals("4:22", t[0].duration)
     }
 
+    /** The import reads the same pages one request at a time, so it can pause before each. */
+    @Test fun theImportReadsOnePageACall() = runBlocking {
+        val fake = FakeLibraryYtm()
+        val pages = com.muratkirazkaya.meiro.ui.YtmImportPages(fake.client(auth))
+        val first = pages.library("")
+        assertEquals(1, fake.requests.size)
+        assertEquals(listOf("LIBCONT1"), first.next)
+        val rest = pages.library("LIBCONT1")
+        assertEquals(setOf("LM", "PLfakeRoad", "PLfakeNight", "SE"), (first.entries + rest.entries).map { it.id }.toSet())
+        assertTrue(rest.next.isEmpty())
+
+        val a = pages.songs("LM", ""); val b = pages.songs("LM", a.next); val c = pages.songs("LM", b.next)
+        assertEquals(5, fake.requests.size)
+        assertEquals(1204, a.count)
+        assertEquals("", c.next)
+        assertEquals(listOf("vidfake0001", "vidfake0002", "vidfake0003", "vidfake0004", "vidfake0002"), (a.songs + b.songs + c.songs).map { it.key })
+        assertEquals("Fikret Kızılok", a.songs[0].artist)
+    }
+
     @Test fun firstPageOnlyAsksOnce() = runBlocking {
         val fake = FakeLibraryYtm()
         val page = fake.client(auth).playlist("VLLM", all = false)

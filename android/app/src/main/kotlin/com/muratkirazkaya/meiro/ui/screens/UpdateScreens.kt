@@ -41,7 +41,7 @@ fun UpdateNoticeSheet(installed: String, bars: SystemBars, onClose: () -> Unit) 
         SheetTitleHead("update", UPDATE_TEXT)
         MText(
             "${installedLine(installed)} Meiro bu sürümle de çalışır.".trim(), MeiroType.Note, c.onSurfaceVariant, "update.note",
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
         )
         Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp), Alignment.CenterEnd) {
             Box(
