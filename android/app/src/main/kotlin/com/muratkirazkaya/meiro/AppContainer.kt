@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.flowOn
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
-import android.util.Log
+import com.muratkirazkaya.meiro.applog.Log
 import androidx.room.Room
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -458,6 +458,7 @@ class AppContainer(private val context: Context) {
         engine.signIn(email, password)
         if (engine.token.isNotEmpty()) {
             Log.i(TAG, "sign-in: ok, account ${engine.settings.syncEmail}")
+            feedback.signedIn()
             SyncScheduler.schedule(context)
             _firstRead.value = true
             dlScope.launch {
@@ -1131,6 +1132,20 @@ class AppContainer(private val context: Context) {
             log = { Log.i(TAG, it) },
         )
     }
+
+    /** The feedback being written ("Geri bildirim"): kept over a restart, sent with the app's log. */
+    val feedback = com.muratkirazkaya.meiro.feedback.Feedback<android.net.Uri>(
+        java.io.File(context.filesDir, "feedback"), dlScope,
+        shrink = { uri, to -> com.muratkirazkaya.meiro.feedback.ImageShrink.shrink({ context.contentResolver.openInputStream(uri) }, to) },
+        post = { f ->
+            val token = engine.token.ifEmpty { throw com.muratkirazkaya.meiro.sync.ApiException(401, "") }
+            // Without the log it still goes: the words matter more.
+            val logs = try { Log.readAll()?.let { com.muratkirazkaya.meiro.feedback.LogPack.pack(it) } } catch (e: Exception) { Log.i(TAG, "feedback: the log could not be read: $e"); null }
+            com.muratkirazkaya.meiro.sync.MeiroClient(engine.settings.syncUrl, token).sendFeedback(
+                com.muratkirazkaya.meiro.sync.FeedbackPost(f.id, f.text.trim(), appVersion(), Build.MODEL, "Android ${Build.VERSION.RELEASE}", f.images, logs),
+            )
+        },
+    )
 
     /** The app's own version, as the package names it. */
     fun appVersion(): String = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" } catch (e: Exception) { "" }

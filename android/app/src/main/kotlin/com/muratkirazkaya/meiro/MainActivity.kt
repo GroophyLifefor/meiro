@@ -57,9 +57,9 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             kotlinx.coroutines.delay(com.muratkirazkaya.meiro.playback.YtdlpSetup.WARM_AFTER_MS)
             try {
-                com.muratkirazkaya.meiro.playback.YtdlpSetup.ensure(applicationContext) { android.util.Log.i(com.muratkirazkaya.meiro.playback.AudioResolver.TAG, it) }
+                com.muratkirazkaya.meiro.playback.YtdlpSetup.ensure(applicationContext) { com.muratkirazkaya.meiro.applog.Log.i(com.muratkirazkaya.meiro.playback.AudioResolver.TAG, it) }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
-                android.util.Log.i(com.muratkirazkaya.meiro.playback.AudioResolver.TAG, "yt-dlp could not be readied at the start: $e")
+                com.muratkirazkaya.meiro.applog.Log.i(com.muratkirazkaya.meiro.playback.AudioResolver.TAG, "yt-dlp could not be readied at the start: $e")
             }
         }
         // A cold start with a queue from the last run: the playback service starts and shows its last track paused.

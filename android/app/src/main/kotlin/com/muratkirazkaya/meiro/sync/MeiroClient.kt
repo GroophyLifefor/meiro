@@ -10,6 +10,7 @@ import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
@@ -19,8 +20,18 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** A refusal the server sent back, with its status (`APIError`). Never branch on [message]: it is Turkish. */
-class ApiException(val status: Int, val serverMessage: String) :
+class ApiException(
+    val status: Int, val serverMessage: String,
+    /** The answer's `Retry-After` in seconds, null without one. */
+    val retryAfterSeconds: Long? = null,
+) :
     Exception(if (serverMessage.isEmpty()) "sunucu $status döndü" else "sunucu $status: $serverMessage")
+
+/** One feedback as it is sent: [images] in the order shown, [logs] the gzipped log or null when it could not be read. */
+class FeedbackPost(
+    val id: String, val text: String, val appVersion: String, val device: String, val os: String,
+    val images: List<java.io.File>, val logs: ByteArray?,
+)
 
 /**
  * Whether an error may pass on a later try (`Retryable`): a network failure (anything that is not an
@@ -220,6 +231,22 @@ class MeiroClient(
     suspend fun failMixTask(id: String, reason: String): MixProgress =
         post(mixTaskPath(id), MixFailure.serializer(), MixFailure(reason), MixProgress.serializer())!!
 
+    /**
+     * Sends one feedback (docs/api-feedback.md, `POST /feedback`). The same [FeedbackPost.id] again is the same feedback to
+     * the server, so a retry after a lost answer makes no second one. It may take a minute: it carries pictures and the log.
+     */
+    suspend fun sendFeedback(f: FeedbackPost) {
+        val form = okhttp3.MultipartBody.Builder().setType(okhttp3.MultipartBody.FORM)
+            .addFormDataPart("id", f.id).addFormDataPart("text", f.text).addFormDataPart("platform", "android")
+            .addFormDataPart("app_version", f.appVersion).addFormDataPart("device", f.device).addFormDataPart("os", f.os)
+        f.images.forEachIndexed { i, file -> form.addFormDataPart("image", "image-${i + 1}.jpg", file.asRequestBody("image/jpeg".toMediaType())) }
+        if (f.logs != null) form.addFormDataPart("logs", "meiro.log.gz", f.logs.toRequestBody("application/gzip".toMediaType()))
+        val minute = http.newBuilder().callTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS).build()
+        minute.newCall(builder("/api/v1/feedback").post(form.build()).build()).await().use {
+            if (it.code != 200 && it.code != 201) throw apiError(it.code, it.body.string(), it.header("Retry-After")?.trim()?.toLongOrNull())
+        }
+    }
+
     private fun mixTaskPath(id: String) = "/api/v1/mixes/tasks/" + enc(id)
 
     companion object {
@@ -231,13 +258,13 @@ class MeiroClient(
             .callTimeout(30, TimeUnit.SECONDS) // 30 s per request, as the desktop
             .build()
 
-        private fun apiError(status: Int, body: String): ApiException {
+        private fun apiError(status: Int, body: String, retryAfter: Long? = null): ApiException {
             val msg = try {
                 SyncJson.parseToJsonElement(body.take(1 shl 16)).let {
                     (it as? kotlinx.serialization.json.JsonObject)?.get("error")?.let { e -> (e as? kotlinx.serialization.json.JsonPrimitive)?.content }
                 } ?: ""
             } catch (_: Exception) { "" }
-            return ApiException(status, msg)
+            return ApiException(status, msg, retryAfter)
         }
     }
 }

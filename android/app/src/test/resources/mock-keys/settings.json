@@ -374,39 +374,56 @@
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>svg:nth-child(1)",
-   "key": "credit.icon"
+   "key": "feedback.icon"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>div.k:nth-child(2)>b:nth-child(1)",
-   "key": "credit.title"
+   "key": "feedback.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>div.k:nth-child(2)>span:nth-child(2)",
+   "key": "feedback.sub"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>button.btn.text:nth-child(3)",
+   "key": "feedback.btn",
+   "styleFrom": "feedback.btn.label"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>svg:nth-child(1)",
-   "key": "version.icon"
+   "key": "credit.icon"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>div.k:nth-child(2)>b:nth-child(1)",
-   "key": "version.title"
+   "key": "credit.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>div.k:nth-child(2)>span:nth-child(2)",
-   "key": "version.sub"
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>svg:nth-child(1)",
+   "key": "version.icon"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>div.k:nth-child(2)>b:nth-child(1)",
-   "key": "ytdlp.title"
+   "key": "version.title"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>div.k:nth-child(2)>span:nth-child(2)",
+   "key": "version.sub"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>div.k:nth-child(2)>b:nth-child(1)",
+   "key": "ytdlp.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "ytdlp.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>button.btn.text:nth-child(3)",
    "key": "ytdlp.btn",
    "styleFrom": "ytdlp.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(32)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(33)",
    "spacer": true
   },
   {
@@ -548,7 +565,8 @@
   "ytdlp.btn.label",
   "ytm.btn.label",
   "ytm.tag.label",
-  "ytm.title.label"
+  "ytm.title.label",
+  "feedback.btn.label"
  ],
  "centered": [
   {
@@ -652,6 +670,16 @@
   "downloads.btn": {
    "x": 6.0,
    "w": 6.0
+  },
+  "feedback.title": {
+   "w": 2.0
+  },
+  "feedback.sub": {
+   "w": 2.0
+  },
+  "feedback.btn": {
+   "x": 2.0,
+   "w": 2.0
   }
  }
 }

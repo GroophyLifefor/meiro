@@ -2,7 +2,7 @@ package com.muratkirazkaya.meiro.ui
 
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.muratkirazkaya.meiro.applog.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import com.muratkirazkaya.meiro.ui.components.SheetPresence

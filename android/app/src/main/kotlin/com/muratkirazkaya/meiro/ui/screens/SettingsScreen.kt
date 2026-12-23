@@ -133,6 +133,7 @@ class SettingsActions(
     val onClearCovers: () -> Unit = {},
     val onClearMb: () -> Unit = {},
     val onHistory: () -> Unit = {},
+    val onFeedback: () -> Unit = {},
     val onYtdlp: () -> Unit = {},
 )
 
@@ -147,7 +148,7 @@ private val SwatchNames = listOf("Mor", "Mavi", "Yeşil", "Turuncu", "Kırmızı
  * Mock screen `settings` ("Ayarlar"): Hesaplar (Meiro account, server, YouTube Music, Last.fm), Görünüm (theme, the
  * wallpaper colour and the swatches, the colour from the cover), Çalma (loudness, source order, quality on mobile data),
  * Öneriler (recommend songs, new artists, Daily mix), İndirme ve depolama (Wi-Fi only, the four caches), Geçmiş and
- * Hakkında (credit, version, yt-dlp).
+ * Hakkında (feedback, credit, version, yt-dlp).
  */
 @Composable
 fun SettingsScreen(ui: SettingsUi, actions: SettingsActions = SettingsActions(), state: LazyListState = rememberLazyListState()) {
@@ -213,6 +214,7 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions = SettingsActions(),
             item(key = "g6") { Group("group6", "Geçmiş") }
             item(key = "history") { SettingRow("history", MeiroIcons.History, "Dinleme geçmişi", ui.history) { TextButton("history.btn", "Aç", actions.onHistory) } }
             item(key = "g7") { Group("group7", "Hakkında") }
+            item(key = "feedback") { SettingRow("feedback", MeiroIcons.Feedback, "Geri bildirim", "Sorun ya da öneri yaz, Murat'a gider.") { TextButton("feedback.btn", "Yaz", actions.onFeedback) } }
             item(key = "credit") { SettingRow("credit", MeiroIcons.Person, "Meiro fork'u üzerine Murat Kirazkaya tarafından geliştirilmiştir", null) {} }
             item(key = "version") { SettingRow("version", MeiroIcons.Info, ui.version, ui.versionSub) {} }
             item(key = "ytdlp") { SettingRow("ytdlp", null, "yt-dlp", ui.ytdlp) { TextButton("ytdlp.btn", "Güncelle", actions.onYtdlp, enabled = !ui.ytdlpBusy) } }

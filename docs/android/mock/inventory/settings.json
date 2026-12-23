@@ -10,7 +10,7 @@
   "dark"
  ],
  "note": "bbox is relative to the phone screen (#box), CSS px, rounded to 0.5. offscreen=true: below/right of a scroll container viewport (natural position at scrollTop 0). color/backgroundColor/borderColor/fill carry per-theme values.",
- "elementCount": 122,
+ "elementCount": 126,
  "elements": [
   {
    "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
@@ -4696,7 +4696,7 @@
    "role": null,
    "ariaLabel": null,
    "text": null,
-   "icon": "person",
+   "icon": "feedback",
    "bbox": {
     "x": 16,
     "y": 1844,
@@ -4746,13 +4746,13 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Meiro fork'u üzerine Murat Kirazkaya tarafından geliştirilmiştir",
+   "text": "Geri bildirim",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1834,
-    "w": 300,
-    "h": 44
+    "y": 1836,
+    "w": 240,
+    "h": 22
    },
    "offscreen": true,
    "clipped": false,
@@ -4791,6 +4791,111 @@
    ]
   },
   {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>div.k:nth-child(2)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Sorun ya da öneri yaz, Murat'a gider.",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 1858,
+    "w": 240,
+    "h": 18
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "13px",
+    "fontWeight": "400",
+    "lineHeight": "18px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>button.btn.text:nth-child(3)",
+   "tag": "button",
+   "classes": [
+    "btn",
+    "text"
+   ],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Yaz",
+   "icon": null,
+   "bbox": {
+    "x": 308,
+    "y": 1836,
+    "w": 46,
+    "h": 40
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "20px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
@@ -4798,7 +4903,7 @@
    "role": null,
    "ariaLabel": null,
    "text": null,
-   "icon": "info",
+   "icon": "person",
    "bbox": {
     "x": 16,
     "y": 1908,
@@ -4848,13 +4953,13 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Meiro 0.5.0",
+   "text": "Meiro fork'u üzerine Murat Kirazkaya tarafından geliştirilmiştir",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1900,
+    "y": 1898,
     "w": 300,
-    "h": 22
+    "h": 44
    },
    "offscreen": true,
    "clipped": false,
@@ -4893,27 +4998,27 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>div.k:nth-child(2)>span:nth-child(2)",
-   "tag": "span",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>svg:nth-child(1)",
+   "tag": "svg",
    "classes": [],
-   "kind": "text",
+   "kind": "icon",
    "role": null,
    "ariaLabel": null,
-   "text": "Android · APK",
-   "icon": null,
+   "text": null,
+   "icon": "info",
    "bbox": {
-    "x": 54,
-    "y": 1922,
-    "w": 300,
-    "h": 18
+    "x": 16,
+    "y": 1972,
+    "w": 24,
+    "h": 24
    },
    "offscreen": true,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "13px",
+    "fontSize": "14px",
     "fontWeight": "400",
-    "lineHeight": "18px",
+    "lineHeight": "20px",
     "letterSpacing": "0.2px",
     "borderRadius": "0px",
     "opacity": "1",
@@ -4921,20 +5026,20 @@
     "textAlign": "start",
     "textTransform": "none",
     "color": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
     },
     "backgroundColor": {
      "light": "rgba(0, 0, 0, 0)",
      "dark": "rgba(0, 0, 0, 0)"
     },
     "borderColor": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
     },
     "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
     }
    },
    "occluded": false,
@@ -4950,12 +5055,12 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "yt-dlp",
+   "text": "Meiro 0.5.0",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1962,
-    "w": 203,
+    "y": 1964,
+    "w": 300,
     "h": 22
    },
    "offscreen": true,
@@ -5001,11 +5106,113 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
+   "text": "Android · APK",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 1986,
+    "w": 300,
+    "h": 18
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "13px",
+    "fontWeight": "400",
+    "lineHeight": "18px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>div.k:nth-child(2)>b:nth-child(1)",
+   "tag": "b",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "yt-dlp",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 2026,
+    "w": 203,
+    "h": 22
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "lineHeight": "22px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>div.k:nth-child(2)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
    "text": "2026.10.12 · her şarkının sesini bulur",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1984,
+    "y": 2048,
     "w": 203,
     "h": 36
    },
@@ -5046,7 +5253,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>button.btn.text:nth-child(3)",
    "tag": "button",
    "classes": [
     "btn",
@@ -5059,7 +5266,7 @@
    "icon": null,
    "bbox": {
     "x": 271,
-    "y": 1971,
+    "y": 2035,
     "w": 83,
     "h": 40
    },
@@ -5100,7 +5307,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(32)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(33)",
    "tag": "div",
    "classes": [],
    "kind": "leaf",
@@ -5110,7 +5317,7 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 2030,
+    "y": 2094,
     "w": 370,
     "h": 24
    },

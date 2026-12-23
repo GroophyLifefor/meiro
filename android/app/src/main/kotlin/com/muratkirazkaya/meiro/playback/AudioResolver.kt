@@ -1,7 +1,7 @@
 package com.muratkirazkaya.meiro.playback
 
 import android.content.Context
-import android.util.Log
+import com.muratkirazkaya.meiro.applog.Log
 import com.muratkirazkaya.meiro.data.Source
 import com.muratkirazkaya.meiro.firstUrlLine
 import com.muratkirazkaya.meiro.lastErrorLine

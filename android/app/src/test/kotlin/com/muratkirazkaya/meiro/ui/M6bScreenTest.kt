@@ -10,7 +10,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.muratkirazkaya.meiro.ui.compare.checkScreen
 import com.muratkirazkaya.meiro.ui.compare.stressScreen
@@ -138,8 +140,8 @@ class M6bScreenTest {
     @Test fun settingsScrolled1Dark() = scrolled("settings", "settings-scrolled1", "dark", 500, settings)
     @Test fun settingsScrolled2Light() = scrolled("settings", "settings-scrolled2", "light", 1000, settings)
     @Test fun settingsScrolled2Dark() = scrolled("settings", "settings-scrolled2", "dark", 1000, settings)
-    @Test fun settingsScrolled3Light() = scrolled("settings", "settings-scrolled3", "light", 1382, settings)
-    @Test fun settingsScrolled3Dark() = scrolled("settings", "settings-scrolled3", "dark", 1382, settings)
+    @Test fun settingsScrolled3Light() = scrolled("settings", "settings-scrolled3", "light", 1446, settings)
+    @Test fun settingsScrolled3Dark() = scrolled("settings", "settings-scrolled3", "dark", 1446, settings)
 
     /** The account sheet over the playlist page (the mock opens it there, Kütüphane selected). */
     private fun account(theme: String) = checkScreen(rule, "account", theme) {
@@ -208,7 +210,7 @@ class M6bScreenTest {
                             onAccount = { calls += "account" }, onServer = { calls += "server" }, onTheme = { calls += "theme $it" },
                             onCoverColor = { calls += "cover" }, onRecommend = { calls += "recommend" }, onExplore = { calls += "explore" },
                             onDailyMix = { calls += "mix" }, onWifiOnly = { calls += "wifi" }, onClearYt = { calls += "yt" }, onClearSc = { calls += "sc" },
-                            onClearCovers = { calls += "covers" }, onClearMb = { calls += "mb" }, onHistory = { calls += "history" }, onYtdlp = { calls += "ytdlp" },
+                            onClearCovers = { calls += "covers" }, onClearMb = { calls += "mb" }, onHistory = { calls += "history" }, onFeedback = { calls += "feedback" }, onYtdlp = { calls += "ytdlp" },
                         ),
                     )
                 }
@@ -216,7 +218,7 @@ class M6bScreenTest {
         }
         val tags = listOf(
             "account.btn", "server.btn", "theme.dark", "coverColor.switch", "recommend.switch", "dailyMix.btn", "wifi.switch",
-            "ytCache.btn", "scCache.btn", "coverCache.btn", "mbCache.btn", "history.btn", "ytdlp.btn",
+            "ytCache.btn", "scCache.btn", "coverCache.btn", "mbCache.btn", "history.btn", "feedback.btn", "ytdlp.btn",
         )
         for (t in tags) {
             // The list is scrolled until the control lies well inside the screen, then it is tapped.
@@ -229,7 +231,7 @@ class M6bScreenTest {
             }
             rule.onNodeWithTag(t, useUnmergedTree = true).performClick()
         }
-        assertEquals(listOf("account", "server", "theme Dark", "cover", "recommend", "mix", "wifi", "yt", "sc", "covers", "mb", "history", "ytdlp"), calls)
+        assertEquals(listOf("account", "server", "theme Dark", "cover", "recommend", "mix", "wifi", "yt", "sc", "covers", "mb", "history", "feedback", "ytdlp"), calls)
     }
 
     @Test fun accountItemsCallTheirActions() {
@@ -238,12 +240,14 @@ class M6bScreenTest {
             MeiroTheme {
                 AccountSheet(MockAccount, Bars, AccountActions(
                     onDismiss = { calls += "dismiss" }, onHistory = { calls += "history" }, onStats = { calls += "stats" },
-                    onSettings = { calls += "settings" }, onSync = { calls += "sync" }, onSignOut = { calls += "signout" },
+                    onSettings = { calls += "settings" }, onFeedback = { calls += "feedback" }, onSync = { calls += "sync" }, onSignOut = { calls += "signout" },
                 ))
             }
         }
-        for (t in listOf("account.history", "account.stats", "account.settings", "account.sync", "account.signout", "account.scrim")) rule.onNodeWithTag(t, useUnmergedTree = true).performClick()
-        assertEquals(listOf("history", "stats", "settings", "sync", "signout", "dismiss"), calls)
+        for (t in listOf("account.history", "account.stats", "account.settings", "account.feedback", "account.sync", "account.signout")) rule.onNodeWithTag(t, useUnmergedTree = true).performClick()
+        // Above the sheet: it is higher than half the screen.
+        rule.onNodeWithTag("account.scrim", useUnmergedTree = true).performTouchInput { click(topCenter + androidx.compose.ui.geometry.Offset(0f, 60f)) }
+        assertEquals(listOf("history", "stats", "settings", "feedback", "sync", "signout", "dismiss"), calls)
     }
 
     @Test fun historyMenuItemsAndTheQuestion() {

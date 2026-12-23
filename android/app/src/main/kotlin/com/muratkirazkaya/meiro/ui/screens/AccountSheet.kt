@@ -28,13 +28,14 @@ class AccountActions(
     val onHistory: () -> Unit = {},
     val onStats: () -> Unit = {},
     val onSettings: () -> Unit = {},
+    val onFeedback: () -> Unit = {},
     val onSync: () -> Unit = {},
     val onSignOut: () -> Unit = {},
 )
 
 /**
  * The mock's `SHEET.account` (the avatar of every tab's top bar): the head (avatar, "Meiro hesabı", the address and
- * the sync state), "Dinleme geçmişi", "Özet", "Ayarlar", "Şimdi eşitle" with when the last sync was, a line and
+ * the sync state), "Dinleme geçmişi", "Özet", "Ayarlar", "Geri bildirim", "Şimdi eşitle" with when the last sync was, a line and
  * "Çıkış yap" ("Giriş yap" without an account: back to the sign-in screen).
  */
 @Composable
@@ -59,6 +60,7 @@ fun AccountSheet(ui: AccountUi, bars: SystemBars, actions: AccountActions = Acco
         MenuItem("account.history", MeiroIcons.History, "Dinleme geçmişi", actions.onHistory)
         MenuItem("account.stats", MeiroIcons.Stats, "Özet", actions.onStats)
         MenuItem("account.settings", MeiroIcons.Settings, "Ayarlar", actions.onSettings)
+        MenuItem("account.feedback", MeiroIcons.Feedback, "Geri bildirim", actions.onFeedback)
         MenuItem("account.sync", MeiroIcons.Sync, "Şimdi eşitle", actions.onSync) {
             MText(ui.lastSync, MeiroType.MenuRight, c.onSurfaceVariant, "account.sync.state", maxLines = 1)
         }

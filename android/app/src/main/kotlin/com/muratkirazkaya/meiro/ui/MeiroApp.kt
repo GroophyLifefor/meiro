@@ -227,6 +227,7 @@ private const val HISTORY_ROUTE = "history?tab={tab}"
 private const val RELEASES_ROUTE = "releases?tab={tab}"
 private const val STATS_ROUTE = "stats?tab={tab}"
 private const val SETTINGS_ROUTE = "settings?tab={tab}"
+private const val FEEDBACK_ROUTE = "feedback?tab={tab}"
 private const val YTM_LOGIN_ROUTE = "ytmlogin?tab={tab}"
 /** M6g: a playlist of the YouTube Music account (the liked songs too), on the playlist screen. */
 private const val YTM_LIST_ROUTE = "ytmlist/{id}?tab={tab}"
@@ -244,7 +245,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     // does; an album or artist page carries the tab it was opened from (it can be several pages deep).
     val from = when (route) {
         PLAYLIST_ROUTE, MIX_ROUTE -> nav.previousBackStackEntry?.destination?.route
-        ALBUM_ROUTE, ARTIST_ROUTE, MB_ARTIST_ROUTE, HISTORY_ROUTE, RELEASES_ROUTE, STATS_ROUTE, SETTINGS_ROUTE, YTM_LOGIN_ROUTE, YTM_LIST_ROUTE -> entry?.arguments?.getString("tab")
+        ALBUM_ROUTE, ARTIST_ROUTE, MB_ARTIST_ROUTE, HISTORY_ROUTE, RELEASES_ROUTE, STATS_ROUTE, SETTINGS_ROUTE, FEEDBACK_ROUTE, YTM_LOGIN_ROUTE, YTM_LIST_ROUTE -> entry?.arguments?.getString("tab")
         else -> route
     }
     val selected = Tab.entries.firstOrNull { it.route == from } ?: if (route == PLAYLIST_ROUTE) Tab.Library else Tab.Home
@@ -264,6 +265,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     val openHistory = { if (route != HISTORY_ROUTE) nav.navigate("history?tab=${selected.route}") else Unit }
     val openStats = { nav.navigate("stats?tab=${selected.route}") }
     val openReleases = { if (route != RELEASES_ROUTE) nav.navigate("releases?tab=${selected.route}") else Unit }
+    val openFeedback = { if (route != FEEDBACK_ROUTE) nav.navigate("feedback?tab=${selected.route}") else Unit }
     val openSettings = { nav.navigate("settings?tab=${selected.route}") }
     var accountOpen by rememberSaveable { mutableStateOf(false) }
     var histMenu by rememberSaveable { mutableStateOf(false) }
@@ -328,6 +330,18 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     LaunchedEffect(c) { PlaybackHost.notices.collect { snack(it) } }
     // M6f: YouTube Music stopped taking the session (the desktop's `sessionExpiredNotice`).
     LaunchedEffect(c) { c.ytmAccount.notices.collect { snack(it) } }
+    // A feedback that went: back to where its page was opened from, when it is still open; the snack comes wherever the user is.
+    LaunchedEffect(c) {
+        c.feedback.events.collect { e ->
+            when (e) {
+                com.muratkirazkaya.meiro.feedback.FeedbackEvent.Sent -> {
+                    if (nav.currentDestination?.route == FEEDBACK_ROUTE) nav.popBackStack()
+                    snack("Geri bildirimin gönderildi")
+                }
+                is com.muratkirazkaya.meiro.feedback.FeedbackEvent.Notice -> snack(e.text)
+            }
+        }
+    }
 
     CompositionLocalProvider(
         LocalAvatarInitial provides avatarInitial(email), LocalOpenPlayer provides openPlayer, LocalMenus provides openers,
@@ -377,7 +391,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                     }
                     is com.muratkirazkaya.meiro.links.LinkInbox.Request.Open -> {
                         val link = r.link
-                        android.util.Log.i(AppContainer.TAG, "link: opening $link")
+                        com.muratkirazkaya.meiro.applog.Log.i(AppContainer.TAG, "link: opening $link")
                         when (link) {
                             is com.muratkirazkaya.meiro.links.Link.Album -> { npOpen = false; sheetTab = null; openAlbum(link.id) }
                             is com.muratkirazkaya.meiro.links.Link.Artist -> { npOpen = false; sheetTab = null; openArtist(link.id) }
@@ -387,7 +401,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                                 val queue = c.linkResolver.tracks(link)
                                 if (queue.isEmpty()) snack("Bu bağlantıda çalınacak bir şey bulunamadı")
                                 else {
-                                    android.util.Log.i(AppContainer.TAG, "link: playing ${queue.size} tracks, first ${queue[0].title}")
+                                    com.muratkirazkaya.meiro.applog.Log.i(AppContainer.TAG, "link: playing ${queue.size} tracks, first ${queue[0].title}")
                                     PlaybackHost.playQueue(ctx, queue, 0, QueueContext.link(if (queue.size > 1) "Kuyruk" else ""))
                                 }
                             }
@@ -402,7 +416,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 tabSwipeDir[0] = 0
                 // A tap on the tab that is open (at its root) scrolls it to the top; on Ara it also focuses the field.
                 if (tab == selected && isTabRoute(route)) {
-                    android.util.Log.i(AppContainer.TAG, "tab ${tab.route}: tapped while open: ${tabStates.retap(tab, libraryYtm, scope)}")
+                    com.muratkirazkaya.meiro.applog.Log.i(AppContainer.TAG, "tab ${tab.route}: tapped while open: ${tabStates.retap(tab, libraryYtm, scope)}")
                 } else openTab(tab)
             },
             bars = bars,
@@ -464,8 +478,11 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                 composable(SETTINGS_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) {
                     SettingsRoute(
                         c, email, signedIn, onBack = { nav.popBackStack() }, onHistory = openHistory, onExit = onExit, onSnack = { snack(it) }, onAskSignOut = { signOutAsk = it },
-                        onYtmLogin = { nav.navigate("ytmlogin?tab=${selected.route}") },
+                        onYtmLogin = { nav.navigate("ytmlogin?tab=${selected.route}") }, onFeedback = openFeedback,
                     )
+                }
+                composable(FEEDBACK_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) {
+                    FeedbackRoute(c, signedIn, onBack = { nav.popBackStack() }, onSignIn = onExit, onSnack = { snack(it) })
                 }
                 composable(YTM_LOGIN_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) {
                     YtmLoginRoute(c, onBack = { nav.popBackStack() }, onDone = { msg -> nav.popBackStack(); snack(msg) }, onSnack = { snack(it) })
@@ -544,6 +561,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                     onHistory = { accountOpen = false; openHistory() },
                     onStats = { accountOpen = false; openStats() },
                     onSettings = { accountOpen = false; openSettings() },
+                    onFeedback = { accountOpen = false; openFeedback() },
                     onSync = {
                         // Signed out the row says "Giriş yap" and goes to the sign-in page; signed in the snack says how it went.
                         if (!signedIn) { accountOpen = false; onExit() }
@@ -753,7 +771,7 @@ private fun contextItems(c: AppContainer, q: QueueContext): List<com.muratkirazk
 private fun resumeFrom(ctx: android.content.Context, c: AppContainer, item: com.muratkirazkaya.meiro.playback.QItem, open: () -> Unit) {
     val point = com.muratkirazkaya.meiro.playback.ResumePoints.of(com.muratkirazkaya.meiro.playback.ResumePoints.file(ctx)).get(ResumeMapping.key(item))
     val plan = ResumeMapping.plan(item, point) { contextItems(c, it) }
-    android.util.Log.i(AppContainer.TAG, "resume: ${item.queueKey()} at ${plan.startAtMs} ms in ${plan.context.kind} ${plan.context.id.take(24)} (${plan.items.size} tracks, place ${plan.index}); saved place=${point?.positionMs ?: -1}")
+    com.muratkirazkaya.meiro.applog.Log.i(AppContainer.TAG, "resume: ${item.queueKey()} at ${plan.startAtMs} ms in ${plan.context.kind} ${plan.context.id.take(24)} (${plan.items.size} tracks, place ${plan.index}); saved place=${point?.positionMs ?: -1}")
     if (!openIfPlaying(plan.items, plan.index, plan.context, open)) PlaybackHost.playQueue(ctx, plan.items, plan.index, plan.context, startAtMs = plan.startAtMs)
 }
 
@@ -1006,7 +1024,7 @@ private fun SearchRoute(c: AppContainer, onAlbum: (String) -> Unit, onArtist: (S
     }
     // The track rows in order each time they change: the proof that SoundCloud's rows only come after the rows shown.
     LaunchedEffect(ui.songs.map { it.key }) {
-        if (ui.songs.isNotEmpty()) android.util.Log.i(AppContainer.SEARCH_TAG, "search: rows ${ui.songs.map { it.title.take(18) + (if (it.sc && !it.ytm) " [SC]" else "") }}")
+        if (ui.songs.isNotEmpty()) com.muratkirazkaya.meiro.applog.Log.i(AppContainer.SEARCH_TAG, "search: rows ${ui.songs.map { it.title.take(18) + (if (it.sc && !it.ytm) " [SC]" else "") }}")
     }
     SearchScreen(
         ui, playing = now?.playing == true, state = state, focusSignal = focusSignal,
@@ -1183,7 +1201,7 @@ private fun YtmListRoute(c: AppContainer, id: String, onBack: () -> Unit, onSnac
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.i(AppContainer.TAG, "ytm list: read failed (${e.javaClass.simpleName})")
+            com.muratkirazkaya.meiro.applog.Log.i(AppContainer.TAG, "ytm list: read failed (${e.javaClass.simpleName})")
             val have = value
             // A page of tracks that failed after the first ones came leaves those on the screen.
             value = if (have?.lib != null && have.lib.items.isNotEmpty()) have.copy(more = false) else YtmListLoad(null, DetailErrors.of(e, com.muratkirazkaya.meiro.downloads.Online.state.value), false)
@@ -1246,7 +1264,7 @@ private fun RetryWhenBackOnline(failure: com.muratkirazkaya.meiro.ui.screens.Det
         if (failure.offline || !online) waiting = true
         if (waiting && online) {
             waiting = false
-            android.util.Log.i(AppContainer.TAG, "$what: the network is back, reading the page again")
+            com.muratkirazkaya.meiro.applog.Log.i(AppContainer.TAG, "$what: the network is back, reading the page again")
             onRetry()
         }
     }
@@ -1264,7 +1282,7 @@ private fun rememberBrowsePage(c: AppContainer, id: String, retry: Int): Loaded?
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.i(AppContainer.TAG, "browse: $id failed: ${e.javaClass.simpleName}")
+            com.muratkirazkaya.meiro.applog.Log.i(AppContainer.TAG, "browse: $id failed: ${e.javaClass.simpleName}")
             Loaded(failure = DetailErrors.of(e, com.muratkirazkaya.meiro.downloads.Online.state.value))
         }
     }
@@ -1637,6 +1655,7 @@ private fun SettingsRoute(
     c: AppContainer, email: String, signedIn: Boolean, onBack: () -> Unit, onHistory: () -> Unit, onExit: () -> Unit, onSnack: (String) -> Unit,
     onAskSignOut: (String) -> Unit,
     onYtmLogin: () -> Unit,
+    onFeedback: () -> Unit,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1738,6 +1757,7 @@ private fun SettingsRoute(
             onClearCovers = { scope.launch { val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { val before = c.coverCacheUsage().first; c.clearCoverCache(); before - c.coverCacheUsage().first }; tick++; onSnack(AccountMapping.cleared("Kapak önbelleği", b)) } },
             onClearMb = { scope.launch { val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { val before = c.mbCacheUsage(); c.clearMbCache(); before - c.mbCacheUsage() }; tick++; onSnack(AccountMapping.cleared("MusicBrainz önbelleği", b)) } },
             onHistory = onHistory,
+            onFeedback = onFeedback,
             onYtdlp = {
                 if (!ytdlpBusy) {
                     ytdlpBusy = true
@@ -1749,6 +1769,36 @@ private fun SettingsRoute(
                     }
                 }
             },
+        ),
+    )
+}
+
+/** "Geri bildirim": the draft the app keeps ([com.muratkirazkaya.meiro.feedback.Feedback]) on its page; without an account the page says to sign in. */
+@Composable
+private fun FeedbackRoute(c: AppContainer, signedIn: Boolean, onBack: () -> Unit, onSignIn: () -> Unit, onSnack: (String) -> Unit) {
+    val now by c.feedback.state.collectAsState()
+    // Once sent the draft is a new one, while this page is still sliding away: it goes on showing what was sent.
+    val id = remember { now.id }
+    val kept = remember { arrayOf(now) }
+    if (now.id == id) kept[0] = now
+    val s = kept[0]
+    // What is typed is held here too: the field must have it in the same frame.
+    var text by remember { mutableStateOf(s.text) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(com.muratkirazkaya.meiro.feedback.PickImages()) { c.feedback.add(it) }
+    com.muratkirazkaya.meiro.ui.screens.FeedbackScreen(
+        com.muratkirazkaya.meiro.ui.screens.FeedbackUi(
+            text = text, images = s.images, adding = s.adding, sending = s.sending, canSend = s.canSend, error = s.error?.text, errorNeedsSignIn = s.error?.signIn == true, signedIn = signedIn,
+        ),
+        com.muratkirazkaya.meiro.ui.screens.FeedbackActions(
+            onBack = onBack,
+            onText = { text = c.feedback.write(it) },
+            onAdd = {
+                try { pick.launch(s.freePlaces) } catch (e: android.content.ActivityNotFoundException) { onSnack("Bu telefonda fotoğraf seçici yok") }
+            },
+            onRemove = { i -> s.images.getOrNull(i)?.let { c.feedback.remove(it) } },
+            onSend = { c.feedback.send() },
+            // The session the server refused is over for the whole app: the sign-in screen comes by itself.
+            onSignIn = { if (s.error?.signIn == true) c.engine.sessionFailed(com.muratkirazkaya.meiro.sync.ApiException(401, "")) else onSignIn() },
         ),
     )
 }
@@ -1779,7 +1829,7 @@ private fun YtmLoginRoute(c: AppContainer, onBack: () -> Unit, onDone: (String) 
             read = { android.webkit.CookieManager.getInstance().getCookie(com.muratkirazkaya.meiro.youtube.YtmSignIn.COOKIE_URL) },
             now = { android.os.SystemClock.elapsedRealtime() }, sleep = { delay(it) },
         )
-        android.util.Log.i(AppContainer.YTM_TAG, "ytm: the sign-in page is signed in; reading the session and wiping the page")
+        com.muratkirazkaya.meiro.applog.Log.i(AppContainer.YTM_TAG, "ytm: the sign-in page is signed in; reading the session and wiping the page")
         ready = false
         wipeWebData {}
         try {
@@ -1788,7 +1838,7 @@ private fun YtmLoginRoute(c: AppContainer, onBack: () -> Unit, onDone: (String) 
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.i(AppContainer.YTM_TAG, "ytm: sign-in not taken (${e.javaClass.simpleName})")
+            com.muratkirazkaya.meiro.applog.Log.i(AppContainer.YTM_TAG, "ytm: sign-in not taken (${e.javaClass.simpleName})")
             onSnack(
                 "YouTube Music girişi olmadı: " +
                     if (e is com.muratkirazkaya.meiro.youtube.YtmSessionGone) "oturum tanınmadı." else "YouTube Music'e ulaşılamadı.",

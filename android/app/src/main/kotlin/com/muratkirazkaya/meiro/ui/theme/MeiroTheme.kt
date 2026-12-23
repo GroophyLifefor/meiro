@@ -168,6 +168,10 @@ object MeiroType {
     val SheetHeadSub = MeiroText(13f, 400, BodyLineHeightSp, Ls)
     val MenuItem = MeiroText(15f, 400, BodyLineHeightSp, 0f)
     val MenuRight = MeiroText(12f, 400, BodyLineHeightSp, 0f)
+    // The feedback page: `.fb .ta` 16/24, `.fb .lbl b` 14/500, the "Ekle" tile (a button: spacing normal).
+    val FeedbackText = MeiroText(16f, 400, 24f, Ls)
+    val FeedbackLabel = MeiroText(BodyFontSizeSp, 500, BodyLineHeightSp, Ls)
+    val FeedbackAdd = MeiroText(BodyFontSizeSp, 400, BodyLineHeightSp, 0f)
 }
 
 object MeiroShapes {

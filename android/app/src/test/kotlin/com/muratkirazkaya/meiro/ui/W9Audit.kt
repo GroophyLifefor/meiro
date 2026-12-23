@@ -84,6 +84,10 @@ val W9Screens: List<W9Screen> = listOf(
     W9Screen("settings") { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { SettingsScreen(MockSettings, state = it) } },
     W9Screen("settings-2", scroll = 700) { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { SettingsScreen(MockSettings, state = it) } },
     W9Screen("settings-3", scroll = 1500) { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { SettingsScreen(MockSettings, state = it) } },
+    W9Screen("feedback") { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { com.muratkirazkaya.meiro.ui.screens.FeedbackScreen(com.muratkirazkaya.meiro.ui.screens.FeedbackUi()) } },
+    W9Screen("feedback-full") { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { com.muratkirazkaya.meiro.ui.screens.FeedbackScreen(MockFeedbackFull) } },
+    W9Screen("feedback-failed") { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { com.muratkirazkaya.meiro.ui.screens.FeedbackScreen(MockFeedbackFailed) } },
+    W9Screen("feedback-signin") { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { com.muratkirazkaya.meiro.ui.screens.FeedbackScreen(com.muratkirazkaya.meiro.ui.screens.FeedbackUi(signedIn = false)) } },
 )
 
 /** Renders [s] (370 x 824 dp, [fontScale]) and returns its semantics tree, merged and unmerged. */

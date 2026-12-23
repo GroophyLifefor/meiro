@@ -10,7 +10,7 @@
   "dark"
  ],
  "note": "bbox is relative to the phone screen (#box), CSS px, rounded to 0.5. offscreen=true: below/right of a scroll container viewport (natural position at scrollTop 0). color/backgroundColor/borderColor/fill carry per-theme values.",
- "elementCount": 135,
+ "elementCount": 137,
  "elements": [
   {
    "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
@@ -6040,7 +6040,7 @@
      "dark": "rgb(0, 0, 0)"
     }
    },
-   "occluded": false,
+   "occluded": true,
    "visibleIn": [
     "light",
     "dark"
@@ -6060,9 +6060,9 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 434,
+    "y": 382,
     "w": 370,
-    "h": 390
+    "h": 442
    },
    "offscreen": false,
    "clipped": false,
@@ -6113,7 +6113,7 @@
    "icon": null,
    "bbox": {
     "x": 169,
-    "y": 450,
+    "y": 398,
     "w": 32,
     "h": 4
    },
@@ -6166,7 +6166,7 @@
    "icon": null,
    "bbox": {
     "x": 16,
-    "y": 466,
+    "y": 414,
     "w": 48,
     "h": 48
    },
@@ -6217,7 +6217,7 @@
    "icon": null,
    "bbox": {
     "x": 76,
-    "y": 469.5,
+    "y": 417.5,
     "w": 278,
     "h": 20
    },
@@ -6268,7 +6268,7 @@
    "icon": null,
    "bbox": {
     "x": 76,
-    "y": 491.5,
+    "y": 439.5,
     "w": 162,
     "h": 17
    },
@@ -6321,7 +6321,7 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 530,
+    "y": 478,
     "w": 370,
     "h": 1
    },
@@ -6374,7 +6374,7 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 535,
+    "y": 483,
     "w": 370,
     "h": 52
    },
@@ -6425,7 +6425,7 @@
    "icon": "history",
    "bbox": {
     "x": 20,
-    "y": 549,
+    "y": 497,
     "w": 24,
     "h": 24
    },
@@ -6478,7 +6478,7 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 587,
+    "y": 535,
     "w": 370,
     "h": 52
    },
@@ -6529,7 +6529,7 @@
    "icon": "stats",
    "bbox": {
     "x": 20,
-    "y": 601,
+    "y": 549,
     "w": 24,
     "h": 24
    },
@@ -6582,7 +6582,7 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 639,
+    "y": 587,
     "w": 370,
     "h": 52
    },
@@ -6633,7 +6633,7 @@
    "icon": "settings",
    "bbox": {
     "x": 20,
-    "y": 653,
+    "y": 601,
     "w": 24,
     "h": 24
    },
@@ -6675,6 +6675,110 @@
   },
   {
    "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(7)",
+   "tag": "button",
+   "classes": [
+    "mi"
+   ],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Geri bildirim",
+   "icon": null,
+   "bbox": {
+    "x": 0,
+    "y": 639,
+    "w": 370,
+    "h": 52
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "15px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "left",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(7)>svg:nth-child(1)",
+   "tag": "svg",
+   "classes": [],
+   "kind": "icon",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": "feedback",
+   "bbox": {
+    "x": 20,
+    "y": 653,
+    "w": 24,
+    "h": 24
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "15px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "left",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(8)",
    "tag": "button",
    "classes": [
     "mi"
@@ -6727,7 +6831,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(7)>svg:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(8)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
@@ -6778,7 +6882,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(7)>span.r:nth-child(2)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(8)>span.r:nth-child(2)",
    "tag": "span",
    "classes": [
     "r"
@@ -6831,7 +6935,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.div:nth-child(8)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.div:nth-child(9)",
    "tag": "div",
    "classes": [
     "div"
@@ -6884,7 +6988,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(9)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(10)",
    "tag": "button",
    "classes": [
     "mi"
@@ -6937,7 +7041,7 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(9)>svg:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(10)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",

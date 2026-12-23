@@ -165,28 +165,37 @@
   },
   {
    "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(7)",
+   "key": "account.feedback",
+   "styleFrom": "account.feedback.label"
+  },
+  {
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(7)>svg:nth-child(1)",
+   "key": "account.feedback.icon"
+  },
+  {
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(8)",
    "key": "account.sync",
    "styleFrom": "account.sync.label"
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(7)>svg:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(8)>svg:nth-child(1)",
    "key": "account.sync.icon"
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(7)>span.r:nth-child(2)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(8)>span.r:nth-child(2)",
    "key": "account.sync.state"
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.div:nth-child(8)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.div:nth-child(9)",
    "key": "account.div2"
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(9)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(10)",
    "key": "account.signout",
    "styleFrom": "account.signout.label"
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(9)>svg:nth-child(1)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>button.mi:nth-child(10)>svg:nth-child(1)",
    "key": "account.signout.icon"
   },
   {
@@ -366,7 +375,8 @@
   "topbar.searchBtn",
   "topbar.sort.icon",
   "topbar.sortBtn",
-  "topbar.title"
+  "topbar.title",
+  "account.feedback.label"
  ],
  "centered": [
   {
@@ -397,6 +407,11 @@
   {
    "child": "account.signout.icon",
    "parent": "account.signout",
+   "axes": "y"
+  },
+  {
+   "child": "account.feedback.icon",
+   "parent": "account.feedback",
    "axes": "y"
   }
  ],
