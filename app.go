@@ -164,6 +164,8 @@ type app struct {
 	// and the mixes take at asking YouTube Music for a page.
 	imports ytmImport
 	pace    *pagePace
+	// lengths finds the lengths the lists' tracks lack.
+	lengths lengthFill
 	// links is what the app knows of which MusicBrainz record each song and
 	// artist is, and which provider's copy of a song is another's.
 	links *mblinks.Store

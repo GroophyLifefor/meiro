@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.19] - 2026-12-24
+
+### Fixed
+
+- **Every song in your playlists shows its length.** Songs from pages where YouTube Music gives no length, most of those in the Daily Mixes among them, had none in the list and were missing from its total time. Meiro now looks up the missing ones together, in one request, soon after it opens and as new songs come in.
+
 ## [0.4.18] - 2026-12-23
 
 ### Added

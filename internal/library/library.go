@@ -731,6 +731,9 @@ func (s *Store) ApplyRemoteItems(id string, changes []RemoteItem) (int, error) {
 			if held.AlbumThumbnail == "" {
 				held.AlbumThumbnail = remote.AlbumThumbnail
 			}
+			if held.DurationMS == 0 {
+				held.DurationMS = remote.DurationMS
+			}
 			// A newer record carries the reason it was chosen; one that
 			// carries none keeps the reason held.
 			if remote.Why != "" {
@@ -774,6 +777,49 @@ func (s *Store) ApplyRemoteItems(id string, changes []RemoteItem) (int, error) {
 	}
 	lib.Items = sorted
 	return changed, s.save()
+}
+
+// WithoutLength is the reference of every track of the lists that plays from
+// source and whose length is not known, each once.
+func (s *Store) WithoutLength(source media.Source) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var refs []string
+	seen := map[string]bool{}
+	for _, lib := range s.libs {
+		for _, item := range lib.Items {
+			from, ref := item.ActiveRef()
+			if item.DurationMS == 0 && from == source && ref != "" && !seen[ref] {
+				seen[ref] = true
+				refs = append(refs, ref)
+			}
+		}
+	}
+	return refs
+}
+
+// FillLengths gives the tracks of the lists that lack a length the one lengths
+// holds for their reference on source, in milliseconds, and returns how many it
+// filled. It is no change to a list, only something learned about its tracks,
+// so it stamps no time and nothing is sent to the server for it.
+func (s *Store) FillLengths(source media.Source, lengths map[string]int64) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	filled := 0
+	for i := range s.libs {
+		for j := range s.libs[i].Items {
+			item := &s.libs[i].Items[j]
+			from, ref := item.ActiveRef()
+			if length := lengths[ref]; item.DurationMS == 0 && from == source && length > 0 {
+				item.DurationMS = length
+				filled++
+			}
+		}
+	}
+	if filled == 0 {
+		return 0, nil
+	}
+	return filled, s.save()
 }
 
 // ActiveRef is the provider a track plays from and the id the provider names it

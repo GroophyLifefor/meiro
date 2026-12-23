@@ -437,6 +437,24 @@ func TestApplyRemoteItems(t *testing.T) {
 	}
 }
 
+// A track held without a length takes the one a newer record carries, and a
+// length held is kept.
+func TestApplyRemoteItemsFillsTheLength(t *testing.T) {
+	s := New("")
+	lib, _ := s.Create("List")
+	addTracks(t, s, lib.ID, "a")
+	for i, length := range []int64{180_000, 5_000} {
+		item := remote("a", time.Now().Add(time.Duration(i+1)*time.Hour))
+		item.DurationMS = length
+		if _, err := s.ApplyRemoteItems(lib.ID, []RemoteItem{{Item: item}}); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := s.Get(lib.ID); got.Items[0].DurationMS != 180_000 {
+			t.Errorf("record %d: the length is %d", i, got.Items[0].DurationMS)
+		}
+	}
+}
+
 // Tracks put on top come in their order ahead of the ones held, whose records
 // get newer by a hair, so their new places are sent on.
 func TestAddItemsOnTop(t *testing.T) {
