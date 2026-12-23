@@ -1,6 +1,7 @@
 package mix
 
 import (
+	"cmp"
 	"strings"
 
 	"github.com/elianiva/meiro/media"
@@ -16,7 +17,7 @@ func SongsOf(r *media.BrowseResult) []Song {
 	add := func(items []media.Item) {
 		for _, it := range items {
 			if it.IsTrack() {
-				out = append(out, Song{ID: it.VideoID, Title: it.Title, Artist: itemArtist(it)})
+				out = append(out, Song{ID: it.VideoID, Title: it.Title, Artist: itemArtist(it), Thumbnail: it.Thumbnail})
 			}
 		}
 	}
@@ -127,7 +128,8 @@ func lastYear(s string) int {
 // AlbumSongs reads the songs of a release's page: the tracks of its track
 // list, not of the shelves under it ("Other versions", "Releases for you").
 // A track whose byline names no artist is left with an empty Artist; the
-// caller knows whose release it is.
+// caller knows whose release it is. A track without a cover of its own has the
+// release's.
 func AlbumSongs(r *media.BrowseResult) []Song {
 	if r == nil {
 		return nil
@@ -139,7 +141,7 @@ func AlbumSongs(r *media.BrowseResult) []Song {
 		}
 		for _, it := range sec.Items {
 			if it.IsTrack() && it.VideoID != "" {
-				out = append(out, Song{ID: it.VideoID, Title: it.Title, Artist: it.Artist})
+				out = append(out, Song{ID: it.VideoID, Title: it.Title, Artist: it.Artist, Thumbnail: cmp.Or(it.Thumbnail, r.Thumbnail)})
 			}
 		}
 	}

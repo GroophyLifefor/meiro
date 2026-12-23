@@ -192,7 +192,7 @@ func TestDiscoverWeeklyHoldsOnlyNewArtistsFoundNearSeveral(t *testing.T) {
 	w := baseWorld()
 	// Tek is near Ada only; Raf too, but Ada's page names Raf on its shelf.
 	// Çok has three songs near both Ada and Bora.
-	extra := []Song{{ID: "tek", Title: "Tek şarkı", Artist: "Tek"}, {ID: "raf", Title: "Raf şarkısı", Artist: "Raf"}}
+	extra := []Song{{ID: "tek", Title: "Tek şarkı", Artist: "Tek"}, {ID: "raf", Title: "Raf şarkısı", Artist: "Raf", Thumbnail: "https://covers/raf"}}
 	for n := 1; n <= 3; n++ {
 		extra = append(extra, Song{ID: fmt.Sprintf("cok%d", n), Title: fmt.Sprintf("Çok %d", n), Artist: "Çok"})
 	}
@@ -227,6 +227,8 @@ func TestDiscoverWeeklyHoldsOnlyNewArtistsFoundNearSeveral(t *testing.T) {
 	}
 	if tr, _ := findTrack(m, "Raf şarkısı"); tr.Reason != "Ada dinleyenler bu sanatçıyı da dinliyor" {
 		t.Errorf("Raf's reason = %q", tr.Reason)
+	} else if tr.Thumbnail != "https://covers/raf" {
+		t.Errorf("Raf's cover = %q", tr.Thumbnail)
 	}
 	if tr := byArtist(m, "Çok"); tr.Reason != "dinlediğin Ada ve Bora ile birlikte çıkıyor" {
 		t.Errorf("Çok's reason = %q", tr.Reason)
@@ -342,6 +344,7 @@ func TestReleaseRadarTakesWhatIsNewOnTheArtistsPages(t *testing.T) {
 			"MPREb_albüm":  append(append([]Song{{ID: "intro", Title: "Intro", Artist: "Bora"}}, songsOf("Albüm", "", 5)...), Song{ID: "ar", Title: "أغنية", Artist: "Bora"}),
 		},
 	}
+	w.albums["MPREb_yeni"][0].Thumbnail = "https://covers/yeni"
 	// The first run knows nothing: this year's releases.
 	first := w.run(t, radarInput(nil))
 	m := first.Mixes[0]
@@ -365,6 +368,9 @@ func TestReleaseRadarTakesWhatIsNewOnTheArtistsPages(t *testing.T) {
 	}
 	if m.Tracks[0].Reason != "yeni single · Yeni (2026)" || m.Tracks[1].Reason != "yeni albüm · Albüm (2026)" {
 		t.Errorf("reasons = %q, %q", m.Tracks[0].Reason, m.Tracks[1].Reason)
+	}
+	if m.Tracks[0].Thumbnail != "https://covers/yeni" {
+		t.Errorf("the first song's cover = %q", m.Tracks[0].Thumbnail)
 	}
 	wantKnown := map[string][]string{
 		"ada": {"MPREb_eski", "MPREb_gecen", "MPREb_ikinci", "MPREb_yeni"}, "bora": {"MPREb_albüm"},

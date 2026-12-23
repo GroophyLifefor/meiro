@@ -52,6 +52,9 @@ type Song struct {
 	ID     string `json:"id"`
 	Title  string `json:"title"`
 	Artist string `json:"artist"`
+	// Thumbnail is the address of the song's cover, empty when the page gives
+	// none.
+	Thumbnail string `json:"thumbnail,omitempty"`
 }
 
 // Page is a song's related page and the seed artist it was fetched for: the
@@ -176,8 +179,11 @@ type Track struct {
 	ID       string
 	Title    string
 	Artist   string
-	Kind     TrackKind
-	Reason   string
+	// Thumbnail is the cover the page gave, empty for a song of the listener's
+	// own or a page without one.
+	Thumbnail string
+	Kind      TrackKind
+	Reason    string
 }
 
 // Mix is one list a run makes: a Daily Mix, or one of the lists of lists.go.
@@ -456,7 +462,7 @@ func (b *builder) build(live []seed) ([]Mix, []Task) {
 				kind = New
 			}
 			song, _ := pick.Ref.(Song)
-			tracks = append(tracks, Track{Provider: Provider, ID: song.ID, Title: pick.Title, Artist: pick.Artist, Kind: kind, Reason: b.reason(pick)})
+			tracks = append(tracks, Track{Provider: Provider, ID: song.ID, Title: pick.Title, Artist: pick.Artist, Thumbnail: song.Thumbnail, Kind: kind, Reason: b.reason(pick)})
 		}
 		if len(tracks) < MixSize {
 			needs = append(needs, b.fillTasks(g, topKeys, tracks, asked)...)

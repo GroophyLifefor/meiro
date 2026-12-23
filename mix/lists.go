@@ -294,7 +294,7 @@ func planDaylist(in Input) Result {
 				kind = New
 			}
 			song, _ := pick.Ref.(Song)
-			related = append(related, Track{Provider: Provider, ID: song.ID, Title: pick.Title, Artist: pick.Artist, Kind: kind, Reason: b.reason(pick)})
+			related = append(related, Track{Provider: Provider, ID: song.ID, Title: pick.Title, Artist: pick.Artist, Thumbnail: song.Thumbnail, Kind: kind, Reason: b.reason(pick)})
 		}
 	}
 	// One of the listener's own, one related, in turn.
@@ -454,7 +454,7 @@ func planDiscover(in Input) Result {
 			if i >= discoverPerArtist || count >= MixSize {
 				break
 			}
-			rounds[i] = append(rounds[i], Track{Provider: Provider, ID: sg.ID, Title: sg.Title, Artist: sg.Artist, Kind: New, Reason: reason})
+			rounds[i] = append(rounds[i], Track{Provider: Provider, ID: sg.ID, Title: sg.Title, Artist: sg.Artist, Thumbnail: sg.Thumbnail, Kind: New, Reason: reason})
 			count++
 		}
 	}
@@ -649,7 +649,7 @@ func planRadar(in Input) Result {
 				continue
 			}
 			used[k] = true
-			rounds[taken] = append(rounds[taken], Track{Provider: Provider, ID: sg.ID, Title: sg.Title, Artist: artist, Kind: Released, Reason: releaseReason(n.rel)})
+			rounds[taken] = append(rounds[taken], Track{Provider: Provider, ID: sg.ID, Title: sg.Title, Artist: artist, Thumbnail: sg.Thumbnail, Kind: Released, Reason: releaseReason(n.rel)})
 			taken++
 			perArtist[n.artist.Key]++
 			count++

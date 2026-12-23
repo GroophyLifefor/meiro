@@ -13,7 +13,7 @@ import (
 
 func TestSongsOfReadsTheTracksOfAPage(t *testing.T) {
 	page := &media.BrowseResult{
-		Items: []media.Item{{Kind: media.KindTrack, VideoID: "v1", Title: "Bir", Artist: "Ada"}},
+		Items: []media.Item{{Kind: media.KindTrack, VideoID: "v1", Title: "Bir", Artist: "Ada", Thumbnail: "https://covers/v1"}},
 		Sections: []media.Section{
 			{Title: "Bunları da beğenebilirsiniz", Items: []media.Item{
 				{Kind: media.KindTrack, VideoID: "v2", Title: "İki", Subtitle: "Bora • 3:12"},
@@ -22,7 +22,7 @@ func TestSongsOfReadsTheTracksOfAPage(t *testing.T) {
 			{Title: "Benzer sanatçılar", Items: []media.Item{{Kind: media.KindArtist, BrowseID: "UCcem", Title: "Cem"}}},
 		},
 	}
-	want := []Song{{ID: "v1", Title: "Bir", Artist: "Ada"}, {ID: "v2", Title: "İki", Artist: "Bora"}}
+	want := []Song{{ID: "v1", Title: "Bir", Artist: "Ada", Thumbnail: "https://covers/v1"}, {ID: "v2", Title: "İki", Artist: "Bora"}}
 	if got := SongsOf(page); !reflect.DeepEqual(got, want) {
 		t.Errorf("SongsOf = %+v, want %+v", got, want)
 	}
@@ -111,11 +111,14 @@ func TestReleasesOfReadsEnglishShelvesAndEPs(t *testing.T) {
 // A recorded album page: the songs of its track list, not the albums of the
 // shelves under it.
 func TestAlbumSongsReadsTheTrackList(t *testing.T) {
-	songs := AlbumSongs(browseFixture(t, "browse_album_random_access_memories.json"))
+	page := browseFixture(t, "browse_album_random_access_memories.json")
+	// The recording holds no pictures; a live page has the album's.
+	page.Thumbnail = "https://covers/album"
+	songs := AlbumSongs(page)
 	if len(songs) != 13 {
 		t.Fatalf("AlbumSongs gave %d songs, want 13: %+v", len(songs), songs)
 	}
-	if want := (Song{ID: "IluRBvnYMoY", Title: "Give Life Back to Music", Artist: "Daft Punk"}); songs[0] != want {
+	if want := (Song{ID: "IluRBvnYMoY", Title: "Give Life Back to Music", Artist: "Daft Punk", Thumbnail: page.Thumbnail}); songs[0] != want {
 		t.Errorf("first song = %+v, want %+v", songs[0], want)
 	}
 	if AlbumSongs(nil) != nil {
