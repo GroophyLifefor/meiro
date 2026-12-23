@@ -133,7 +133,7 @@ func (a *app) songMenu(c *ui.Context, anchor ui.Element, key string, item youtub
 	if !a.menu.owns(key) {
 		return
 	}
-	m3.LongMenu(c, anchor, &a.menu.open, 264, songMenuItems, func() {
+	m3.LongMenu(c, anchor, &a.menu.open, 280, songMenuItems, func() {
 		close := func() { a.menu.close() }
 		if artistID := item.ArtistID(); artistID != "" {
 			if m3.MenuItem(c, "Go to artist", m3.IconPerson).Clicked() {

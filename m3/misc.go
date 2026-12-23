@@ -178,11 +178,14 @@ func LongMenu(c *ui.Context, anchor ui.Element, open *bool, width float32, items
 		return
 	}
 	menu(c, anchor, open, width, func(panel ui.Element) {
-		self := ui.AnchorTopRight
-		if at.W == 0 {
+		from, self := ui.AnchorTopLeft, ui.AnchorTopRight
+		switch {
+		case at.W == 0:
 			self = ui.AnchorTopLeft // the anchor is where the pointer was
+		case at.X < width+menuPadding:
+			from = ui.AnchorTopRight // no room beside it: over it
 		}
-		panel.AttachTo(anchor, ui.AnchorTopLeft, self).Margin(0)
+		panel.AttachTo(anchor, from, self).Margin(0)
 	}, func() {
 		ui.Scroll(c.Key("menu-scroll")).MaxHeight(window - 4*menuPadding).Children(func() {
 			ui.Column(c).Gap(menuGap).Children(build)

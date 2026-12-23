@@ -103,7 +103,7 @@ func TestTheSongMenuDislikesAndTakesItBack(t *testing.T) {
 	if !b.unwanted(item) {
 		t.Error("a restart forgot the artist")
 	}
-	press("Recommend this artist again")
+	press("Recommend this artist")
 	if a.unwanted(item) {
 		t.Error("the menu did not take the artist back")
 	}

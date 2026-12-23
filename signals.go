@@ -184,7 +184,7 @@ func (a *app) dislikeMenuItems(c *ui.Context, item youtube.MusicItem, o songOpti
 	offer := func(disliked bool, dislike, undo meirosync.Signal, what, name string) {
 		dislike.Origin, undo.Origin = &origin, &origin
 		if disliked {
-			if m3.MenuItem(c, "Recommend this "+what+" again", m3.IconCheckCircle).Clicked() {
+			if m3.MenuItem(c, "Recommend this "+what, m3.IconCheckCircle).Clicked() {
 				a.dislike(undo)
 				a.notice = "“" + name + "” can be recommended again"
 				done()
