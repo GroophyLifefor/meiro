@@ -272,6 +272,7 @@ func refusedStatus(err error) (*APIError, bool) {
 // stays, so the next try sends it again. It returns how many records were
 // taken this time.
 func Push(ctx context.Context, c *Client, o *Outbox) (int, error) {
+	o.setIncompleteAside()
 	snap := o.snapshot()
 	sent := 0
 
@@ -363,6 +364,100 @@ func Push(ctx context.Context, c *Client, o *Outbox) (int, error) {
 		sent += len(batch)
 	}
 	return sent, nil
+}
+
+// incompleteReason is the Error of the one refused entry that keeps the plays
+// never sent because their track is incomplete.
+const incompleteReason = "the track has no title or artist"
+
+// setIncompleteAside takes the records with an incomplete track out of the
+// queue, so they do not have the sound records beside them refused. Plays are
+// kept in one refused entry; list items and downloads are only passed over, as
+// the list and the file they are of stay on this device. Batches refused for
+// such a record before are taken apart the same way, and their sound records
+// are queued again.
+func (o *Outbox) setIncompleteAside() {
+	o.mu.Lock()
+	var aside, events []Event
+	var items []LibraryItems
+	var refused []Refused
+	passed := 0
+	for _, r := range o.file.Refused {
+		switch r.Kind {
+		case "events":
+			var batch []Event
+			if json.Unmarshal(r.Batch, &batch) == nil {
+				if whole, broken := split(batch, func(e Event) bool { return e.Track.Complete() }); len(broken) > 0 {
+					aside, events = append(aside, broken...), append(events, whole...)
+					continue
+				}
+			}
+		case "library items":
+			var batch LibraryItems
+			if json.Unmarshal(r.Batch, &batch) == nil {
+				if whole, broken := split(batch.Items, func(i LibraryItem) bool { return i.Track.Complete() }); len(broken) > 0 {
+					items = append(items, LibraryItems{LibraryID: batch.LibraryID, Items: whole})
+					continue
+				}
+			}
+		case "downloads":
+			// Every sync queues all the downloads afresh.
+			var batch []Download
+			if json.Unmarshal(r.Batch, &batch) == nil && slices.ContainsFunc(batch, func(d Download) bool { return !d.Track.Complete() }) {
+				continue
+			}
+		}
+		refused = append(refused, r)
+	}
+	whole, broken := split(o.file.Events, func(e Event) bool { return e.Track.Complete() })
+	o.file.Events, aside = whole, append(aside, broken...)
+	for i := range o.file.LibraryItems {
+		group := &o.file.LibraryItems[i]
+		whole, broken := split(group.Items, func(i LibraryItem) bool { return i.Track.Complete() })
+		group.Items, passed = whole, passed+len(broken)
+	}
+	sound, incomplete := split(o.file.Downloads, func(d Download) bool { return d.Track.Complete() })
+	o.file.Downloads, passed = sound, passed+len(incomplete)
+
+	if len(aside) > 0 {
+		seen := map[string]bool{}
+		aside = slices.DeleteFunc(aside, func(e Event) bool {
+			again := seen[e.ClientEventID]
+			seen[e.ClientEventID] = true
+			return again
+		})
+		if data, err := json.Marshal(aside); err == nil {
+			refused = append(refused, Refused{Kind: "events", Error: incompleteReason, Count: len(aside), Batch: data, At: time.Now()})
+		}
+	}
+	changed := passed > 0 || len(broken) > 0 || len(events) > 0 || len(items) > 0 || len(refused) != len(o.file.Refused)
+	if changed {
+		o.file.Refused = refused
+		o.changedLocked()
+	}
+	o.mu.Unlock()
+
+	for _, e := range events {
+		o.AddEvent(e)
+	}
+	for _, group := range items {
+		o.AddLibraryItems(group.LibraryID, group.Items)
+	}
+	if changed {
+		log.Printf("sync: %d plays set aside and %d other records passed over, their tracks have no title or artist; %d plays queued again", len(aside), passed, len(events))
+	}
+}
+
+// split parts items into those keep holds for and the rest, in order.
+func split[T any](items []T, keep func(T) bool) (kept, rest []T) {
+	for _, item := range items {
+		if keep(item) {
+			kept = append(kept, item)
+		} else {
+			rest = append(rest, item)
+		}
+	}
+	return kept, rest
 }
 
 func eventIDs(events []Event) []string {

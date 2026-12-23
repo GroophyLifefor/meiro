@@ -143,7 +143,7 @@ func TestPushDropsTheTracksOfALibraryTheServerDoesNotKnow(t *testing.T) {
 	for _, lib := range []string{"gone", "kept"} {
 		var items []LibraryItem
 		for i := range MaxBatch + 1 {
-			items = append(items, LibraryItem{Track: Track{Provider: "ytm", ProviderTrackID: lib + strconv.Itoa(i)}, UpdatedAt: time.Unix(1, 0)})
+			items = append(items, LibraryItem{Track: Track{Provider: "ytm", ProviderTrackID: lib + strconv.Itoa(i), Title: "Song", Artist: "Artist"}, UpdatedAt: time.Unix(1, 0)})
 		}
 		o.AddLibraryItems(lib, items)
 	}

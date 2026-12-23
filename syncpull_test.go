@@ -512,7 +512,7 @@ func TestFirstReadOfAnOldInstallDeletesWhatItLacks(t *testing.T) {
 		// The server holds a stale list of its own, and a stale track in
 		// the list that is here.
 		track := func(id string) meirosync.Track {
-			return meirosync.Track{Provider: "ytm", ProviderTrackID: id, Title: id}
+			return meirosync.Track{Provider: "ytm", ProviderTrackID: id, Title: id, Artist: "Artist"}
 		}
 		server.libs["stale-list"] = &serverRecord[meirosync.Library]{seq: 1, value: meirosync.Library{ID: "stale-list", Kind: "custom", Name: "Stale", UpdatedAt: now.Add(-time.Hour)}}
 		server.items["stale-list|ytm|s0"] = &serverRecord[meirosync.ChangedItem]{seq: 2, value: meirosync.ChangedItem{LibraryID: "stale-list", LibraryItem: meirosync.LibraryItem{Track: track("s0"), UpdatedAt: now.Add(-time.Hour)}}}

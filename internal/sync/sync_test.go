@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -390,6 +391,73 @@ func TestARefusedBatchIsSetAsideAndTheRestGoesOut(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A track without an artist does not take the records beside it down with it:
+// they are sent, the play is kept aside once, and batches refused for such a
+// track by an earlier version are taken apart and their sound plays sent.
+func TestAnIncompleteTrackHoldsNothingBack(t *testing.T) {
+	f := &fakeServer{refuse: func(_ string, body []byte) int {
+		if strings.Contains(string(body), `"artist":""`) {
+			return http.StatusBadRequest
+		}
+		return 0
+	}}
+	path := filepath.Join(t.TempDir(), "outbox.json")
+	o := openOutbox(t, path)
+	bad := func(id string) Event {
+		e := sampleEvent(id)
+		e.Track.Artist = ""
+		return e
+	}
+	whole := sampleEvent("x").Track
+	broken := bad("x").Track
+	other := whole
+	other.ProviderTrackID = "other"
+	old := func(kind string, batch any) {
+		data, err := json.Marshal(batch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		o.file.Refused = append(o.file.Refused, Refused{Kind: kind, Status: http.StatusBadRequest, Count: 2, Batch: data})
+	}
+	old("events", []Event{sampleEvent("old-1"), bad("old-2"), sampleEvent("old-3")})
+	old("downloads", []Download{{Track: whole}, {Track: broken}})
+	old("library items", LibraryItems{LibraryID: "lib", Items: []LibraryItem{{Track: other}, {Track: broken}}})
+	old("events", []Event{sampleEvent("sound-but-refused")}) // for another reason: stays
+	o.AddEvent(sampleEvent("new-1"))
+	o.AddEvent(bad("new-2"))
+	o.SetDownloads([]Download{{Track: whole}, {Track: broken}})
+
+	n, err := Push(context.Background(), f.client(t), o)
+	if err != nil || n != 5 {
+		t.Fatalf("push = %d, %v; want 3 plays, 1 list item and 1 download", n, err)
+	}
+	var got []string
+	for _, batch := range f.batches() {
+		got = append(got, batch...)
+	}
+	slices.Sort(got)
+	if want := []string{"new-1", "old-1", "old-3"}; !slices.Equal(got, want) {
+		t.Errorf("plays sent = %q, want %q", got, want)
+	}
+	check := func(count int) {
+		t.Helper()
+		refused := o.Refused()
+		if o.Pending() != 0 || len(refused) != 2 || refused[1].Error != incompleteReason || refused[1].Count != count {
+			t.Fatalf("pending %d, refused %+v; want the other refusal and one entry of %d plays", o.Pending(), refused, count)
+		}
+	}
+	check(2)
+	requests := f.requests
+	if _, err := Push(context.Background(), f.client(t), o); err != nil || f.requests != requests {
+		t.Errorf("a second push sent %d requests, %v; want none", f.requests-requests, err)
+	}
+	o.AddEvent(bad("later"))
+	if _, err := Push(context.Background(), f.client(t), o); err != nil {
+		t.Fatal(err)
+	}
+	check(3)
 }
 
 // A refused batch among many is the only one lost: the batches before and after

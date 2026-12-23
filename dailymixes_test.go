@@ -718,6 +718,38 @@ func TestShelvesWithoutCardsAreHidden(t *testing.T) {
 	}
 }
 
+// When the account's session has ended, Home says so before anything else, with
+// the mixes it still has beside it, and the card leads to signing in.
+func TestHomeSaysTheSessionEnded(t *testing.T) {
+	a := recsApp(t)
+	a.settings.SyncEmail = "me@example.com"
+	a.markSessionEnded()
+	a.router.Push("/home")
+	tt := ui.NewTester(a.view, 1000, 700)
+	tt.Frame()
+	if got, want := shelfCards(a.homeMixSections()), []string{"Daily Mix: Oturumun kapandı"}; !slices.Equal(got, want) {
+		t.Fatalf("Home's shelves = %q, want %q", got, want)
+	}
+	if !tt.HasText("Giriş yapmak için bas") {
+		t.Errorf("the card does not say what to do: %q", tt.Texts())
+	}
+	if err := tt.Click("Oturumun kapandı"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if r, _ := a.route(); r.id != routeSettings {
+		t.Errorf("the card opened route %v, want Settings", r.id)
+	}
+	if !tt.HasText(sessionEndedMessage) {
+		t.Errorf("Settings does not show the sign in: %q", tt.Texts())
+	}
+	a.sync.expired = false
+	if got := shelfCards(a.homeMixSections()); len(got) != 0 {
+		t.Errorf("signed in again, Home still shows %q", got)
+	}
+}
+
 // The device names its time zone by IANA name: from TZ, else the zone
 // /etc/localtime links to, else Istanbul, never "Local".
 func TestLocalTimeZoneName(t *testing.T) {

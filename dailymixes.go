@@ -56,6 +56,9 @@ const (
 	// mixCardPrefix marks a Home card that opens one of the server's mixes;
 	// the rest of its ID is the list's local ID.
 	mixCardPrefix = "meiro-mix:"
+	// mixSignInCard is the card that says the account's session ended, and
+	// opens Settings to sign in again.
+	mixSignInCard = mixCardPrefix + "sign-in"
 	// mixRecheckEvery is how often a device that has today's lists asks
 	// again, for the Daylist of the next part of the day or a new week.
 	mixRecheckEvery = 30 * time.Minute
@@ -329,7 +332,8 @@ func mixSlot(lib library.Library) int {
 
 // homeMixSections are the shelves Home leads with: for an account, the
 // server's Daily Mixes and below them its other lists, else the device's own
-// Daily mix. While the server makes today's mixes, a card says how far it is.
+// Daily mix. While the server makes today's mixes, a card says how far it is,
+// and once the account's session ended, a card says so.
 // A shelf with no card is left out.
 func (a *app) homeMixSections() []youtube.MusicSection {
 	if !a.meiroAccount() {
@@ -353,6 +357,11 @@ func (a *app) homeMixSections() []youtube.MusicSection {
 		if len(daily.Items) == 0 && m.err != "" {
 			daily.Items = append(daily.Items, youtube.MusicItem{ID: mixCardPrefix, Kind: media.KindPlaylist, Title: "Daily Mix", Subtitle: m.err})
 		}
+	}
+	if a.sync.expired {
+		// Nothing new is made or synced until the account signs in again.
+		signIn := youtube.MusicItem{ID: mixSignInCard, Kind: media.KindPlaylist, Title: "Oturumun kapandı", Subtitle: "Giriş yapmak için bas"}
+		daily.Items = slices.Insert(daily.Items, 0, signIn)
 	}
 	lists := youtube.MusicSection{Title: "Senin için", Items: a.homeListCards()}
 	return slices.DeleteFunc([]youtube.MusicSection{daily, lists}, func(s youtube.MusicSection) bool { return len(s.Items) == 0 })
@@ -440,8 +449,13 @@ func validTZ(name string) bool {
 func isMixCard(item youtube.MusicItem) bool { return strings.HasPrefix(item.ID, mixCardPrefix) }
 
 // openMix opens the mix a card names, among the playlists. The card that
-// stands for mixes still being made opens nothing.
+// stands for mixes still being made opens nothing, and the one that says the
+// session ended opens Settings.
 func (a *app) openMix(item youtube.MusicItem) {
+	if item.ID == mixSignInCard {
+		a.navigate(routeSettings)
+		return
+	}
 	id := strings.TrimPrefix(item.ID, mixCardPrefix)
 	if _, ok := a.libraries.Get(id); !ok {
 		return

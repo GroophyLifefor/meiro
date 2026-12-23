@@ -6,9 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.16] - 2026-12-23
+
 ### Added
 
-- **Daily Mixes made by your Meiro server.** Signed in to a Meiro account, Home now leads with up to six Daily Mixes, "Daily Mix 1" and on, each with the artists it is built around under its name, and the same mixes on every device. Your server decides what goes in them; this computer fetches the YouTube Music pages it asks for, two at a time and spaced like every other request, while Home shows "Hazırlanıyor" and how many of the pages are done. If YouTube Music or the server stops answering, the card says so and Meiro tries again later. A mix opens with the reason beside each song. The mixes are not your own playlists: they are not on the Playlists page, cannot be renamed, deleted or added to, and teach Meiro nothing. Signed in, this computer no longer makes a Daily mix of its own; the one it made before stays in your playlists. Signed out, it keeps making its own Daily mix as before.
+- **Daily Mixes made by your Meiro server.** Signed in to a Meiro account, Home now leads with up to six Daily Mixes, "Daily Mix 1" and on, each with the artists it is built around under its name, and the same mixes on every device. Your server decides what goes in them; this computer fetches the YouTube Music pages it asks for, one every ten seconds, while Home shows "Hazırlanıyor" and how many of the pages are done. If YouTube Music or the server stops answering, the card says so and Meiro tries again later. A mix opens with the reason beside each song. The mixes are not your own playlists: they are not on the Playlists page, cannot be renamed, deleted or added to, and teach Meiro nothing. Signed in, this computer no longer makes a Daily mix of its own; the one it made before stays in your playlists. Signed out, it keeps making its own Daily mix as before.
 - **Daylist, Discover Weekly and Release Radar from your Meiro server.** Once the day's Daily Mixes are ready, Home shows three more lists on a "Senin için" shelf below them, by the names your server gives them: a Daylist for the part of the day, such as "Daylist · Gece", "Haftalık Keşif" with music new to you each week, and "Yeni Çıkanlar Radarı" with the latest releases of the artists you play. While one is being made its card says "Hazırlanıyor" and how far it is; a list your server has not started yet has no card. This computer tells the server its time zone so the Daylist follows your day, and fetches the artist and album pages these lists need, as it does for the Daily Mixes. Like the Daily Mixes, they are not your own playlists. A server without these lists keeps giving you the Daily Mixes as before.
 
 ### Fixed
@@ -16,6 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Playing from a Related list no longer stops at the artists.** Playing a song from the Related tab of the player used to carry on through the rows of that list, and when the songs ran out it reached the artists listed beside them, which cannot be played, so the music stopped. A queue made from a list now holds only its songs, whatever page it came from; after the last song Meiro does what it does at the end of any queue, including playing recommendations when Auto-play is on.
 
 - **Meiro asks YouTube for less, and stops when YouTube says no.** Making a day's mixes used to ask for over a hundred pages within a few minutes. Pages your server has seen in the last week are no longer asked for again, and the rest are fetched one every ten seconds, so the first day's mixes take about a quarter of an hour. If YouTube turns the requests away, the mixes stop until the next day and the card on Home says so. A song that meets YouTube's "not a bot" check is asked for once, and the queue stays on it with the reason, where Meiro used to try it twice and then go on to the next three songs.
+
+- **One song without an artist no longer keeps your plays from the server.** Some videos have no artist, and the server refused every batch of up to 200 plays, list songs or downloads that held one, so weeks of listening could stay on this computer. Such a song now waits on its own and the rest is sent. Plays held back before are sent with the next sync.
+- **Home says when your Meiro session has ended.** The Daily Mixes used to be missing without a word. A card at the top of Home now says "Oturumun kapandı" and opens Settings, where you sign in again.
 
 ## [0.4.15] - 2026-10-30
 

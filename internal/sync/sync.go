@@ -71,6 +71,12 @@ type Event struct {
 	PlayedAt      time.Time `json:"played_at"`
 }
 
+// Complete says the track names all the server asks of one: it refuses a whole
+// batch for one track without an artist, as some videos have none.
+func (t Track) Complete() bool {
+	return t.Provider != "" && t.ProviderTrackID != "" && t.Title != "" && t.Artist != ""
+}
+
 // Library is one of the user's own lists.
 type Library struct {
 	ID         string `json:"id,omitempty"`
