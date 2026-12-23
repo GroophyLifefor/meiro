@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "mix",
     srcs = [
+        "artist.go",
         "lists.go",
         "mix.go",
         "pages.go",
@@ -19,6 +20,7 @@ go_library(
 go_test(
     name = "mix_test",
     srcs = [
+        "artist_test.go",
         "lists_test.go",
         "mix_test.go",
         "pages_test.go",

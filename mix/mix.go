@@ -227,6 +227,7 @@ type seed struct {
 // Plan reads a run's input and says what it needs next: the tasks of the
 // stage it is in, or, when every page it asked for is in, the lists.
 func Plan(in Input) Result {
+	in = withoutBadArtists(in)
 	switch in.List {
 	case ListDaylist:
 		return planDaylist(in)
