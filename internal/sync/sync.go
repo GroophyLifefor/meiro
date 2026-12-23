@@ -69,6 +69,48 @@ type Event struct {
 	Completed     bool      `json:"completed"`
 	Device        string    `json:"device,omitempty"`
 	PlayedAt      time.Time `json:"played_at"`
+	// EndReason is why the play ended, Origin where it was started, and
+	// Automatic whether it began by itself after the one before. All three
+	// are left out of a play that was kept before they were recorded.
+	EndReason string  `json:"end_reason,omitempty"`
+	Origin    *Origin `json:"origin,omitempty"`
+	Automatic *bool   `json:"automatic,omitempty"`
+}
+
+// Why a play ended.
+const (
+	EndFinished = "finished"
+	EndNext     = "next"
+	EndPrevious = "previous"
+	EndPicked   = "picked"
+	EndStopped  = "stopped"
+	EndError    = "error"
+)
+
+// The kinds of place a song is started from.
+const (
+	OriginMix       = "mix"
+	OriginList      = "list"
+	OriginAlbum     = "album"
+	OriginArtist    = "artist"
+	OriginPlaylist  = "playlist"
+	OriginSearch    = "search"
+	OriginRelated   = "related"
+	OriginHome      = "home"
+	OriginHistory   = "history"
+	OriginDownloads = "downloads"
+	OriginLink      = "link"
+	OriginQueue     = "queue"
+	OriginRadio     = "radio"
+)
+
+// Origin is where a song was started from. ID names the page, list or mix
+// where it has an identity, and Name what it is called; for a search the name
+// is the query.
+type Origin struct {
+	Kind string `json:"kind"`
+	ID   string `json:"id,omitempty"`
+	Name string `json:"name,omitempty"`
 }
 
 // Complete says the track names all the server asks of one: it refuses a whole
@@ -172,7 +214,7 @@ func (c *Client) url(path string) string {
 }
 
 // post sends a JSON body and decodes the JSON answer into out. A 401 asks the
-// caller to sign in again; any other non-200 is an APIError.
+// caller to sign in again; any other answer but a 2xx is an APIError.
 func (c *Client) post(ctx context.Context, path string, body, out any) error {
 	data, err := json.Marshal(body)
 	if err != nil {
@@ -181,19 +223,19 @@ func (c *Client) post(ctx context.Context, path string, body, out any) error {
 	return c.send(ctx, http.MethodPost, path, bytes.NewReader(data), http.Header{"Content-Type": {"application/json"}}, out)
 }
 
-// get reads a JSON answer into out. A non-200 is an APIError.
+// get reads a JSON answer into out. Any answer but a 2xx is an APIError.
 func (c *Client) get(ctx context.Context, path string, out any) error {
 	return c.send(ctx, http.MethodGet, path, nil, nil, out)
 }
 
-// delete sends a DELETE and decodes the JSON answer into out. A non-200 is an
-// APIError.
+// delete sends a DELETE and decodes the JSON answer into out. Any answer but a 2xx
+// is an APIError.
 func (c *Client) delete(ctx context.Context, path string, out any) error {
 	return c.send(ctx, http.MethodDelete, path, nil, nil, out)
 }
 
 // send makes one request with the session token, and decodes the JSON answer
-// into out, or reads it to the end when out is nil. A non-200 is an APIError.
+// into out, or reads it to the end when out is nil. Any answer but a 2xx is an APIError.
 func (c *Client) send(ctx context.Context, method, path string, body io.Reader, header http.Header, out any) error {
 	req, err := http.NewRequestWithContext(ctx, method, c.url(path), body)
 	if err != nil {
@@ -210,7 +252,7 @@ func (c *Client) send(ctx context.Context, method, path string, body io.Reader, 
 		return err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		return apiError(resp)
 	}
 	if out == nil {

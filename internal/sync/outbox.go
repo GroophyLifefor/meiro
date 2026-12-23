@@ -32,7 +32,7 @@ const MaxRefused = 50
 // than dropped without a trace.
 type Refused struct {
 	// Kind is what the batch held: "events", "libraries", "library items",
-	// "downloads" or "links".
+	// "downloads", "links" or "signals".
 	Kind string `json:"kind"`
 	// Status is the server's answer and Error its own message, or the text of
 	// the failure when it gave none.
@@ -52,6 +52,7 @@ type outboxFile struct {
 	LibraryItems []LibraryItems `json:"libraryItems"`
 	Downloads    []Download     `json:"downloads"`
 	Links        Links          `json:"links"`
+	Signals      []Signal       `json:"signals,omitempty"`
 	Refused      []Refused      `json:"refused,omitempty"`
 }
 
@@ -62,6 +63,7 @@ func (f outboxFile) clone() outboxFile {
 		Events:    slices.Clone(f.Events),
 		Libraries: slices.Clone(f.Libraries),
 		Downloads: slices.Clone(f.Downloads),
+		Signals:   slices.Clone(f.Signals),
 		Refused:   slices.Clone(f.Refused),
 		Links: Links{
 			Songs:      slices.Clone(f.Links.Songs),
@@ -91,6 +93,8 @@ type Outbox struct {
 	dirty   bool
 	running bool
 	done    chan struct{}
+	// toldNoSignals says the log has it that the server takes no signals.
+	toldNoSignals bool
 }
 
 // Open reads the outbox kept at path. A missing or unreadable file is an
@@ -207,7 +211,7 @@ func (o *Outbox) EventCount() int {
 func (o *Outbox) Pending() int {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	n := len(o.file.Events) + len(o.file.Libraries) + len(o.file.Downloads) + o.file.Links.Len()
+	n := len(o.file.Events) + len(o.file.Libraries) + len(o.file.Downloads) + o.file.Links.Len() + len(o.file.Signals)
 	for _, group := range o.file.LibraryItems {
 		n += len(group.Items)
 	}
@@ -222,6 +226,7 @@ type config struct {
 	items     []LibraryItems
 	downloads []Download
 	links     Links
+	signals   []Signal
 }
 
 func (o *Outbox) snapshot() config {
@@ -231,6 +236,7 @@ func (o *Outbox) snapshot() config {
 		events:    slices.Clone(o.file.Events),
 		libraries: slices.Clone(o.file.Libraries),
 		downloads: slices.Clone(o.file.Downloads),
+		signals:   slices.Clone(o.file.Signals),
 		links: Links{
 			Songs:      slices.Clone(o.file.Links.Songs),
 			Artists:    slices.Clone(o.file.Links.Artists),
@@ -363,7 +369,9 @@ func Push(ctx context.Context, c *Client, o *Outbox) (int, error) {
 		o.removeEvents(append(append([]string{}, accepted...), duplicates...))
 		sent += len(batch)
 	}
-	return sent, nil
+
+	n, err := o.pushSignals(ctx, c, snap.signals)
+	return sent + n, err
 }
 
 // incompleteReason is the Error of the one refused entry that keeps the plays
