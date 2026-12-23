@@ -20,6 +20,8 @@ type upNextState struct {
 	// waiting says playback reached the end of the queue and waits for what
 	// YouTube Music has to follow it.
 	waiting bool
+	// after is why the last track ended, while waiting.
+	after string
 }
 
 // resetUpNext forgets the recommendations of the queue being replaced, and
@@ -100,7 +102,7 @@ func (a *app) ensureUpNext() {
 			u.token = ""
 		}
 		a.clearQueueSelection()
-		a.queue.appendGenerated(a.withSuggestions(result.Items))
+		a.queue.appendGenerated(a.withSuggestions(a.recommendable(result.Items)))
 		// A recommended track can be the one that plays next, so warm it too.
 		a.warmNext()
 		if !u.waiting {
@@ -109,7 +111,7 @@ func (a *app) ensureUpNext() {
 		switch {
 		case a.queue.remaining() > 0:
 			u.waiting = false
-			a.advance()
+			a.advanceAfter(u.after)
 		case continuation != "":
 			a.ensureUpNext() // the list had more to pull
 		default:

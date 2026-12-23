@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/elianiva/meiro/internal/audio"
+	meirosync "github.com/elianiva/meiro/internal/sync"
 	"github.com/elianiva/meiro/m3"
 	"github.com/elianiva/meiro/match"
 	"github.com/elianiva/meiro/media"
@@ -89,6 +90,10 @@ func (a *app) runSearch(query, params string) {
 		a.loadArtists("")
 		a.page.rowsDirty = true
 		return
+	}
+	if query != s.submitted {
+		// The same query with a filter, or tried again, is one search.
+		a.signal(meirosync.Signal{Kind: meirosync.SignalSearch, Text: query})
 	}
 	s.query, s.submitted, s.params = query, query, params
 	// The MusicBrainz artist section follows the same query as the results,
@@ -556,7 +561,14 @@ func (a *app) suggestionItem(c *ui.Context, item youtube.MusicItem, tracks []you
 		a.cardMenu(c, anchor, key, item, tracks)
 	}
 	if row.Clicked() {
+		query := strings.TrimSpace(a.search.query)
 		a.cancelSuggestions()
+		if item.IsTrack() {
+			// The song answers what was typed, whichever page is behind.
+			_, source := a.queueContext(0)
+			a.playAs(meirosync.Origin{Kind: meirosync.OriginSearch, Name: query}, item, tracks, indexOf(tracks, item.Key()), youtube.UpNextOptions{}, source)
+			return
+		}
 		a.activate(item, tracks)
 	}
 }

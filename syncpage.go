@@ -197,6 +197,7 @@ func (a *app) syncNow() {
 		// What another device changed meanwhile is read once ours is there.
 		a.pullChanges()
 		a.pullEvents()
+		a.pullDislikes()
 	})
 }
 
@@ -339,7 +340,7 @@ func (a *app) signInSync() {
 		return token, nil
 	}, func(token string, err error) {
 		if err != nil {
-			s.err = syncMessage(err)
+			s.err = signInMessage(err)
 			return
 		}
 		if previous := a.settings.SyncEmail; previous != "" && !strings.EqualFold(previous, email) {
@@ -372,6 +373,7 @@ func (a *app) signOutSync() {
 	s.pullAgain = false
 	s.events.stop()
 	s.pullEventsAgain = false
+	a.dislikes.load.stop()
 	a.stopMixes()
 	// A clearing that never reached the server belongs to the account just
 	// left; it must not clear whichever account signs in next.
@@ -395,8 +397,8 @@ func (a *app) signOutSync() {
 }
 
 // sessionEnded says the server no longer takes the session token: a 401 from
-// any call made with it. The server's tokens last 30 days and are not
-// refreshed, so this is how a session ends.
+// any call made with it. A session does not run out: one ends when it is signed
+// out of, or when the account is disabled or deleted.
 func sessionEnded(err error) bool {
 	var api *meirosync.APIError
 	return errors.As(err, &api) && api.Status == http.StatusUnauthorized
@@ -423,6 +425,7 @@ func (a *app) endSyncSession(err error) bool {
 	s.pullAgain = false
 	s.events.stop()
 	s.pullEventsAgain = false
+	a.dislikes.load.stop()
 	a.stopMixes()
 	s.token = ""
 	a.markSessionEnded()
@@ -457,6 +460,21 @@ func (a *app) setSyncURL() {
 	a.sync.urlText = url
 	a.settings.SyncURL = url
 	a.saveSettings()
+}
+
+// signInMessage turns a failed sign in into one line for the card. A disabled
+// account and too many tries are told apart from a wrong password.
+func signInMessage(err error) string {
+	var api *meirosync.APIError
+	if errors.As(err, &api) {
+		switch api.Status {
+		case http.StatusForbidden:
+			return "Hesabın devre dışı. Murat'tan iste."
+		case http.StatusTooManyRequests:
+			return "Çok fazla deneme. Biraz sonra yeniden dene."
+		}
+	}
+	return syncMessage(err)
 }
 
 // syncMessage turns a failure into one line for the card.

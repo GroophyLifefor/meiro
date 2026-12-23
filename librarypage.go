@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/elianiva/meiro/internal/library"
+	meirosync "github.com/elianiva/meiro/internal/sync"
 	"github.com/elianiva/meiro/m3"
 	"github.com/elianiva/meiro/match"
 	"github.com/elianiva/meiro/media"
@@ -104,6 +105,7 @@ func (a *app) addItemToLibrary(id string, item youtube.MusicItem) {
 		a.notice = "“" + item.Title + "” is already in “" + lib.Name + "”"
 		return
 	}
+	a.signal(meirosync.Signal{Kind: meirosync.SignalListAdd, Track: signalTrack(item), LibraryID: libraryServerID(lib.ID, lib.ServerID)})
 	a.notice = "Added “" + item.Title + "” to “" + lib.Name + "”"
 	a.page.rowsDirty = true
 	a.autoLink(item)
@@ -231,15 +233,19 @@ func (a *app) removeFromLibrary(id, key string) {
 		return
 	}
 	title := ""
+	var track *meirosync.Track
 	for _, item := range lib.Items {
 		if item.Key == key {
-			title = item.Title
+			title, track = item.Title, signalTrack(musicItem(item))
 			break
 		}
 	}
 	if err := a.libraries.RemoveItem(id, key); err != nil {
 		a.notice = "Could not remove from the list: " + firstLine(err.Error())
 		return
+	}
+	if track != nil {
+		a.signal(meirosync.Signal{Kind: meirosync.SignalListRemove, Track: track, LibraryID: libraryServerID(lib.ID, lib.ServerID)})
 	}
 	removed := "The track"
 	if title != "" {
@@ -260,7 +266,7 @@ func (a *app) playLibrary(id string) {
 	for _, item := range lib.Items {
 		items = append(items, musicItem(item))
 	}
-	a.playFrom(items[0], items, 0, youtube.UpNextOptions{}, lib.Name)
+	a.playAs(a.listOrigin(lib), items[0], items, 0, youtube.UpNextOptions{}, lib.Name)
 }
 
 // openLibraryName opens the dialog that names a new list, or renames one that

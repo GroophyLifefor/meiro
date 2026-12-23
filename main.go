@@ -40,6 +40,7 @@ import (
 	"github.com/elianiva/meiro/internal/proc"
 	"github.com/elianiva/meiro/internal/report"
 	"github.com/elianiva/meiro/internal/settings"
+	meirosync "github.com/elianiva/meiro/internal/sync"
 	"github.com/elianiva/meiro/musicbrainz"
 	"github.com/elianiva/meiro/player"
 	"github.com/elianiva/meiro/systemmedia"
@@ -190,6 +191,7 @@ func (a *app) setup() {
 		a.restorePlayback(filepath.Join(directory, "playback.json"))
 		a.openScrobbler(filepath.Join(directory, "lastfm-session.txt"), filepath.Join(directory, "lastfm-pending.json"))
 		a.openSync(filepath.Join(directory, "sync-outbox.json"), filepath.Join(directory, "sync-token.txt"))
+		a.openDislikes(filepath.Join(directory, "dislikes.json"))
 		a.openCredits(filepath.Join(directory, "credits.json"))
 	} else {
 		a.account.signIn.err = err.Error()
@@ -335,7 +337,7 @@ func (a *app) openSoundCloudCache() {
 func (a *app) shutdown() {
 	a.notificationArtwork.stop()
 	a.finishEpisodeProgress(true)
-	a.finishPlayRecord(false)
+	a.finishPlayRecord(meirosync.EndStopped)
 	a.savePlayback(0)
 	a.saver.Wait()
 	a.historyWriter.Wait()

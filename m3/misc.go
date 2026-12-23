@@ -155,15 +155,54 @@ func Snackbars(c *ui.Context, inset float32) {
 
 // Menu opens a Material menu below anchor while *open is true.
 func Menu(c *ui.Context, anchor ui.Element, open *bool, width float32, build func()) {
+	menu(c, anchor, open, width, nil, build)
+}
+
+// menuItemHeight and menuGap are the height of a menu's entry and the space
+// between two, and menuPadding the space around them.
+const (
+	menuItemHeight = 48
+	menuGap        = 2
+	menuPadding    = 8
+)
+
+// LongMenu is Menu for up to items entries. Where neither side of the anchor
+// has room for that many, the menu opens beside it and moves up or down until
+// it is inside the window, and in a window too low for it the entries scroll.
+func LongMenu(c *ui.Context, anchor ui.Element, open *bool, width float32, items int, build func()) {
+	_, window := c.Size()
+	needed := float32(items*(menuItemHeight+menuGap)-menuGap) + 2*menuPadding
+	at := anchor.Bounds()
+	if room := max(at.Y, window-at.Y-at.H) - 3*menuPadding; needed <= room {
+		Menu(c, anchor, open, width, build)
+		return
+	}
+	menu(c, anchor, open, width, func(panel ui.Element) {
+		self := ui.AnchorTopRight
+		if at.W == 0 {
+			self = ui.AnchorTopLeft // the anchor is where the pointer was
+		}
+		panel.AttachTo(anchor, ui.AnchorTopLeft, self).Margin(0)
+	}, func() {
+		ui.Scroll(c.Key("menu-scroll")).MaxHeight(window - 4*menuPadding).Children(func() {
+			ui.Column(c).Gap(menuGap).Children(build)
+		})
+	})
+}
+
+func menu(c *ui.Context, anchor ui.Element, open *bool, width float32, place func(panel ui.Element), build func()) {
 	sc := Of(c).Scheme
 	wasOpen := *open
 	ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
-		panel.Key(anchor.ID()).Width(width).Padding(8).Radius(Large).Margin(8, 0, 0, 0).Background(sc.SurfaceContainerHigh).
+		panel.Key(anchor.ID()).Width(width).Padding(menuPadding).Radius(Large).Margin(8, 0, 0, 0).Background(sc.SurfaceContainerHigh).
 			TextColor(sc.OnSurface)
 		Elevation(c, panel, 3)
+		if place != nil {
+			place(panel)
+		}
 		// The popover's anchor scope belongs to the panel itself. Put the
 		// modal scope inside it so opening a menu moves focus to its actions.
-		ui.Column(c).Gap(2).Role(ui.RoleMenu).Modal().FocusGroup(ui.Vertical).Children(build)
+		ui.Column(c).Gap(menuGap).Role(ui.RoleMenu).Modal().FocusGroup(ui.Vertical).Children(build)
 	})
 	if wasOpen && !*open {
 		// MyGo restores focus after painting this frame. Show the restored
@@ -176,7 +215,7 @@ func Menu(c *ui.Context, anchor ui.Element, open *bool, width float32, build fun
 func MenuItem(c *ui.Context, label string, icon *ui.SVG) ui.Element {
 	sc := Of(c).Scheme
 	b := ui.ButtonBase(c.Key("menu-" + label))
-	b.Height(48).PaddingX(12).Gap(12).AlignItems(ui.Center).Radius(Medium).Cursor(ui.CursorPointer).Label(label).Role(ui.RoleMenuItem).
+	b.Height(menuItemHeight).PaddingX(12).Gap(12).AlignItems(ui.Center).Radius(Medium).Cursor(ui.CursorPointer).Label(label).Role(ui.RoleMenuItem).
 		Background(StateFill(ui.Transparent, sc.OnSurface, b.Hovered(), b.Pressed(), b.FocusVisible()))
 	b.Children(func() {
 		if icon != nil {

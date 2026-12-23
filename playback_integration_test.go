@@ -95,12 +95,18 @@ func (r *resolved) asked(videoID string) bool {
 func playbackApp(t *testing.T) (*app, *resolved) {
 	t.Helper()
 	a := newTestApp(t)
-	a.settings.AutoPlay = false
 	r := &resolved{err: map[string]error{}}
+	useStreams(t, a, r)
+	return a, r
+}
+
+// useStreams has the app's tracks resolve to what r says.
+func useStreams(t *testing.T, a *app, r *resolved) {
+	t.Helper()
+	a.settings.AutoPlay = false
 	a.streams = audio.NewURLs(r.resolve)
 	a.replaceAudioCache(nil)
 	t.Cleanup(a.player.Stop)
-	return a, r
 }
 
 func tracks(ids ...string) []youtube.MusicItem {

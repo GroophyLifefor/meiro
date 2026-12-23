@@ -51,7 +51,7 @@ func TestAPlayIsCountedAndQueuedByTheRule(t *testing.T) {
 	a.beginPlayRecord(youtube.MusicItem{VideoID: "short", Title: "Short", Artist: "A"})
 	a.observeRecord(time.Now(), 0)
 	a.observeRecord(time.Now().Add(5*time.Second), 5*time.Second)
-	a.finishPlayRecord(false)
+	a.finishPlayRecord(meirosync.EndNext)
 	if a.sync.outbox.EventCount() != 1 {
 		t.Fatalf("the short play was not queued: %d", a.sync.outbox.EventCount())
 	}
@@ -65,7 +65,7 @@ func TestAPlayIsCountedAndQueuedByTheRule(t *testing.T) {
 	for i := range 31 {
 		a.observeRecord(base.Add(time.Duration(i)*time.Second), time.Duration(i)*time.Second)
 	}
-	a.finishPlayRecord(false)
+	a.finishPlayRecord(meirosync.EndNext)
 	if a.sync.outbox.EventCount() != 2 {
 		t.Fatalf("the qualifying play was not queued: %d", a.sync.outbox.EventCount())
 	}

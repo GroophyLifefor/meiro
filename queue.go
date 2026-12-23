@@ -38,6 +38,8 @@ type queue struct {
 	// source names where the chosen tracks came from, for the queue's
 	// heading.
 	source string
+	// origin is where the songs were started from, as their plays say.
+	origin playOrigin
 }
 
 func newQueue() queue { return queue{recStart: -1, generated: map[string]struct{}{}} }

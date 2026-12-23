@@ -2,6 +2,7 @@ package main
 
 import (
 	"hash/fnv"
+	"maps"
 	"slices"
 	"time"
 
@@ -56,10 +57,15 @@ func (q *queue) mark() queueMark {
 
 // state is the queue as it is saved, with the position in the current track.
 func (q *queue) state(position time.Duration) playstate.State {
-	return playstate.State{
+	s := playstate.State{
 		Items: q.items, Index: q.index, RecStart: q.recStart,
 		PlayNext: q.playNext, Source: q.source, Position: position,
-	}.Window()
+		SongOrigins: maps.Clone(q.origin.songs),
+	}
+	if origin := q.origin.all; origin.Kind != "" {
+		s.Origin = &origin
+	}
+	return s.Window()
 }
 
 // restore makes the queue what s holds, which playstate.Load has checked.
@@ -73,6 +79,10 @@ func (q *queue) restore(s playstate.State) {
 		}
 	}
 	q.index, q.recStart, q.playNext, q.source = s.Index, s.RecStart, s.PlayNext, s.Source
+	q.origin.songs = s.SongOrigins
+	if s.Origin != nil {
+		q.origin.all = *s.Origin
+	}
 	q.regenerate()
 	for i := len(q.items) - 1; i > q.index; i-- {
 		item := q.items[i]

@@ -125,12 +125,15 @@ func (a *app) cardMenu(c *ui.Context, anchor ui.Element, key string, item youtub
 	})
 }
 
+// songMenuItems is the most entries a song's menu has.
+const songMenuItems = 12
+
 // songMenu offers local queue actions and read-only actions for a track.
 func (a *app) songMenu(c *ui.Context, anchor ui.Element, key string, item youtube.MusicItem, o songOptions) {
 	if !a.menu.owns(key) {
 		return
 	}
-	m3.Menu(c, anchor, &a.menu.open, 232, func() {
+	m3.LongMenu(c, anchor, &a.menu.open, 264, songMenuItems, func() {
 		close := func() { a.menu.close() }
 		if artistID := item.ArtistID(); artistID != "" {
 			if m3.MenuItem(c, "Go to artist", m3.IconPerson).Clicked() {
@@ -142,11 +145,11 @@ func (a *app) songMenu(c *ui.Context, anchor ui.Element, key string, item youtub
 			a.queueMenuItems(c, o.position, close)
 		} else {
 			if m3.MenuItem(c, "Play next", m3.IconNext).Clicked() {
-				a.enqueue(item, true)
+				a.enqueueFrom(item, o, true)
 				close()
 			}
 			if m3.MenuItem(c, "Add to queue", m3.IconQueue).Clicked() {
-				a.enqueue(item, false)
+				a.enqueueFrom(item, o, false)
 				close()
 			}
 		}
@@ -193,6 +196,7 @@ func (a *app) songMenu(c *ui.Context, anchor ui.Element, key string, item youtub
 			a.removeFromLibrary(id, item.Key())
 			close()
 		}
+		a.dislikeMenuItems(c, item, o, close)
 		if link := itemLink(item); link != "" && m3.MenuItem(c, "Copy link", m3.IconCopy).Clicked() {
 			c.WriteClipboard(link)
 			c.Toast("Link copied")

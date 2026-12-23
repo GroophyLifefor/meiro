@@ -37,12 +37,14 @@ func (a *app) view(c *ui.Context) {
 		switch {
 		case a.noticeHelp:
 			c.AddToast(ui.Toast{Title: a.notice, Action: "Learn more", OnAction: a.openToolHelp})
+		case a.noticeUndo != nil:
+			c.AddToast(ui.Toast{Title: a.notice, Action: "Undo", OnAction: a.noticeUndo})
 		case a.noticeTimeout > 0:
 			c.AddToast(ui.Toast{Title: a.notice, Timeout: a.noticeTimeout})
 		default:
 			c.Toast(a.notice)
 		}
-		a.notice, a.noticeHelp, a.noticeTimeout = "", false, 0
+		a.notice, a.noticeHelp, a.noticeTimeout, a.noticeUndo = "", false, 0, nil
 	}
 	a.syncSignInDialog()
 

@@ -49,14 +49,16 @@ type playRecord struct {
 	active  bool
 	eventID string
 	watch   history.Watch
+	// start is how the play began.
+	start playStart
 }
 
-// beginPlayRecord starts a play: the one before it is filed as not finished,
-// the new one is added to the history, and the clock on it starts.
+// beginPlayRecord starts a play: one still in progress is filed as left for
+// it, the new one is added to the history, and the clock on it starts.
 func (a *app) beginPlayRecord(item youtube.MusicItem) {
-	a.finishPlayRecord(false)
+	a.finishPlayRecord(meirosync.EndPicked)
 	if id := a.recordHistory(item); id != "" {
-		a.record = playRecord{active: true, eventID: id}
+		a.record = playRecord{active: true, eventID: id, start: a.begun}
 	}
 }
 
@@ -79,11 +81,15 @@ func (a *app) breakRecord() {
 	}
 }
 
-// finishPlayRecord files the play in progress: how much of it was heard,
-// whether it finished, and the event the sync sends.
-func (a *app) finishPlayRecord(completed bool) {
+// finishPlayRecord files the play in progress: how much of it was heard, why
+// it ended, and the event the sync sends. A track that broke off ended by that
+// error, whatever is done after it.
+func (a *app) finishPlayRecord(end string) {
 	if !a.record.active {
 		return
+	}
+	if a.playErr != "" && end != meirosync.EndFinished {
+		end = meirosync.EndError
 	}
 	a.record.active = false
 	i := a.entryIndex(a.record.eventID)
@@ -91,9 +97,15 @@ func (a *app) finishPlayRecord(completed bool) {
 		return
 	}
 	a.history[i].PlayedMS = int64(a.record.watch.Listened() / time.Millisecond)
-	a.history[i].Completed = completed
+	a.history[i].Completed = end == meirosync.EndFinished
 	a.saveHistory()
-	a.queueEvent(a.history[i])
+	event := playEvent(a.history[i])
+	automatic := a.record.start.automatic
+	event.EndReason, event.Automatic = end, &automatic
+	if origin := a.record.start.origin; origin.Kind != "" {
+		event.Origin = &origin
+	}
+	a.fileEvent(event)
 }
 
 // entryIndex is the place of a history entry by its event ID, newest first.
@@ -106,16 +118,23 @@ func (a *app) entryIndex(id string) int {
 	return -1
 }
 
-// queueEvent files a finished play with the sync, which sends it when the
-// server is reachable. A play with no event ID was recorded before plays were
-// synced, and is left out.
-func (a *app) queueEvent(e history.Entry) {
-	if a.sync.outbox == nil || e.EventID == "" {
-		return
+// queueEvent files a play of the history with the sync.
+func (a *app) queueEvent(e history.Entry) { a.fileEvent(playEvent(e)) }
+
+// fileEvent hands a finished play to the sync, which sends it when the server
+// is reachable. A play with no event ID was recorded before plays were synced,
+// and is left out.
+func (a *app) fileEvent(e meirosync.Event) {
+	if a.sync.outbox != nil && e.ClientEventID != "" {
+		a.sync.outbox.AddEvent(e)
 	}
+}
+
+// playEvent is a play of the history as the server takes it.
+func playEvent(e history.Entry) meirosync.Event {
 	track := meirosync.TrackFor(media.Source(e.Source), e.VideoID, "", e.Title, e.Artist, e.DurationMS)
 	track.Thumbnail = e.Thumbnail
-	a.sync.outbox.AddEvent(meirosync.Event{
+	return meirosync.Event{
 		ClientEventID: e.EventID,
 		Track:         track,
 		PlayedMS:      e.PlayedMS,
@@ -123,7 +142,7 @@ func (a *app) queueEvent(e history.Entry) {
 		Completed:     e.Completed,
 		Device:        e.Device,
 		PlayedAt:      e.PlayedAt,
-	})
+	}
 }
 
 // loadHistory starts reading the history once, off the main thread: the file
@@ -175,6 +194,7 @@ func (a *app) clearHistory() {
 	a.stats.valid, a.historyPlays.valid = false, false
 	if a.sync.outbox != nil {
 		a.sync.outbox.DropEventsThrough(clearedAt)
+		a.sync.outbox.DropSignalsThrough(clearedAt)
 	}
 	if a.settings.SyncEmail != "" {
 		a.settings.HistoryClearPending = clearedAt

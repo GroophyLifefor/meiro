@@ -11,6 +11,7 @@ import (
 	"github.com/elianiva/meiro/internal/audio"
 	"github.com/elianiva/meiro/internal/lru"
 	"github.com/elianiva/meiro/internal/playstate"
+	meirosync "github.com/elianiva/meiro/internal/sync"
 	"github.com/elianiva/meiro/internal/ytdlp"
 	"github.com/elianiva/meiro/media"
 	"github.com/elianiva/meiro/youtube"
@@ -22,6 +23,8 @@ import (
 type playback struct {
 	current youtube.MusicItem
 	queue   queue
+	// begun is how the current track was started, which its play is sent with.
+	begun playStart
 	// total is the current track's length, once known.
 	total     time.Duration
 	scrub     float64
@@ -107,9 +110,15 @@ func (a *app) play(item youtube.MusicItem, tracks []youtube.MusicItem) {
 	a.playFrom(item, tracks, -1, youtube.UpNextOptions{}, "")
 }
 
-// playFrom starts an item from a queue, and remembers the context used to
-// ask YouTube Music for the generated queue that follows it.
+// playFrom starts an item from a queue made on the page shown, and remembers
+// the context used to ask YouTube Music for the generated queue that follows
+// it.
 func (a *app) playFrom(item youtube.MusicItem, tracks []youtube.MusicItem, index int, options youtube.UpNextOptions, source string) {
+	a.playAs(a.pageOrigin(), item, tracks, index, options, source)
+}
+
+// playQueue is playFrom for a queue whose songs came from origin.
+func (a *app) playQueue(origin playOrigin, item youtube.MusicItem, tracks []youtube.MusicItem, index int, options youtube.UpNextOptions, source string) {
 	if item.Key() == "" {
 		return
 	}
@@ -117,6 +126,7 @@ func (a *app) playFrom(item youtube.MusicItem, tracks []youtube.MusicItem, index
 	tracks = a.withDefaultSources(tracks)
 	a.clearQueueSelection()
 	a.queue.replace(item, tracks, index, source)
+	a.queue.origin = origin
 	clear(a.scrobble.queued) // the queue they were added to is gone
 	a.learnCredits(tracks...)
 	a.learnCredits(item)
@@ -137,17 +147,15 @@ func (a *app) playFrom(item youtube.MusicItem, tracks []youtube.MusicItem, index
 // not use the whole queue up.
 const maxSkips = 3
 
-// start makes item the current track and finds its audio.
-func (a *app) start(item youtube.MusicItem) {
-	a.skipped = 0
-	a.startTrack(item, false)
-}
+// start makes item, which the listener chose, the current track and finds its
+// audio.
+func (a *app) start(item youtube.MusicItem) { a.startAfter(item, meirosync.EndPicked) }
 
-// startNext makes item, which the queue chose, the current track. Last.fm is
-// told the listener did not pick it, unless they queued it.
-func (a *app) startNext(item youtube.MusicItem) {
+// startAfter makes item the current track after the one before it ended by
+// end.
+func (a *app) startAfter(item youtube.MusicItem, end string) {
 	a.skipped = 0
-	a.startTrack(item, true)
+	a.startTrack(item, end)
 }
 
 // skipUnplayable moves on to the next track after item failed to play, unless
@@ -166,16 +174,18 @@ func (a *app) skipUnplayable(item youtube.MusicItem) {
 	a.skipped++
 	a.notice = "Skipped " + item.Title + ": " + strings.TrimSuffix(a.playErr, ".")
 	a.noticeHelp = isFormatUnavailable(a.rawPlayErr)
-	a.startTrack(a.queue.moveTo(next), true)
+	a.startTrack(a.queue.moveTo(next), meirosync.EndError)
 }
 
-// startTrack is start without ending a run of skipped tracks. automatic says
-// the queue chose item, rather than the listener.
-func (a *app) startTrack(item youtube.MusicItem, automatic bool) {
+// startTrack is startAfter without ending a run of skipped tracks. Last.fm is
+// told the listener did not pick a track the queue chose, unless they queued
+// it.
+func (a *app) startTrack(item youtube.MusicItem, end string) {
+	a.moveOn(item, end)
 	// A track chosen afresh gets every provider it is held by tried again.
 	a.triedSources = nil
 	a.fallbackMsg = ""
-	startAt, changed := a.enterTrack(item, automatic)
+	startAt, changed := a.enterTrack(item, queueChose(end))
 	// The old stream is stopped by the work that finds the new one: stopping
 	// kills ffmpeg and waits for the audio device, which is not for the main
 	// thread to do.
@@ -283,13 +293,14 @@ func (a *app) enqueue(item youtube.MusicItem, playNext bool) {
 		return
 	}
 	if a.current.Key() == "" || a.queue.len() == 0 {
-		a.playFrom(item, nil, 0, youtube.UpNextOptions{}, "Queue")
+		a.playAs(meirosync.Origin{Kind: meirosync.OriginQueue}, item, nil, 0, youtube.UpNextOptions{}, "Queue")
 		a.notice = "Playing " + item.Title
 		return
 	}
 	a.queue.insert(item, playNext, a.settings.AutoPlay)
 	a.clearQueueSelection()
 	a.rememberQueued(item.Key())
+	a.queue.setOrigin(item.Key(), meirosync.Origin{Kind: meirosync.OriginQueue})
 	a.learnCredits(item)
 	if playNext {
 		a.notice = item.Title + " will play next"
@@ -384,24 +395,25 @@ func (a *app) clearQueueSelection() {
 	a.nowPlaying.queueSelectionCursor = -1
 }
 
-// playVideoID starts a video, wherever it comes from: a link, a history
-// entry or the queue. Tracks the queue or the page already holds play from
-// there.
+// playVideoID starts the video a link names. Tracks the queue or the page
+// already holds play from there.
 func (a *app) playVideoID(id string) {
 	if id == "" {
 		return
 	}
+	link := meirosync.Origin{Kind: meirosync.OriginLink}
 	if i := a.queue.find(id); i >= 0 {
+		a.queue.setOrigin(id, link)
 		a.start(a.queue.moveTo(i))
 		return
 	}
 	for i, item := range a.page.playable {
 		if item.Key() == id {
-			a.playFrom(item, a.page.playable, i, youtube.UpNextOptions{}, a.queue.source)
+			a.playAs(link, item, a.page.playable, i, youtube.UpNextOptions{}, a.queue.source)
 			return
 		}
 	}
-	a.play(youtube.MusicItem{VideoID: id}, nil)
+	a.playAs(link, youtube.MusicItem{VideoID: id}, nil, -1, youtube.UpNextOptions{}, "")
 }
 
 // pollInterval is how often the ticker looks at the player.
@@ -489,26 +501,30 @@ func (a *app) poll() {
 func (a *app) trackEnded() {
 	// The play is over and heard to its end: file it before the next one
 	// starts.
-	a.finishPlayRecord(true)
+	a.finishPlayRecord(meirosync.EndFinished)
 	if a.repeat == repeatTrack {
-		a.startNext(a.current)
+		a.startAfter(a.current, meirosync.EndFinished)
 		return
 	}
-	a.advance()
+	a.advanceAfter(meirosync.EndFinished)
 }
 
-// advance plays the next track of the queue, waiting for recommendations at
-// its end when auto-play is on.
-func (a *app) advance() {
+// advance skips to the next track of the queue, as the listener asked.
+func (a *app) advance() { a.advanceAfter(meirosync.EndNext) }
+
+// advanceAfter plays the next track of the queue after the current one ended
+// by end, waiting for recommendations at its end when auto-play is on.
+func (a *app) advanceAfter(end string) {
 	if next, ok := a.queue.next(a.settings.AutoPlay, a.repeat); ok {
-		a.startNext(a.queue.moveTo(next))
+		a.startAfter(a.queue.moveTo(next), end)
 		return
 	}
+	a.finishPlayRecord(end)
 	if a.settings.AutoPlay {
 		// The queue is over and the music should not be. Wait for what
 		// YouTube has to follow it with, which ensureUpNext asks for when the
 		// recommendations pulled so far have been played out.
-		a.upNext.waiting = true
+		a.upNext.waiting, a.upNext.after = true, end
 		a.finishEpisodeProgress(false)
 		a.player.Stop()
 		a.syncSystemMedia()
@@ -518,8 +534,10 @@ func (a *app) advance() {
 	a.stopAtQueueEnd()
 }
 
-// stopAtQueueEnd stops playback, and drops a track still being found.
+// stopAtQueueEnd stops playback, and drops a track still being found. A play
+// still in progress ends here, as when the system's controls ask to stop.
 func (a *app) stopAtQueueEnd() {
+	a.finishPlayRecord(meirosync.EndStopped)
 	a.stream.stop()
 	a.finishEpisodeProgress(false)
 	a.player.Stop()
@@ -533,7 +551,7 @@ func (a *app) previous() {
 		a.seek(0)
 		return
 	}
-	a.start(a.queue.moveTo(a.queue.index - 1))
+	a.startAfter(a.queue.moveTo(a.queue.index-1), meirosync.EndPrevious)
 }
 
 // seek moves the track to a position. seekVersion tells the system's media

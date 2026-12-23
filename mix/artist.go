@@ -31,6 +31,10 @@ type Dislikes struct {
 // names splits a credit such as "A, B & C" into the artists it names.
 var names = regexp.MustCompile(`\s*(?:,|&|\bfeat\.?|\bft\.?|\bve\b)\s+`)
 
+// Match returns the test for a song that must not be recommended, for a caller
+// that recommends songs of its own.
+func (d Dislikes) Match() func(title, artist string) bool { return d.without() }
+
 // without returns the test for a song no list may hold: its artist is a
 // byline, or the listener disliked it or one of the artists it is credited to.
 func (d Dislikes) without() func(title, artist string) bool {

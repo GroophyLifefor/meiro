@@ -204,11 +204,15 @@ type seedTrack struct {
 // recSeedTracks turns the most liked artists into songs to ask the providers
 // about, with the MusicBrainz id of the artist when it is known.
 func (a *app) recSeedTracks(profile *taste.Profile) []seedTrack {
+	unwanted := a.dislikes.unwanted
+	if unwanted == nil {
+		unwanted = func(string, string) bool { return false }
+	}
 	var out []seedTrack
 	for _, artist := range profile.TopArtists(recSeeds) {
 		var latest history.Entry
 		for _, e := range a.history {
-			if taste.ArtistKey(e.Artist) == artist.Key && e.VideoID != "" && e.PlayedAt.After(latest.PlayedAt) {
+			if taste.ArtistKey(e.Artist) == artist.Key && !unwanted(e.Title, e.Artist) && e.VideoID != "" && e.PlayedAt.After(latest.PlayedAt) {
 				latest = e
 			}
 		}
@@ -399,6 +403,10 @@ func (a *app) refreshRecommendations() {
 		}
 		// Rank against the profile as it is when the answer comes back, which
 		// may include songs played while the providers were asked.
+		candidates = slices.DeleteFunc(candidates, func(c recommend.Candidate) bool {
+			item, ok := c.Ref.(youtube.MusicItem)
+			return ok && a.unwanted(item)
+		})
 		picks := recommend.Rank(a.tasteProfile(), candidates, options)
 		a.recs.picks = a.recs.picks[:0]
 		for _, pick := range picks {

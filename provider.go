@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/elianiva/meiro/internal/library"
+	meirosync "github.com/elianiva/meiro/internal/sync"
 	"github.com/elianiva/meiro/m3"
 	"github.com/elianiva/meiro/media"
 )
@@ -264,7 +265,7 @@ func (a *app) chooseSource(item media.Item, source media.Source) bool {
 
 	if a.current.Key() != "" && a.current.Key() == key {
 		a.resumeID = key
-		a.startTrack(updated, false)
+		a.startTrack(updated, meirosync.EndPicked)
 		a.notice, a.noticeTimeout = "Continuing on "+sourceLabel(string(source)), fallbackNotice
 	}
 	a.syncSystemMedia()

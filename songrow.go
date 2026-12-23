@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/egoist/mygo/ui"
+	meirosync "github.com/elianiva/meiro/internal/sync"
 	"github.com/elianiva/meiro/m3"
 	"github.com/elianiva/meiro/youtube"
 )
@@ -23,10 +24,9 @@ type songOptions struct {
 	// inset puts the row in from the edges of the page, as the rows of a
 	// page of songs are; rows in a shelf sit flush.
 	inset bool
-	// directQueue plays the row's song from the list it is in, named source,
+	// related plays the row's song from the related songs of the one playing,
 	// rather than from the page.
-	directQueue bool
-	source      string
+	related bool
 	// compact fits queue rows in the tray mini player.
 	compact bool
 	// doublePress makes a song that is not playing start only on a double
@@ -247,12 +247,10 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 			return
 		}
 		switch {
-		case o.directQueue:
-			index := o.track
-			if index < 0 {
-				index = indexOf(queue, item.Key())
-			}
-			a.playFrom(item, queue, max(index, 0), youtube.UpNextOptions{}, o.source)
+		case o.list == "queue":
+			a.playQueueAt(o.position)
+		case o.related:
+			a.playAs(meirosync.Origin{Kind: meirosync.OriginRelated}, item, queue, o.position, youtube.UpNextOptions{}, "Related")
 		case o.track >= 0:
 			a.activateAt(item, queue, o.track)
 		default:

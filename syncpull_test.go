@@ -46,6 +46,25 @@ type serverState struct {
 	offline bool
 	// downloads are the downloads the account was sent, in the order they came.
 	downloads []meirosync.Download
+	// signals are what it was sent, and dislikes the state they leave.
+	signals  []meirosync.Signal
+	dislikes meirosync.Dislikes
+	// old makes it a server from before signals, dislikes and imports.
+	old bool
+	// imports is what it remembers of each account's imported lists, by the
+	// account's session token.
+	imports map[string]*serverImports
+}
+
+// serverImports is one account's side of bringing its YouTube Music lists
+// over: whose turn it is, when the last run ended, and what was brought.
+type serverImports struct {
+	lists  map[string]*meirosync.ImportedList
+	device string
+	until  time.Time
+	doneAt time.Time
+	leases int
+	puts   int
 }
 
 type serverRecord[T any] struct {
@@ -116,6 +135,25 @@ func (s *serverState) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		s.downloads = append(s.downloads, body.Downloads...)
 		_, _ = w.Write([]byte(`{"accepted":[]}`))
+	case s.old && (strings.HasSuffix(r.URL.Path, "/sync/signals") || strings.HasSuffix(r.URL.Path, "/dislikes") || strings.Contains(r.URL.Path, "/imports/")):
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte("404 page not found"))
+	case strings.HasSuffix(r.URL.Path, "/sync/signals"):
+		var body struct {
+			Signals []meirosync.Signal `json:"signals"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		accepted := []string{}
+		for _, signal := range body.Signals {
+			s.signals = append(s.signals, signal)
+			s.dislikes = applyDislike(s.dislikes, signal)
+			accepted = append(accepted, signal.ClientSignalID)
+		}
+		_ = json.NewEncoder(w).Encode(map[string][]string{"accepted": accepted, "duplicates": {}})
+	case strings.HasSuffix(r.URL.Path, "/dislikes"):
+		_ = json.NewEncoder(w).Encode(s.dislikes)
+	case strings.Contains(r.URL.Path, "/imports/"):
+		s.serveImports(w, r)
 	case strings.HasSuffix(r.URL.Path, "/sync/changes"):
 		since, _ := strconv.ParseInt(r.URL.Query().Get("since"), 10, 64)
 		s.asked = append(s.asked, since)
@@ -168,6 +206,66 @@ func (s *serverState) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(out)
 	default:
 		_, _ = w.Write([]byte(`{"accepted":[],"duplicates":[]}`))
+	}
+}
+
+// serveImports answers the import's three paths as the contract has them.
+func (s *serverState) serveImports(w http.ResponseWriter, r *http.Request) {
+	token := r.Header.Get("Authorization")
+	if s.imports == nil {
+		s.imports = map[string]*serverImports{}
+	}
+	in := s.imports[token]
+	if in == nil {
+		in = &serverImports{lists: map[string]*meirosync.ImportedList{}}
+		s.imports[token] = in
+	}
+	now := time.Now()
+	switch _, rest, _ := strings.Cut(r.URL.Path, "/imports/"); rest {
+	case "lease":
+		var body struct {
+			Provider, Device string
+			Force            bool
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		in.leases++
+		out := meirosync.ImportLease{Lists: []meirosync.ImportedList{}}
+		held := in.device != "" && in.device != body.Device && now.Before(in.until)
+		if !held && (body.Force || now.Sub(in.doneAt) >= 20*time.Hour) {
+			out.Granted, in.device, in.until = true, body.Device, now.Add(30*time.Minute)
+		}
+		for id, list := range in.lists {
+			answer := *list
+			for _, lib := range s.libs {
+				if lib.value.Provider == meirosync.ImportProvider && lib.value.ProviderID == id && lib.value.Deleted {
+					answer.Removed = true
+				}
+			}
+			out.Lists = append(out.Lists, answer)
+		}
+		_ = json.NewEncoder(w).Encode(out)
+	case "done":
+		in.device, in.doneAt = "", now
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		id := strings.TrimPrefix(rest, "ytm/")
+		var body struct {
+			Seen  []string `json:"seen"`
+			Count int      `json:"count"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		in.puts++
+		list := in.lists[id]
+		if list == nil {
+			list = &meirosync.ImportedList{ProviderID: id}
+			in.lists[id] = list
+		}
+		for _, song := range body.Seen {
+			if !slices.Contains(list.Seen, song) {
+				list.Seen = append(list.Seen, song)
+			}
+		}
+		list.Count = body.Count
 	}
 }
 

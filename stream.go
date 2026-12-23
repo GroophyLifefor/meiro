@@ -9,6 +9,7 @@ import (
 
 	"github.com/elianiva/meiro/internal/audio"
 	"github.com/elianiva/meiro/internal/downloads"
+	meirosync "github.com/elianiva/meiro/internal/sync"
 	"github.com/elianiva/meiro/internal/ytdlp"
 	"github.com/elianiva/meiro/media"
 	"github.com/elianiva/meiro/youtube"
@@ -221,7 +222,7 @@ func (a *app) audioStarted(item youtube.MusicItem, found resolvedAudio, position
 	if a.fallbackMsg != "" {
 		a.notice, a.noticeTimeout, a.fallbackMsg = a.fallbackMsg, fallbackNotice, ""
 	}
-	if changed {
+	if !a.record.active {
 		a.beginPlayRecord(item)
 	}
 	if item.IsEpisode() {
@@ -318,6 +319,8 @@ func (a *app) followed(tag string) {
 	if i >= 0 {
 		item = a.queue.moveTo(i)
 	}
+	a.finishPlayRecord(meirosync.EndFinished) // the track before played out, or this one did
+	a.moveOn(item, meirosync.EndFinished)
 	startAt, changed := a.enterTrack(item, true)
 	a.applyLoudness()
 	if found.total > 0 {

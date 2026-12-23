@@ -58,7 +58,7 @@ func TestPlayCoversTravelToTheHistoryRows(t *testing.T) {
 
 	laptop.beginPlayRecord(youtube.MusicItem{VideoID: "cover", Title: "Covered", Artist: "A", Thumbnail: "https://pic/cover"})
 	laptop.beginPlayRecord(youtube.MusicItem{VideoID: "bare", Title: "Bare", Artist: "A"})
-	laptop.finishPlayRecord(true)
+	laptop.finishPlayRecord(meirosync.EndFinished)
 	if got := laptop.history[0].Thumbnail; got != "https://pic/cover" {
 		t.Fatalf("the play did not keep the cover: %+v", laptop.history[0])
 	}

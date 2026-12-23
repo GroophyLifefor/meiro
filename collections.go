@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 	"time"
 
+	meirosync "github.com/elianiva/meiro/internal/sync"
 	"github.com/elianiva/meiro/youtube"
 )
 
@@ -39,7 +40,7 @@ func (a *app) startRadioPage() {
 	}
 	seed := a.page.playable[rand.IntN(len(a.page.playable))]
 	_, source := a.queueContext(0)
-	a.playFrom(seed, nil, 0, youtube.UpNextOptions{}, source)
+	a.playAs(meirosync.Origin{Kind: meirosync.OriginRadio, Name: source}, seed, nil, 0, youtube.UpNextOptions{}, source)
 }
 
 // drawFirst draws a track at random to open a queue on, with the rest
@@ -99,7 +100,7 @@ func (a *app) playCollection(item youtube.MusicItem, key string, shuffle bool) {
 			playlistIndex := start
 			options.PlaylistID, options.PlaylistIndex = target.ID, &playlistIndex
 		}
-		a.playFrom(songs[0], songs, 0, options, item.Title)
+		a.playAs(collectionOrigin(item), songs[0], songs, 0, options, item.Title)
 	})
 }
 
@@ -107,13 +108,14 @@ func (a *app) playCollection(item youtube.MusicItem, key string, shuffle bool) {
 // drawn from the album, the playlist or the artist, and lets YouTube Music
 // generate the queue behind it, as the radio and mix entries of its menus do.
 func (a *app) startRadio(item youtube.MusicItem, key string) {
+	radio := meirosync.Origin{Kind: meirosync.OriginRadio, Name: item.Title}
 	if target := item.Target(); target.Kind == youtube.TargetTrack {
-		a.playFrom(item, nil, 0, youtube.UpNextOptions{}, item.Title)
+		a.playAs(radio, item, nil, 0, youtube.UpNextOptions{}, item.Title)
 		return
 	}
 	a.withCollectionTracks(item, key, func(songs []youtube.MusicItem) {
 		seed := songs[rand.IntN(len(songs))]
-		a.playFrom(seed, nil, 0, youtube.UpNextOptions{}, item.Title)
+		a.playAs(radio, seed, nil, 0, youtube.UpNextOptions{}, item.Title)
 	})
 }
 

@@ -481,12 +481,12 @@ func (a *app) queueView(c *ui.Context, compact bool) {
 			})
 			return
 		}
-		a.songRow(c, q.at(index), q.items, songOptions{directQueue: true, source: q.source, list: "queue", position: index, compact: compact, doublePress: true})
+		a.songRow(c, q.at(index), q.items, songOptions{list: "queue", position: index, compact: compact, doublePress: true})
 	}).Grow(1).Padding(0, 8, listBottomPadding).FocusRing(false)
 	if index, ok := q.trackAt(a.nowPlaying.queueSelectionCursor); ok {
 		if view.Submitted() {
 			a.clearQueueSelection()
-			a.playFrom(q.at(index), q.items, index, youtube.UpNextOptions{}, q.source)
+			a.playQueueAt(index)
 		}
 		if list.Shortcut(c, ui.Shift, ui.KeyF10) {
 			a.menu.show(songKey(q.at(index), songOptions{list: "queue", position: index}), false, 0, 0)
@@ -518,7 +518,7 @@ func (a *app) relatedView(c *ui.Context) {
 			return items[i].Title
 		}
 		ui.List(c, list, len(items), func(i int) {
-			a.songRow(c, items[i], items, songOptions{directQueue: true, source: "Related", list: "related", position: i, doublePress: true})
+			a.songRow(c, items[i], items, songOptions{related: true, list: "related", position: i, doublePress: true})
 		}).Grow(1).Padding(0, 8, 16)
 	}
 }

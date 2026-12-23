@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/elianiva/meiro/internal/fsutil"
+	meirosync "github.com/elianiva/meiro/internal/sync"
 	"github.com/elianiva/meiro/youtube"
 )
 
@@ -35,6 +36,10 @@ type State struct {
 	PlayNext string `json:"playNext,omitempty"`
 	// Source names where the chosen tracks came from.
 	Source string `json:"source,omitempty"`
+	// Origin is where the queue was started from, as its plays are sent with,
+	// and SongOrigins that of each track, by key, that came from elsewhere.
+	Origin      *meirosync.Origin           `json:"origin,omitempty"`
+	SongOrigins map[string]meirosync.Origin `json:"songOrigins,omitempty"`
 	// Position is how far into the current track playback had come.
 	Position time.Duration `json:"position,omitempty"`
 	// Episodes are the podcast episodes left part-way through, the one left
@@ -101,7 +106,7 @@ func (s State) sanitize() State {
 	if slices.ContainsFunc(out.Items, func(t youtube.MusicItem) bool { return t.VideoID == s.PlayNext }) {
 		out.PlayNext = s.PlayNext
 	}
-	out.Source = s.Source
+	out.Source, out.Origin, out.SongOrigins = s.Source, s.Origin, s.SongOrigins
 	if s.Position > 0 {
 		out.Position = s.Position
 	}

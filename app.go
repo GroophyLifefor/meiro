@@ -71,6 +71,8 @@ type app struct {
 	scrobble scrobbler
 	// sync is the Meiro server connection and the records waiting for it.
 	sync syncer
+	// dislikes is what the listener does not want recommended.
+	dislikes dislikeState
 	// device is the machine's name, which plays and downloads report as the
 	// device they happened on.
 	device string
@@ -88,6 +90,8 @@ type app struct {
 	// noticeTimeout, when set, is how long the notice shows; zero keeps the
 	// toast's own time.
 	noticeTimeout time.Duration
+	// noticeUndo, when set, adds an Undo button to the notice.
+	noticeUndo func()
 
 	theme themeState
 
