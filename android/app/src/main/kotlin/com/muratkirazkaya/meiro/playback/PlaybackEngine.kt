@@ -687,15 +687,22 @@ class PlaybackEngine(
     private fun fail(item: QItem, what: String, raw: String) {
         log("$what ${item.provider()}:${item.key}: $raw")
         errorText = PlayError.turkish(raw)
+        botCheck = PlayError.isBotCheck(raw)
         loading = false; playIntent = false; holdOld = false; pending = null
         player.stop(); player.clearMediaItems()
         recorder.finish(false)
         publish()
     }
 
-    /** Moves on after [item] did not play, unless 3 tracks were passed over already or nothing follows (`skipUnplayable`). */
+    /** The last failure was YouTube's robot check. */
+    private var botCheck = false
+
+    /**
+     * Moves on after [item] did not play, unless 3 tracks were passed over already or nothing follows
+     * (`skipUnplayable`). On YouTube's robot check it stays: every track after it would be asked for in vain.
+     */
     private fun skipUnplayable(item: QItem) {
-        if (current?.queueKey() != item.queueKey() || skipped >= MAX_SKIPS) return
+        if (current?.queueKey() != item.queueKey() || skipped >= MAX_SKIPS || botCheck) return
         val n = queue.next(autoPlay, repeat) ?: return
         skipped++
         log("skipped ${item.title.ifEmpty { item.key }}: ${errorText?.trimEnd('.')}")
@@ -710,10 +717,12 @@ class PlaybackEngine(
     /**
      * Picks the current track up where its stream broke off (`recoverStream`): resolves it again, which the URL cache
      * must not answer from memory, and plays from the position reached, keeping pause state. Reports false when the 3
-     * tries are used up. [counted] is false for a network change, which is no failure.
+     * tries are used up, and at once on YouTube's robot check. [counted] is false for a network change, which is no
+     * failure.
      */
     private fun recover(failure: String, counted: Boolean = true): Boolean {
         val item = current ?: return false
+        if (PlayError.isBotCheck(failure)) return false
         if (counted) {
             if (recoveries >= MAX_RECOVERIES) return false
             recoveries++

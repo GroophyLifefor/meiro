@@ -68,4 +68,11 @@ class PlayErrorTest {
         assertTrue(PlayError.isFormatUnavailable("No video formats found!"))
         assertFalse(PlayError.isFormatUnavailable("video unavailable"))
     }
+
+    @Test fun theRobotCheckIsToldFromTheOtherSignIns() {
+        assertTrue(PlayError.isBotCheck("ERROR: [youtube] x: Sign in to confirm you\u2019re not a bot"))
+        assertTrue(PlayError.isBotCheck("HTTP Error 429: Too Many Requests"))
+        assertFalse(PlayError.isBotCheck("Sign in to confirm your age"))
+        assertFalse(PlayError.isBotCheck("Video unavailable"))
+    }
 }

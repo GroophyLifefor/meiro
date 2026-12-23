@@ -89,6 +89,7 @@ class PlaybackEngineTest {
         override fun cached(item: QItem): Resolved? = null
         override fun forget(item: QItem) {}
         override fun forgetAll() {}
+        fun refuse(key: String, why: String) { gates.getOrPut(key) { CompletableDeferred() }.completeExceptionally(ResolveException(why)) }
         fun answer(key: String, durationMs: Long = 200_000) { gates.getOrPut(key) { CompletableDeferred() }.complete(Resolved("https://audio.test/$key", durationMs, false)) }
     }
 
@@ -145,6 +146,18 @@ class PlaybackEngineTest {
         resolver.answer("t2"); idle()
         assertTrue(player.ready)
         assertEquals("t2", player.items.first().mediaId)
+    }
+
+    @Test fun youTubesRobotCheckStopsTheQueueInsteadOfAskingForEveryTrack() {
+        engine.playQueue(tracks, 0, QueueContext(name = "L"))
+        resolver.refuse("t1", "ERROR: [youtube] t1: Sign in to confirm you\u2019re not a bot"); idle(5_000)
+        assertEquals("t1", last.item.key)
+        assertEquals(setOf("t1"), resolver.gates.keys)
+        assertEquals("YouTube bu şarkıyı çalmadan önce giriş istiyor.", last.error)
+        // Any other failure still moves on, also right after one.
+        engine.next(); idle()
+        resolver.refuse("t2", "ERROR: [youtube] t2: Video unavailable"); idle(5_000)
+        assertEquals("t3", last.item.key)
     }
 
     @Test fun aPauseDuringPrepStaysPausedAfterTheResolve() {

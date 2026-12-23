@@ -156,6 +156,9 @@ data class MixState(
 /** A run stopped because YouTube Music kept failing the mix's requests. */
 class MixYouTubeException : IOException("YouTube Music did not answer the mix's requests")
 
+/** YouTube turns the phone's requests away (`errMixTurnedAway`): no more are made for the mixes that day. */
+class MixTurnedAwayException : IOException("YouTube is turning the mix's requests away")
+
 /** A run took longer than its limit. */
 class MixTimeoutException(minutes: Long) : IOException("the mix's run took longer than $minutes min")
 
@@ -168,6 +171,9 @@ class MixTimeoutException(minutes: Long) : IOException("the mix's run took longe
  * server's own failure. Asked with the time zone [tz], a server that makes more lists says where each stands: the run
  * then goes on while any of them is made, reads them again after each batch of answers, and once all are ready a
  * refresh asks again after [RECHECK_EVERY_MS], so the Daylist follows the time of day and a new week is seen.
+ *
+ * When YouTube turns a request away as a robot's, the day is kept with [stop] and no page is fetched on it again; the
+ * server is still asked, as another device may have made the mixes.
  */
 class MixWorker(
     private val scope: CoroutineScope,
@@ -187,6 +193,9 @@ class MixWorker(
     private val timeoutMs: Long = TIMEOUT_MS,
     /** The phone's IANA time zone ("Europe/Istanbul"); "" asks as an older phone did, for the Daily Mixes only. */
     private val tz: () -> String = { "" },
+    /** The day YouTube turned the phone away on, kept over a restart; [stop] writes it. */
+    private val stoppedOn: () -> String = { "" },
+    private val stop: (String) -> Unit = {},
 ) {
     private val _state = MutableStateFlow(MixState())
     val state: StateFlow<MixState> = _state
@@ -250,6 +259,7 @@ class MixWorker(
         if (e != null) {
             log("mixes: stopped: $e")
             if (sessionEnded(e)) { onSessionEnded(e); reset(); return }
+            if (e is MixTurnedAwayException) stop(day)
             _state.update { if (it.day == day) it.copy(error = message(e), retryAtMs = nowMs() + RETRY_AFTER_MS) else it }
             return
         }
@@ -291,6 +301,7 @@ class MixWorker(
         report(day, s)
         var failures = 0
         while (s.building()) {
+            if (stoppedOn() == day) throw MixTurnedAwayException()
             val tasks = c.leaseMixTasks(LEASE)
             if (tasks.isEmpty()) {
                 // Another device holds them, or the server is between stages.
@@ -310,6 +321,7 @@ class MixWorker(
                     failures++
                     answer(c, t) { c.failMixTask(t.id, (e.message ?: e.javaClass.simpleName).lineSequence().first().take(200)) }
                         ?.let { if (s.lists.isEmpty()) { s = s.with(it); report(day, s) } }
+                    if (e is com.muratkirazkaya.meiro.youtube.YtmTurnedAway) throw MixTurnedAwayException()
                     if (failures >= FAILURES_IN_A_ROW) throw MixYouTubeException()
                     continue
                 }
@@ -357,8 +369,10 @@ class MixWorker(
         const val RETRY_AFTER_MS = 10 * 60_000L
         /** How many YouTube requests may fail one after another before the run stops. */
         const val FAILURES_IN_A_ROW = 3
-        /** One run's limit; a run cut off by it is taken up again later. */
-        const val TIMEOUT_MS = 30 * 60_000L
+        /** The wait before each page (`pauseMixPage`). */
+        const val PAUSE_PAGE_MS = 10_000L
+        /** One run's limit (a first day's lists take about 25 min of fetching); a run cut off by it is taken up again later. */
+        const val TIMEOUT_MS = 60 * 60_000L
         /** How often a phone whose lists are all ready asks again: the Daylist of the next time of day, a new week. */
         const val RECHECK_EVERY_MS = 30 * 60_000L
 
@@ -376,6 +390,7 @@ class MixWorker(
 
         /** Why the mixes stopped, in one Turkish line (`mixMessage`). */
         fun message(e: Throwable): String = when {
+            e is MixTurnedAwayException -> "YouTube bugünlük istekleri durdurdu, yarın yeniden denenecek."
             e is MixYouTubeException -> "YouTube Music yanıt vermiyor, biraz sonra yeniden denenecek."
             e is MixTimeoutException -> "Mix'ler şu an hazırlanamıyor, biraz sonra yeniden denenecek."
             isRetryable(e) -> "Sunucuya ulaşılamadı, biraz sonra yeniden denenecek."

@@ -33,6 +33,9 @@ data class SearchSuggestions(val queries: List<String>, val items: List<MusicIte
 
 open class YtmException(message: String) : IOException(message)
 
+/** YouTube refuses to serve this network address for now (HTTP 429 or 403, `ErrTurnedAway`): asking on makes it last longer. */
+class YtmTurnedAway(message: String) : YtmException(message)
+
 /** Reading search responses (`youtube/search.go`); pure, so the recorded fixtures test it on the JVM. */
 object YtmSearch {
     fun parseSearch(text: String): SearchResult {
@@ -390,6 +393,7 @@ class YtmClient(
             .build()
         val body = http.newCall(req).await().use { r ->
             // The error names the endpoint and the status only: never the URL's query, a header or the cookie.
+            if (r.code == 429 || (r.code == 403 && a == null)) throw YtmTurnedAway("youtube: $endpoint answered HTTP ${r.code}")
             if (r.code == 401 || r.code == 403) throw YtmUnauthorized("youtube: $endpoint answered HTTP ${r.code}: the session was rejected")
             if (!r.isSuccessful) throw YtmException("youtube: $endpoint answered HTTP ${r.code}")
             r.body?.string().orEmpty()

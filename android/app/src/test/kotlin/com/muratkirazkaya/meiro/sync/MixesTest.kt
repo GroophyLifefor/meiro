@@ -93,9 +93,9 @@ class FakeMixServer : Dispatcher() {
 }
 
 /** YouTube Music pages made up from the task: "related:<id>", "search:<q>", "artist:<id>", "album:<id>"; [fail] makes some throw. */
-class FakePages(var fail: (String) -> Boolean = { false }) : MixPages {
+class FakePages(var error: () -> IOException = { IOException("youtube: browse answered HTTP 500") }, var fail: (String) -> Boolean = { false }) : MixPages {
     val asked = CopyOnWriteArrayList<String>()
-    private fun page(s: String): String { asked += s; if (fail(s)) throw IOException("youtube: browse answered HTTP 500"); return """{"page":"$s"}""" }
+    private fun page(s: String): String { asked += s; if (fail(s)) throw error(); return """{"page":"$s"}""" }
     override suspend fun related(videoId: String) = page("related:$videoId")
     override suspend fun search(query: String) = page("search:$query")
     override suspend fun artist(browseId: String) = page("artist:$browseId")
@@ -161,11 +161,13 @@ class MixWorkerTest {
         var now = 1_000_000L
         var readies = 0
         val ended = CopyOnWriteArrayList<Throwable>()
+        var stopped = ""
         val worker = MixWorker(
             CoroutineScope(SupervisorJob() + Dispatchers.IO),
             client = { if (session) MeiroClient(s.url, "TOKEN") else null },
             pages = pages, today = { day }, pauseMs = 1500, sleep = { slept += it }, nowMs = { now },
             onReady = { readies++ }, onSessionEnded = { ended += it },
+            stoppedOn = { stopped }, stop = { stopped = it },
         ).also { w -> w.setVisible(true) }
         fun run(reason: String = "test"): Boolean = worker.refresh(reason).also { runBlocking { worker.settle() } }
         val state get() = worker.state.value
@@ -239,6 +241,30 @@ class MixWorkerTest {
         assertFalse(r.run())
         r.now += MixWorker.RETRY_AFTER_MS
         pages.fail = { false }
+        assertTrue(r.run())
+        assertEquals(MixStatus.READY, r.state.status)
+        assertEquals("", r.state.error)
+    }
+
+    @Test fun youTubeTurningThePhoneAwayStopsTheMixesForTheDay() {
+        val s = server(*tasks(6)).also { it.leasesExpire = true }
+        val pages = FakePages(error = { com.muratkirazkaya.meiro.youtube.YtmTurnedAway("youtube: browse answered HTTP 429") }) { true }
+        val r = Rig(s, pages)
+        r.run()
+        assertEquals("one refusal is enough", 1, pages.asked.size)
+        assertEquals("YouTube bugünlük istekleri durdurdu, yarın yeniden denenecek.", r.state.error)
+        assertEquals(r.day, r.stopped)
+        // Later that day the server is asked, YouTube is not, even after a restart.
+        pages.fail = { false }
+        r.now += MixWorker.RETRY_AFTER_MS
+        assertTrue(r.run())
+        r.worker.reset()
+        assertTrue(r.run())
+        assertEquals(1, pages.asked.size)
+        assertEquals("YouTube bugünlük istekleri durdurdu, yarın yeniden denenecek.", r.state.error)
+        // The next day the run goes on.
+        r.day = "2026-12-18"
+        r.now += MixWorker.RETRY_AFTER_MS
         assertTrue(r.run())
         assertEquals(MixStatus.READY, r.state.status)
         assertEquals("", r.state.error)

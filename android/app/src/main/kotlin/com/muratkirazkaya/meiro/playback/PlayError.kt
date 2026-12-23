@@ -63,6 +63,15 @@ object PlayError {
         ),
     )
 
+    /**
+     * YouTube turns this network address away as a robot's, or for asking too often (`IsBotCheck`): the next request
+     * would fail the same way.
+     */
+    fun isBotCheck(raw: String): Boolean {
+        val lower = raw.lowercase()
+        return "not a bot" in lower || "too many requests" in lower || "http error 429" in lower
+    }
+
     fun isFormatUnavailable(raw: String): Boolean {
         val lower = raw.lowercase()
         return FORMAT_UNAVAILABLE.any { lower.contains(it) }

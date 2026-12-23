@@ -331,6 +331,11 @@ var ErrUnreachable = errors.New("could not reach YouTube Music")
 // 403, as it does for a session it has stopped accepting.
 var ErrUnauthorized = errors.New("youtube: the session was rejected")
 
+// ErrTurnedAway is YouTube refusing to serve this network address for now,
+// with HTTP 429 or 403: it takes the requests for a robot's, or for too many.
+// Asking on makes it last longer.
+var ErrTurnedAway = errors.New("youtube: requests are being turned away")
+
 const maxErrorDiagnosticBytes = 256
 
 func responseError(operation string, resp *http.Response) error {
@@ -349,7 +354,12 @@ func responseError(operation string, resp *http.Response) error {
 	if diagnostic == "" {
 		diagnostic = http.StatusText(resp.StatusCode)
 	}
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+	switch resp.StatusCode {
+	case http.StatusTooManyRequests:
+		return fmt.Errorf("youtube: %s returned HTTP %d: %s: %w", operation, resp.StatusCode, diagnostic, ErrTurnedAway)
+	case http.StatusForbidden:
+		return fmt.Errorf("youtube: %s returned HTTP %d: %s: %w, %w", operation, resp.StatusCode, diagnostic, ErrUnauthorized, ErrTurnedAway)
+	case http.StatusUnauthorized:
 		return fmt.Errorf("youtube: %s returned HTTP %d: %s: %w", operation, resp.StatusCode, diagnostic, ErrUnauthorized)
 	}
 	return fmt.Errorf("youtube: %s returned HTTP %d: %s", operation, resp.StatusCode, diagnostic)

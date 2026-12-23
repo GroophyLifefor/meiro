@@ -38,11 +38,21 @@ func Resolve(ctx context.Context, videoID string) (string, time.Duration, error)
 	if err == nil {
 		return streamURL, total, nil
 	}
-	if ctx.Err() != nil {
+	if ctx.Err() != nil || IsBotCheck(err.Error()) {
+		// Asked to prove it is no robot, another set of clients asks the
+		// same YouTube from the same address, and only adds requests.
 		return "", 0, err
 	}
 	log.Printf("playback: js-less resolve failed video_id=%s, retrying with the solver: %v", videoID, err)
 	return resolve(ctx, videoID, false)
+}
+
+// IsBotCheck reports whether raw, an error of yt-dlp's, is YouTube turning
+// this network address away as a robot's, or for asking too often. The next
+// request would fail the same way.
+func IsBotCheck(raw string) bool {
+	lower := strings.ToLower(raw)
+	return strings.Contains(lower, "not a bot") || strings.Contains(lower, "too many requests") || strings.Contains(lower, "http error 429")
 }
 
 func resolve(ctx context.Context, videoID string, jsless bool) (string, time.Duration, error) {

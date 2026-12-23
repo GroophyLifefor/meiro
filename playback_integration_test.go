@@ -330,6 +330,24 @@ func TestAnUnplayableTrackIsSkipped(t *testing.T) {
 	}
 }
 
+// YouTube's robot check stops the queue at the track it met: skipping on, or
+// finding a broken stream again, would only ask YouTube more.
+func TestTheRobotCheckStopsTheQueue(t *testing.T) {
+	a, r := playbackApp(t)
+	q := tracks("a", "b", "c")
+	r.err["a"] = errors.New("yt-dlp could not resolve the audio: [youtube] a: Sign in to confirm you\u2019re not a bot")
+	a.play(q[0], q)
+	if a.current.VideoID != "a" || a.playErr != "YouTube wants you to sign in before it plays this track." {
+		t.Errorf("current %q, playErr %q: want the queue to stay with the reason", a.current.VideoID, a.playErr)
+	}
+	if len(r.ids) != 1 {
+		t.Errorf("asked YouTube for %q, want one request", r.ids)
+	}
+	if a.recoverStream(a.rawPlayErr) {
+		t.Error("a stream was looked for again after the robot check")
+	}
+}
+
 // A run of failures, as a network that is down makes, stops at the limit with
 // the error shown, and a track the listener chooses starts the count again.
 func TestSkippingStopsAfterAFewFailuresInARow(t *testing.T) {

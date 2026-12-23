@@ -445,6 +445,67 @@ func TestMixWorkerStopsPolitelyWhenYouTubeFails(t *testing.T) {
 	}
 }
 
+// When YouTube turns the requests away as a robot's, one refusal is enough: no
+// page is fetched again that day, also after a restart, while the server is
+// still asked whether another device made the mixes. The next day goes on.
+func TestMixWorkerStopsForTheDayWhenYouTubeTurnsItAway(t *testing.T) {
+	resetFakes()
+	var tasks []meirosync.MixTask
+	for _, id := range []string{"a", "b", "c", "d"} {
+		tasks = append(tasks, meirosync.MixTask{ID: "t-" + id, Kind: meirosync.MixTaskRelated, Arg: "turned-away-" + id})
+	}
+	server := newMixServer(tasks...)
+	srv := httptest.NewServer(server)
+	t.Cleanup(srv.Close)
+	a := signedInTo(t, srv.URL)
+	var waits []time.Duration
+	a.sleep = func(ctx context.Context, d time.Duration) error {
+		waits = append(waits, d)
+		return ctx.Err()
+	}
+	answered := func() int {
+		n := 0
+		for _, task := range tasks {
+			if body, _ := server.answer(task.ID); body != "" {
+				n++
+			}
+		}
+		return n
+	}
+	a.refreshMixes()
+	if n := answered(); n != 1 {
+		t.Fatalf("%d pages were asked for, want the first refusal to stop the mixes", n)
+	}
+	if len(waits) != 1 || waits[0] != 10*time.Second {
+		t.Errorf("waits before the page = %v, want 10 s", waits)
+	}
+	if a.settings.MixStoppedOn != today() {
+		t.Fatalf("the day was not kept: %q", a.settings.MixStoppedOn)
+	}
+	want := "YouTube bugünlük istekleri durdurdu, yarın yeniden denenecek."
+	if a.mixes.err != want {
+		t.Errorf("message = %q", a.mixes.err)
+	}
+
+	asked, leases := server.requests()
+	a.stopMixes() // what a restart forgets
+	a.refreshMixes()
+	again, more := server.requests()
+	if len(again) != len(asked)+1 || more != leases || answered() != 1 {
+		t.Errorf("later that day: %d asks, %d leases, %d pages; want one more ask of the server and nothing else", len(again)-len(asked), more-leases, answered())
+	}
+	if a.mixes.err != want {
+		t.Errorf("message later that day = %q", a.mixes.err)
+	}
+
+	a.settings.MixStoppedOn = "2000-01-01"
+	a.stopMixes()
+	a.refreshMixes()
+	if n := answered(); n != 2 {
+		t.Errorf("%d pages asked for once the day is over, want the mixes taken up again", n)
+	}
+}
+
 // A server that is out of reach is said in Turkish too, and the session
 // ending stops the worker as it stops the sync.
 func TestMixWorkerOnServerTrouble(t *testing.T) {

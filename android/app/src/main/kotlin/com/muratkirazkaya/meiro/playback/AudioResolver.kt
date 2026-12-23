@@ -95,6 +95,8 @@ class AudioResolver(
         val url = try {
             run(ytmArgs(id, true, low), "ytm-v")
         } catch (e: ResolveException) {
+            // Another set of clients asks the same YouTube from the same address, and only adds requests.
+            if (PlayError.isBotCheck(e.message.orEmpty())) throw e
             log("resolve: js-less failed for ytm:$id, retrying with the solver: ${e.message}")
             run(ytmArgs(id, false, low), "ytm-d")
         }

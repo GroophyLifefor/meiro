@@ -106,6 +106,8 @@ func (fakeMusic) RoundTrip(request *http.Request) (*http.Response, error) {
 		} else {
 			fakeLibrary.Store(fakeArtist, strings.HasSuffix(request.URL.Path, "/subscription/subscribe"))
 		}
+	case strings.Contains(asked, `"videoId":"turned-away`):
+		reply, status = "Too Many Requests", http.StatusTooManyRequests
 	case strings.HasSuffix(request.URL.Path, "/next") && strings.Contains(asked, `"videoId":"mix-seed"`):
 		reply = mixSeedNextResponse
 	case strings.Contains(asked, `"browseId":"MPTRt_mix_related"`):

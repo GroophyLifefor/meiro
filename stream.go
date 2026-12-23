@@ -9,6 +9,7 @@ import (
 
 	"github.com/elianiva/meiro/internal/audio"
 	"github.com/elianiva/meiro/internal/downloads"
+	"github.com/elianiva/meiro/internal/ytdlp"
 	"github.com/elianiva/meiro/media"
 	"github.com/elianiva/meiro/youtube"
 )
@@ -378,10 +379,10 @@ func (a *app) atTrackEnd() bool {
 // URL that has expired: it resolves the track again, which the URL cache
 // must not answer from memory, and plays from the position reached. It
 // reports false when the tries are used up, and a failure that ends one try
-// starts the next from the apply.
+// starts the next from the apply. YouTube's robot check ends them at once.
 func (a *app) recoverStream(failure string) bool {
 	item := a.current
-	if item.Key() == "" || a.recoveries >= maxRecoveries {
+	if item.Key() == "" || a.recoveries >= maxRecoveries || ytdlp.IsBotCheck(failure) {
 		return false
 	}
 	a.recoveries++

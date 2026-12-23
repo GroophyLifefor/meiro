@@ -693,10 +693,11 @@ class AppContainer(private val context: Context) {
 
     /**
      * The server's Daily Mixes and its other lists (sync/Mixes.kt): with a Meiro account the server makes them and this phone fetches the
-     * YouTube Music pages it asks for, with the anonymous client and the Daily mix's pause before each request. One
+     * YouTube Music pages it asks for, with the anonymous client and a pause of 10 s before each page. One
      * worker for the app, running only while the app is visible (MainActivity) and asked when Home shows.
      */
     val mixes: com.muratkirazkaya.meiro.sync.MixWorker by lazy {
+        val mixPrefs = context.getSharedPreferences("meiro-mixes", Context.MODE_PRIVATE)
         val http = com.muratkirazkaya.meiro.sync.MeiroClient.defaultHttp()
         com.muratkirazkaya.meiro.sync.MixWorker(
             recScope,
@@ -710,7 +711,9 @@ class AppContainer(private val context: Context) {
             today = { java.time.LocalDate.now().toString() },
             // The server's Daylist and weeks go by the phone's own time zone.
             tz = { com.muratkirazkaya.meiro.sync.MixWorker.zoneName(java.time.ZoneId.systemDefault()) },
-            pauseMs = DailyMixMaker.PAUSE_YOUTUBE_MS,
+            pauseMs = com.muratkirazkaya.meiro.sync.MixWorker.PAUSE_PAGE_MS,
+            stoppedOn = { mixPrefs.getString("stoppedOn", "").orEmpty() },
+            stop = { mixPrefs.edit().putString("stoppedOn", it).apply() },
             // The mixes are lists on the server now: the sync brings them.
             onReady = { engine.pullChanges(); engine.settled() },
             onSessionEnded = { engine.sessionFailed(it) },

@@ -11,6 +11,7 @@ import (
 	"github.com/elianiva/meiro/internal/audio"
 	"github.com/elianiva/meiro/internal/lru"
 	"github.com/elianiva/meiro/internal/playstate"
+	"github.com/elianiva/meiro/internal/ytdlp"
 	"github.com/elianiva/meiro/media"
 	"github.com/elianiva/meiro/youtube"
 )
@@ -151,9 +152,11 @@ func (a *app) startNext(item youtube.MusicItem) {
 
 // skipUnplayable moves on to the next track after item failed to play, unless
 // maxSkips tracks were passed over already or nothing follows. Then the
-// track stays where it is, with the reason it failed.
+// track stays where it is, with the reason it failed. It also stays when
+// YouTube wants proof that no robot is asking: every track after it would be
+// asked for in vain, and each try makes that last longer.
 func (a *app) skipUnplayable(item youtube.MusicItem) {
-	if a.current.Key() != item.Key() || a.skipped >= maxSkips {
+	if a.current.Key() != item.Key() || a.skipped >= maxSkips || ytdlp.IsBotCheck(a.rawPlayErr) {
 		return
 	}
 	next, ok := a.queue.next(a.settings.AutoPlay, a.repeat)

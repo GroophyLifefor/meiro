@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Playing from a Related list no longer stops at the artists.** Playing a song from the Related tab of the player used to carry on through the rows of that list, and when the songs ran out it reached the artists listed beside them, which cannot be played, so the music stopped. A queue made from a list now holds only its songs, whatever page it came from; after the last song Meiro does what it does at the end of any queue, including playing recommendations when Auto-play is on.
 
+- **Meiro asks YouTube for less, and stops when YouTube says no.** Making a day's mixes used to ask for over a hundred pages within a few minutes. Pages your server has seen in the last week are no longer asked for again, and the rest are fetched one every ten seconds, so the first day's mixes take about a quarter of an hour. If YouTube turns the requests away, the mixes stop until the next day and the card on Home says so. A song that meets YouTube's "not a bot" check is asked for once, and the queue stays on it with the reason, where Meiro used to try it twice and then go on to the next three songs.
+
 ## [0.4.15] - 2026-10-30
 
 ### Added
