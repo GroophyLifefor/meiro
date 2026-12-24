@@ -3,12 +3,14 @@ package player
 import (
 	"io"
 	"math"
+	"math/cmplx"
 	"sync/atomic"
 )
 
 const (
 	eqTransitionFrames = sampleRate / 20
-	eqBlockFrames      = 128
+	eqBlockFrames      = 32
+	eqPeakPoints       = 200
 )
 
 type biquad struct {
@@ -16,9 +18,24 @@ type biquad struct {
 	a1, a2     float64
 }
 
+// eqLevels is each band's gain and what the whole is turned down by, in dB.
+type eqLevels struct {
+	bands [EQBandCount]float64
+	cut   float64
+}
+
 type eqConfig struct {
-	bands [EQBandCount]biquad
-	gain  float64
+	levels eqLevels
+	bands  [EQBandCount]biquad
+	gain   float64
+}
+
+func newEQConfig(levels eqLevels) *eqConfig {
+	config := &eqConfig{levels: levels, gain: math.Pow(10, -levels.cut/20)}
+	for i, gain := range levels.bands {
+		config.bands[i] = peakingEQ(EQFrequencies[i], gain)
+	}
+	return config
 }
 
 // equalizer is shared by the decoder's reader and the control thread. The
@@ -34,19 +51,37 @@ func newEqualizer(gains []float64) *equalizer {
 }
 
 func (e *equalizer) Set(gains []float64) {
-	config := &eqConfig{gain: 1}
-	for i := range config.bands {
-		config.bands[i] = biquad{b0: 1}
-	}
+	var levels eqLevels
 	if len(gains) == EQBandCount {
-		boost := 0.0
-		for i, gain := range gains {
-			config.bands[i] = peakingEQ(EQFrequencies[i], gain)
-			boost = max(boost, gain)
-		}
-		config.gain = math.Pow(10, -boost/20)
+		copy(levels.bands[:], gains)
+		levels.cut = curvePeak(newEQConfig(levels).bands)
 	}
-	e.target.Store(config)
+	e.target.Store(newEQConfig(levels))
+}
+
+// curvePeak is the most the filters together raise any audible frequency, in
+// dB. Neighbouring bands add up, so it is above the highest band: turned down
+// by that band alone, a loud track would clip.
+func curvePeak(bands [EQBandCount]biquad) float64 {
+	peak := 0.0
+	for i := range eqPeakPoints + 1 {
+		frequency := 20 * math.Pow(1000, float64(i)/eqPeakPoints)
+		sum := 0.0
+		for _, band := range bands {
+			sum += band.db(frequency)
+		}
+		peak = max(peak, sum)
+	}
+	return peak
+}
+
+// db is what the filter does to a tone of the frequency.
+func (b biquad) db(frequency float64) float64 {
+	w := 2 * math.Pi * frequency / sampleRate
+	z := cmplx.Exp(complex(0, -w))
+	top := complex(b.b0, 0) + complex(b.b1, 0)*z + complex(b.b2, 0)*z*z
+	bottom := 1 + complex(b.a1, 0)*z + complex(b.a2, 0)*z*z
+	return 20 * math.Log10(cmplx.Abs(top/bottom))
 }
 
 func peakingEQ(frequency, gainDB float64) biquad {
@@ -72,17 +107,16 @@ type filterState struct {
 }
 
 // eqReader filters decoded PCM as it reaches the audio device. A change to
-// the target coefficients blends over 50 ms, so moving a slider neither
-// restarts decoding nor puts a click in the sound.
+// the target blends over 50 ms, so moving a slider neither restarts decoding
+// nor puts a click in the sound. It blends in decibels: blended coefficients
+// swell on the way.
 type eqReader struct {
 	reader io.Reader
 	eq     *equalizer
 
 	config    *eqConfig
-	coeffs    [EQBandCount]biquad
-	steps     [EQBandCount]biquad
-	gain      float64
-	gainStep  float64
+	from      eqLevels
+	current   *eqConfig
 	remaining int
 	states    [EQBandCount]filterState
 
@@ -94,7 +128,7 @@ type eqReader struct {
 
 func newEQReader(reader io.Reader, eq *equalizer) *eqReader {
 	config := eq.target.Load()
-	return &eqReader{reader: reader, eq: eq, config: config, coeffs: config.bands, gain: config.gain}
+	return &eqReader{reader: reader, eq: eq, config: config, current: config}
 }
 
 func (r *eqReader) Read(out []byte) (int, error) {
@@ -148,17 +182,18 @@ func (r *eqReader) refreshTarget() {
 	}
 	r.config = target
 	r.remaining = eqTransitionFrames
-	r.gainStep = (target.gain - r.gain) / float64(eqTransitionFrames)
-	for i, next := range target.bands {
-		current := r.coeffs[i]
-		r.steps[i] = biquad{
-			b0: (next.b0 - current.b0) / float64(eqTransitionFrames),
-			b1: (next.b1 - current.b1) / float64(eqTransitionFrames),
-			b2: (next.b2 - current.b2) / float64(eqTransitionFrames),
-			a1: (next.a1 - current.a1) / float64(eqTransitionFrames),
-			a2: (next.a2 - current.a2) / float64(eqTransitionFrames),
-		}
+	r.from = r.current.levels
+}
+
+// blended is the levels the blend has reached.
+func (r *eqReader) blended() eqLevels {
+	to := r.config.levels
+	left := float64(r.remaining) / eqTransitionFrames
+	levels := eqLevels{cut: to.cut + (r.from.cut-to.cut)*left}
+	for i := range levels.bands {
+		levels.bands[i] = to.bands[i] + (r.from.bands[i]-to.bands[i])*left
 	}
+	return levels
 }
 
 func (r *eqReader) process(pcm []byte) {
@@ -166,40 +201,30 @@ func (r *eqReader) process(pcm []byte) {
 		frames := min(eqBlockFrames, len(pcm)/4-frame)
 		if r.remaining > 0 {
 			frames = min(frames, r.remaining)
-			for i := range r.coeffs {
-				r.coeffs[i].b0 += r.steps[i].b0 * float64(frames)
-				r.coeffs[i].b1 += r.steps[i].b1 * float64(frames)
-				r.coeffs[i].b2 += r.steps[i].b2 * float64(frames)
-				r.coeffs[i].a1 += r.steps[i].a1 * float64(frames)
-				r.coeffs[i].a2 += r.steps[i].a2 * float64(frames)
+			r.remaining -= frames
+			r.current = r.config
+			if r.remaining > 0 {
+				r.current = newEQConfig(r.blended())
 			}
-			r.gain += r.gainStep * float64(frames)
 		}
 		for i := range frames {
 			for channel := range channelCount {
 				offset := (frame+i)*4 + channel*2
 				sample := int16(uint16(pcm[offset]) | uint16(pcm[offset+1])<<8)
 				value := float64(sample) / 32768
-				for band, coeff := range r.coeffs {
+				for band, coeff := range r.current.bands {
 					state := &r.states[band]
 					output := coeff.b0*value + state.z1[channel]
 					state.z1[channel] = coeff.b1*value - coeff.a1*output + state.z2[channel]
 					state.z2[channel] = coeff.b2*value - coeff.a2*output
 					value = output
 				}
-				value *= r.gain
+				value *= r.current.gain
 				scaled := int(math.Round(value * 32768))
 				scaled = min(max(scaled, math.MinInt16), math.MaxInt16)
 				pcm[offset], pcm[offset+1] = byte(scaled), byte(scaled>>8)
 			}
 		}
 		frame += frames
-		if r.remaining > 0 {
-			r.remaining -= frames
-			if r.remaining == 0 {
-				r.coeffs = r.config.bands
-				r.gain = r.config.gain
-			}
-		}
 	}
 }

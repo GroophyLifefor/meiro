@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.21] - 2026-12-24
+
+### Fixed
+
+- **The equalizer no longer distorts loud songs.** Neighbouring bands add up, so curves such as Bass Boost went about 2 dB over what the sound can hold. Meiro now turns the whole down by the curve's true peak, which makes a raised curve a little quieter than before. The sound no longer swells for a moment while a slider moves either.
+
 ## [0.4.20] - 2026-12-24
 
 ### Changed

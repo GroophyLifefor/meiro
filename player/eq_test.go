@@ -132,3 +132,96 @@ func rmsPCM(pcm []byte) float64 {
 	}
 	return math.Sqrt(sum / float64(count))
 }
+
+// loudTone is a tone just under the loudest level a file can hold.
+func loudTone(frequency, seconds float64) []byte {
+	pcm := make([]byte, 0, int(seconds*sampleRate)*4)
+	for i := range int(seconds * sampleRate) {
+		v := int16(math.Round(32767 * 0.99 * math.Sin(2*math.Pi*frequency*float64(i)/sampleRate)))
+		pcm = append(pcm, byte(v), byte(uint16(v)>>8), byte(v), byte(uint16(v)>>8))
+	}
+	return pcm
+}
+
+// loudest is the highest sample of the left channel from a moment on.
+func loudest(pcm []byte, from float64) int {
+	peak := 0
+	for i := int(from*sampleRate) * 4; i+1 < len(pcm); i += 4 {
+		v := int(int16(uint16(pcm[i]) | uint16(pcm[i+1])<<8))
+		peak = max(peak, v, -v)
+	}
+	return peak
+}
+
+func TestEqualizerNeverRaisesALoudTone(t *testing.T) {
+	curves := map[string][]float64{
+		"bass boost": {7.5, 7, 5.5, 3.5, 1, 0, 0, 0, 0, 0},
+		"vocal":      {-2, -1.5, 0, 2.5, 4.5, 4.5, 3, 1.5, 0, -1},
+		"rock":       {5.5, 4.5, 3.5, 1.5, -1.5, -1.5, 1.5, 4, 5, 5.5},
+		"all up":     {12, 12, 12, 12, 12, 12, 12, 12, 12, 12},
+		"one up":     {0, 0, 0, 0, 12, 0, 0, 0, 0, 0},
+	}
+	for name, gains := range curves {
+		highest := 0
+		for _, frequency := range []float64{31, 40, 62, 90, 125, 250, 500, 700, 1000, 4000, 10000} {
+			reader := newEQReader(bytes.NewReader(loudTone(frequency, 0.6)), newEqualizer(gains))
+			out, err := io.ReadAll(reader)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Past the start of the tone, which is not a tone yet.
+			peak := loudest(out, 0.4)
+			highest = max(highest, peak)
+			// A clipped tone sits at the limit, a full one just under it.
+			if peak > 32767 || clipped(out) > 0 {
+				t.Errorf("%s: %v Hz clips (%d samples)", name, frequency, clipped(out))
+			}
+		}
+		if highest < 28000 {
+			t.Errorf("%s: loudest tone reaches %d, turned down more than it needs", name, highest)
+		}
+	}
+}
+
+// clipped counts runs of three samples at the limit, which a whole tone under
+// it never has, in the settled part.
+func clipped(pcm []byte) int {
+	count, run := 0, 0
+	for i := int(0.4*sampleRate) * 4; i+1 < len(pcm); i += 4 {
+		v := int16(uint16(pcm[i]) | uint16(pcm[i+1])<<8)
+		if v == math.MaxInt16 || v == math.MinInt16 {
+			run++
+			if run >= 3 {
+				count++
+			}
+		} else {
+			run = 0
+		}
+	}
+	return count
+}
+
+func TestEqualizerDoesNotSwellWhileItChanges(t *testing.T) {
+	cut := []float64{-12, -12, -12, 0, 0, 0, 0, 0, 0, 0}
+	low := []float64{12, 12, 12, 0, 0, 0, 0, 0, 0, 0}
+	one := []float64{0, 0, 0, 0, 12, 0, 0, 0, 0, 0}
+	for name, change := range map[string][2][]float64{"on": {nil, low}, "off": {low, nil}, "cut to low": {cut, low}, "cut to one": {cut, one}} {
+		for _, frequency := range []float64{31, 45, 62, 125, 500, 1000} {
+			eq := newEqualizer(change[0])
+			reader := newEQReader(bytes.NewReader(loudTone(frequency, 1)), eq)
+			before := make([]byte, sampleRate/2*4)
+			if _, err := io.ReadFull(reader, before); err != nil {
+				t.Fatal(err)
+			}
+			eq.Set(change[1])
+			after, err := io.ReadAll(reader)
+			if err != nil {
+				t.Fatal(err)
+			}
+			settled := max(loudest(before, 0.3), loudest(after, 0.3))
+			if peak := loudest(after, 0); float64(peak) > float64(settled)*1.2 {
+				t.Errorf("%s at %v Hz: swells to %d, settles at %d", name, frequency, peak, settled)
+			}
+		}
+	}
+}
