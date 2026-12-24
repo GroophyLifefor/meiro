@@ -31,6 +31,12 @@ func (p Palette) Tone(t float64) ui.Color {
 
 // toneToLightness maps an L* tone to Oklab lightness. For a grey, Oklab's
 // lightness is the cube root of luminance, which is what L* encodes.
+// spend is the palette with its chroma turned up or down.
+func (p Palette) spend(factor float64) Palette {
+	p.Chroma *= factor
+	return p
+}
+
 func toneToLightness(tone float64) float64 {
 	var y float64
 	if tone > 8 {
@@ -185,7 +191,53 @@ func (s Style) Blurb() string {
 	return "Calm and balanced"
 }
 
+// accent is how the primary colour of a hue is spent: how much more or less
+// chroma it takes in a light and in a dark theme, and its container, than the
+// style gives, and the tones they are drawn at.
+type accent struct {
+	hue                                float64
+	lightChroma, darkChroma            float64
+	container                          float64
+	light, dark, onDark, darkContainer float64
+}
+
+// accents are the hues Material's baseline tones do not suit, and the baseline
+// on either side of them. A pink at tone 40 is wine and a red at tone 80 is
+// salmon. The entries in the middle are the Pink and the Red swatch, which are
+// themselves wherever text can be read on them (a pink in a dark theme, a deep
+// red in a light one), and a bright red. A hue between two entries takes a mix
+// of them, so the hue slider has no step.
+var accents = []accent{
+	{hue: -38, lightChroma: 1, darkChroma: 1, container: 1, light: 40, dark: 80, onDark: 20, darkContainer: 30},
+	{hue: -1.04, lightChroma: 1.3, darkChroma: 1.021, container: 0.8, light: 50, dark: 72.66, onDark: 20, darkContainer: 30},
+	{hue: 12.51, lightChroma: 1.158, darkChroma: 1.3, container: 1.158, light: 29.16, dark: 58, onDark: 4, darkContainer: 29.16},
+	{hue: 25, lightChroma: 1.6, darkChroma: 1.6, container: 1.15, light: 45, dark: 67, onDark: 5, darkContainer: 30},
+	{hue: 58, lightChroma: 1, darkChroma: 1, container: 1, light: 40, dark: 80, onDark: 20, darkContainer: 30},
+}
+
+func accentOf(hue float64) accent {
+	if hue >= 360+accents[0].hue {
+		hue -= 360
+	}
+	for i := 1; i < len(accents); i++ {
+		a, b := accents[i-1], accents[i]
+		if hue < a.hue || hue > b.hue {
+			continue
+		}
+		t := (hue - a.hue) / (b.hue - a.hue)
+		mix := func(x, y float64) float64 { return x + (y-x)*t }
+		return accent{
+			hue: hue, lightChroma: mix(a.lightChroma, b.lightChroma), darkChroma: mix(a.darkChroma, b.darkChroma),
+			container: mix(a.container, b.container), light: mix(a.light, b.light), dark: mix(a.dark, b.dark),
+			onDark: mix(a.onDark, b.onDark), darkContainer: mix(a.darkContainer, b.darkContainer),
+		}
+	}
+	return accents[0]
+}
+
 type recipe struct {
+	// quiet styles have too little colour for a hue to need tones of its own.
+	quiet                    bool
 	primary                  float64
 	secondaryTurn, secondary float64
 	tertiaryTurn, tertiary   float64
@@ -199,29 +251,37 @@ func (s Style) recipe() recipe {
 	case Expressive:
 		return recipe{primary: 0.15, secondaryTurn: 40, secondary: 0.08, tertiaryTurn: 120, tertiary: 0.13, neutral: 0.014, neutralVariant: 0.028}
 	case Neutral:
-		return recipe{primary: 0.028, secondaryTurn: 0, secondary: 0.018, tertiaryTurn: 40, tertiary: 0.03, neutral: 0.006, neutralVariant: 0.012}
+		return recipe{quiet: true, primary: 0.028, secondaryTurn: 0, secondary: 0.018, tertiaryTurn: 40, tertiary: 0.03, neutral: 0.006, neutralVariant: 0.012}
 	case Monochrome:
-		return recipe{}
+		return recipe{quiet: true}
 	}
 	return recipe{primary: 0.125, secondaryTurn: 0, secondary: 0.042, tertiaryTurn: 60, tertiary: 0.07, neutral: 0.008, neutralVariant: 0.017}
 }
 
-// Palettes are the six tonal palettes a scheme draws from.
+// Palettes are the tonal palettes a scheme draws from.
 type Palettes struct {
-	Primary, Secondary, Tertiary, Neutral, NeutralVariant, Error Palette
+	Primary, PrimaryContainer, Secondary, Tertiary, Neutral, NeutralVariant, Error Palette
+
+	accent accent
 }
 
 // NewPalettes derives the palettes of a seed colour in a style.
 func NewPalettes(seed ui.Color, style Style) Palettes {
 	hue, _ := HueOf(seed)
 	r := style.recipe()
+	a := accents[0]
+	if !r.quiet {
+		a = accentOf(hue)
+	}
 	return Palettes{
-		Primary:        Palette{hue, r.primary},
-		Secondary:      Palette{math.Mod(hue+r.secondaryTurn, 360), r.secondary},
-		Tertiary:       Palette{math.Mod(hue+r.tertiaryTurn, 360), r.tertiary},
-		Neutral:        Palette{hue, r.neutral},
-		NeutralVariant: Palette{hue, r.neutralVariant},
-		Error:          Palette{29, 0.19},
+		accent:           a,
+		Primary:          Palette{hue, r.primary},
+		PrimaryContainer: Palette{hue, r.primary}.spend(a.container),
+		Secondary:        Palette{math.Mod(hue+r.secondaryTurn, 360), r.secondary},
+		Tertiary:         Palette{math.Mod(hue+r.tertiaryTurn, 360), r.tertiary},
+		Neutral:          Palette{hue, r.neutral},
+		NeutralVariant:   Palette{hue, r.neutralVariant},
+		Error:            Palette{29, 0.19},
 	}
 }
 
@@ -244,7 +304,8 @@ type Scheme struct {
 }
 
 // NewScheme builds the scheme of the palettes in a light or dark appearance.
-// Tones follow Material's baseline mapping.
+// Tones follow Material's baseline mapping, but for the primary colour of the
+// hues in accents.
 func NewScheme(p Palettes, dark bool) Scheme {
 	pick := func(light, darkTone float64) float64 {
 		if dark {
@@ -254,10 +315,15 @@ func NewScheme(p Palettes, dark bool) Scheme {
 	}
 	s := Scheme{Dark: dark}
 
-	s.Primary = p.Primary.Tone(pick(40, 80))
-	s.OnPrimary = p.Primary.Tone(pick(100, 20))
-	s.PrimaryContainer = p.Primary.Tone(pick(90, 30))
-	s.OnPrimaryContainer = p.Primary.Tone(pick(10, 90))
+	a := p.accent
+	light, onLight := p.Primary.spend(a.lightChroma).Tone(a.light), p.Primary.Tone(100)
+	darkPrimary := p.Primary.spend(a.darkChroma)
+	s.Primary, s.OnPrimary, s.InversePrimary = light, onLight, darkPrimary.Tone(a.dark)
+	if dark {
+		s.Primary, s.OnPrimary, s.InversePrimary = darkPrimary.Tone(a.dark), darkPrimary.Tone(a.onDark), light
+	}
+	s.PrimaryContainer = p.PrimaryContainer.Tone(pick(90, a.darkContainer))
+	s.OnPrimaryContainer = p.PrimaryContainer.Tone(pick(10, 90))
 
 	s.Secondary = p.Secondary.Tone(pick(40, 80))
 	s.OnSecondary = p.Secondary.Tone(pick(100, 20))
@@ -289,7 +355,6 @@ func NewScheme(p Palettes, dark bool) Scheme {
 	s.OutlineVariant = p.NeutralVariant.Tone(pick(80, 30))
 	s.InverseSurface = p.Neutral.Tone(pick(20, 90))
 	s.InverseOnSurface = p.Neutral.Tone(pick(95, 20))
-	s.InversePrimary = p.Primary.Tone(pick(80, 40))
 	s.Scrim = ui.RGB(0, 0, 0)
 	s.Shadow = ui.RGB(0, 0, 0)
 	return s

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.20] - 2026-12-24
+
+### Changed
+
+- **A new pink and a new red.** The pink among the colours is a soft one instead of magenta, and the red is a deep burgundy. An interface grown from a pink no longer turns wine in the light theme, and one grown from a red no longer turns salmon in the dark one.
+
 ## [0.4.19] - 2026-12-24
 
 ### Fixed

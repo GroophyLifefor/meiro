@@ -30,8 +30,8 @@ var swatches = []struct{ name, hex string }{
 	{"Lime", "#7a9a00"},
 	{"Amber", "#d99a00"},
 	{"Orange", "#e0620d"},
-	{"Red", "#d6323a"},
-	{"Rose", "#d81b78"},
+	{"Red", "#800f2f"},
+	{"Pink", "#f48fb1"},
 	{"Orchid", "#a73fc0"},
 }
 

@@ -1504,7 +1504,7 @@ func TestSettingsPersistAcrossRestarts(t *testing.T) {
 	if err := tt.Click("Dark"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.Click("Rose"); err != nil {
+	if err := tt.Click("Pink"); err != nil {
 		t.Fatal(err)
 	}
 	a.saver.Save(&a.settings)
@@ -1512,7 +1512,7 @@ func TestSettingsPersistAcrossRestarts(t *testing.T) {
 
 	restarted := newTestApp(t)
 	restarted.settings = settings.Load(path)
-	if restarted.settings.Mode != "dark" || restarted.settings.Seed != "#d81b78" {
+	if restarted.settings.Mode != "dark" || restarted.settings.Seed != "#f48fb1" {
 		t.Errorf("settings came back as %+v", restarted.settings)
 	}
 }
