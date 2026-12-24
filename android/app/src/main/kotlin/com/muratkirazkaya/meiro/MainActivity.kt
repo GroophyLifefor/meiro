@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         ThemeBoot.edgeToEdge(this, boot)
         val app = application as MeiroApplication
         // A sync every time the app comes to the foreground (and on start), then today's Daily Mixes are asked for. The
-        // mixes' worker runs only while the app can be seen: it stops when the app leaves the screen.
+        // mixes' worker stops when the app leaves the screen, unless music plays.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 lifecycleScope.launch {

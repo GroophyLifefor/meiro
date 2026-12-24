@@ -148,7 +148,9 @@ class W9ScreenTest {
 
     @Test fun aSwitchRowIsOneSwitchWithItsTitleAsLabel() {
         var loud = 0; var wall = 0
-        rule.setContent { MeiroTheme { SettingsScreen(MockSettings.copy(wallpaperAvailable = false), SettingsActions(onLoudness = { loud++ }, onWallpaper = { wall++ })) } }
+        val list = androidx.compose.foundation.lazy.LazyListState()
+        rule.setContent { MeiroTheme { SettingsScreen(MockSettings.copy(wallpaperAvailable = false), SettingsActions(onLoudness = { loud++ }, onWallpaper = { wall++ }), list) } }
+        rule.runOnIdle { kotlinx.coroutines.runBlocking { list.scrollToItem(12) } }
         val row = rule.onAllNodes(SemanticsMatcher("the loudness switch row") { it.config.getOrNull(SemanticsProperties.ToggleableState) != null && it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Ses seviyesini dengele" } == true })
             .fetchSemanticsNodes().single()
         assertEquals(ToggleableState.On, row.config[SemanticsProperties.ToggleableState])
@@ -158,6 +160,7 @@ class W9ScreenTest {
             .onFirst().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(1, loud)
         // The wallpaper switch is disabled below Android 12: a screen reader hears it disabled and a click does nothing.
+        rule.runOnIdle { kotlinx.coroutines.runBlocking { list.scrollToItem(4) } }
         val wallRow = rule.onAllNodes(SemanticsMatcher("the wallpaper row") { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Duvar kağıdından renk" } == true && it.config.getOrNull(SemanticsProperties.ToggleableState) != null })
             .fetchSemanticsNodes().single()
         assertTrue(wallRow.config.contains(SemanticsProperties.Disabled))

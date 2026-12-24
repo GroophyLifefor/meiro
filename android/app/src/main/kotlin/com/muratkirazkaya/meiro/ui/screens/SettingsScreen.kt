@@ -1,5 +1,13 @@
 package com.muratkirazkaya.meiro.ui.screens
 
+import com.muratkirazkaya.meiro.ui.theme.SeedColors
+import com.muratkirazkaya.meiro.ui.theme.PaletteStyle
+import com.muratkirazkaya.meiro.ui.theme.MeiroText
+import com.muratkirazkaya.meiro.ui.components.HueSlider
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.semantics.Role
 import com.muratkirazkaya.meiro.ui.components.toggleableNoIndication
 import com.muratkirazkaya.meiro.ui.components.selectableNoIndication
@@ -68,7 +76,13 @@ data class SettingsUi(
     val ytmButton: String = "Giriş",
     val theme: ThemeChoice = ThemeChoice.System,
     val wallpaper: Boolean = false,
+    /** The place of the chosen colour among the swatches; -1 when the slider chose one, or the colour comes from elsewhere. */
     val swatch: Int = 0,
+    /** The colour chosen last ("#rrggbb"): the slider stands on its hue and the palettes are drawn in it. */
+    val seed: String = SeedColors.DEFAULT,
+    val palette: PaletteStyle = PaletteStyle.TonalSpot,
+    /** "Tüm renkler kapaktan": every colour of the app grows from the cover of the song that plays. */
+    val coverApp: Boolean = false,
     val coverColor: Boolean = true,
     val loudness: Boolean = false,
     val quality: String = SettingsText.QUALITY_LOW,
@@ -119,6 +133,9 @@ class SettingsActions(
     val onTheme: (ThemeChoice) -> Unit = {},
     val onWallpaper: () -> Unit = {},
     val onSwatch: (Int) -> Unit = {},
+    val onHue: (Float) -> Unit = {},
+    val onPalette: (PaletteStyle) -> Unit = {},
+    val onCoverApp: () -> Unit = {},
     val onCoverColor: () -> Unit = {},
     val onLoudness: () -> Unit = {},
     val onQuality: () -> Unit = {},
@@ -137,16 +154,58 @@ class SettingsActions(
     val onYtdlp: () -> Unit = {},
 )
 
-/** The mock's five colour swatches (`.swatches i`). */
-val Swatches = listOf(Color(0xFF7C5CFF), Color(0xFF3B82F6), Color(0xFF10B981), Color(0xFFF59E0B), Color(0xFFEF4444))
+/** What a screen reader calls each of [SeedColors.SWATCHES]. */
+private val SwatchNames = listOf("Mor", "Çivit mavisi", "Mavi", "Gök mavisi", "Turkuaz", "Yeşil", "Limon", "Kehribar", "Turuncu", "Kırmızı", "Pembe", "Orkide")
 
-/** What a screen reader calls each of [Swatches]. */
-private val SwatchNames = listOf("Mor", "Mavi", "Yeşil", "Turuncu", "Kırmızı")
+/** The mock's `.swatches`: a round colour each, a ring around the chosen one, six in a row or as many as fit. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Swatches(chosen: Int, onSwatch: (Int) -> Unit) {
+    val c = Meiro.colors
+    FlowRow(Modifier.padding(start = 54.dp, end = 16.dp, top = 4.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp), maxItemsInEachRow = 6) {
+        SeedColors.SWATCHES.forEachIndexed { i, hex ->
+            val col = remember(hex) { Color(android.graphics.Color.parseColor(hex)) }
+            Box(
+                Modifier.size(36.dp).inv("swatch${i + 1}", bg = col, radiusDp = 18f).clip(CircleShape).background(col)
+                    .border(3.dp, if (i == chosen) c.onSurface else Color.Transparent, CircleShape)
+                    .a11y(SwatchNames[i]).selectableNoIndication(i == chosen, Role.RadioButton) { onSwatch(i) },
+            )
+        }
+    }
+}
 
+/** The mock's `.pals`: each palette as a circle of the three colours it gives [seed], with its name under it. */
+@Composable
+private fun Palettes(seed: String, chosen: PaletteStyle, onPalette: (PaletteStyle) -> Unit) {
+    val c = Meiro.colors
+    val dark = Meiro.dark
+    Row(Modifier.fillMaxWidth().padding(start = 46.dp, end = 8.dp, top = 6.dp, bottom = 10.dp)) {
+        for (style in PaletteStyle.entries) {
+            val key = "pal${style.ordinal + 1}"
+            val on = style == chosen
+            Column(Modifier.weight(1f).inv("$key.btn").selectableNoIndication(on, Role.RadioButton) { onPalette(style) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                val colours = remember(seed, dark) { SeedColors.preview(seed, style, dark) }
+                Box(
+                    Modifier.size(44.dp).inv(key, radiusDp = 22f).clip(CircleShape)
+                        .drawBehind {
+                            if (colours.size < 3) return@drawBehind
+                            drawArc(colours[0], 180f, 180f, true)
+                            drawArc(colours[1], 90f, 90f, true)
+                            drawArc(colours[2], 0f, 90f, true)
+                        }
+                        .border(3.dp, if (on) c.onSurface else Color.Transparent, CircleShape),
+                )
+                MText(style.label, PaletteText, if (on) c.onSurface else c.onSurfaceVariant, "$key.name", Modifier.padding(top = 4.dp), maxLines = 1)
+            }
+        }
+    }
+}
+
+private val PaletteText = MeiroText(12f, 500, 16f, 0.2f)
 
 /**
  * Mock screen `settings` ("Ayarlar"): Hesaplar (Meiro account, server, YouTube Music, Last.fm), Görünüm (theme, the
- * wallpaper colour and the swatches, the colour from the cover), Çalma (loudness, source order, quality on mobile data),
+ * wallpaper colour, the swatches, the hue slider and the palettes, the colour from the cover), Çalma (loudness, source order, quality on mobile data),
  * Öneriler (recommend songs, new artists, Daily mix), İndirme ve depolama (Wi-Fi only, the four caches), Geçmiş and
  * Hakkında (feedback, credit, version, yt-dlp).
  */
@@ -178,19 +237,14 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions = SettingsActions(),
                     toggle = RowToggle("wallpaper.switch", ui.wallpaper && ui.wallpaperAvailable, actions.onWallpaper, enabled = ui.wallpaperAvailable),
                 )
             }
-            item(key = "swatches") {
-                Row(Modifier.padding(start = 54.dp, end = 16.dp, top = 4.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
-                    Swatches.forEachIndexed { i, col ->
-                        Box(
-                            Modifier.size(36.dp).inv("swatch${i + 1}", bg = col, radiusDp = 18f).clip(CircleShape).background(col)
-                                .border(3.dp, if (i == ui.swatch) c.onSurface else Color.Transparent, CircleShape)
-                                .a11y(SwatchNames[i]).selectableNoIndication(i == ui.swatch, Role.RadioButton) { actions.onSwatch(i) },
-                        )
-                    }
-                }
-            }
+            item(key = "swatches") { Swatches(ui.swatch, actions.onSwatch) }
+            item(key = "hue") { HueSlider("hue", remember(ui.seed) { SeedColors.hueOf(ui.seed) }, actions.onHue, Modifier.padding(start = 54.dp, end = 16.dp)) }
+            item(key = "palettes") { Palettes(ui.seed, ui.palette, actions.onPalette) }
             item(key = "coverColor") {
                 SettingRow("coverColor", null, "Rengi kapaktan al", "Oynatıcı çalan şarkının kapağına göre renklenir.", toggle = RowToggle("coverColor.switch", ui.coverColor, actions.onCoverColor))
+            }
+            item(key = "coverApp") {
+                SettingRow("coverApp", null, "Tüm renkler kapaktan", "Uygulama çalan şarkının kapağına göre renklenir.", toggle = RowToggle("coverApp.switch", ui.coverApp, actions.onCoverApp))
             }
             item(key = "g3") { Group("group3", "Çalma") }
             item(key = "loudness") { SettingRow("loudness", MeiroIcons.Volume, "Ses seviyesini dengele", null, toggle = RowToggle("loudness.switch", ui.loudness, actions.onLoudness)) }

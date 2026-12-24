@@ -275,9 +275,17 @@
   .seg button{flex:1; border:0; background:transparent; font-size:13px; font-weight:500}
   .seg button+button{border-left:1px solid var(--outline)}
   .seg button.on{background:var(--secondary-container); color:var(--on-secondary-container)}
-  .swatches{display:flex; gap:10px; padding:4px 16px 10px}
+  .swatches{display:flex; flex-wrap:wrap; gap:10px; padding:4px 16px 10px}
   .swatches i{width:36px; height:36px; border-radius:50%; display:block; border:3px solid transparent}
   .swatches i.on{border-color:var(--on-surface)}
+  .hue{position:relative; height:32px; margin:0 16px 0 54px}
+  .hue i{position:absolute; left:0; right:0; top:8px; height:16px; border-radius:8px}
+  .hue b{position:absolute; top:2px; width:6px; height:28px; border-radius:3px; background:var(--on-surface)}
+  .pals{display:flex; padding:6px 8px 10px 46px}
+  .pals button{flex:1; min-width:0; border:0; padding:0; background:transparent; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; line-height:16px; font-weight:500; letter-spacing:.2px; color:var(--on-surface-variant)}
+  .pals i{width:44px; height:44px; border-radius:50%; border:3px solid transparent; background-origin:border-box}
+  .pals button.on{color:var(--on-surface)}
+  .pals button.on i{border-color:var(--on-surface)}
   .slider{flex:none; width:120px; height:4px; border-radius:2px; background:var(--surface-container-highest); position:relative}
   .slider i{position:absolute; left:0; top:0; bottom:0; border-radius:2px; background:var(--primary)}
   .slider b{position:absolute; top:-8px; width:4px; height:20px; border-radius:2px; background:var(--primary)}
@@ -644,7 +652,7 @@ const st = {
   // lyr: the lyrics sheet's loading ('loading') and "not following" ('away') states.
   pl:null, lyr:'',
   // The playlist page's search (plSearch, plQ) and order (plSort: a PLSORT index, plDesc: reversed); the colour (seed, wall).
-  plSearch:false, plQ:'', plSort:0, plDesc:false, plEdit:false, libSort:0, dlFail:false, allKept:false, recent:[], held:[], seed:'#7c5cff', wall:false,
+  plSearch:false, plQ:'', plSort:0, plDesc:false, plEdit:false, libSort:0, dlFail:false, allKept:false, recent:[], held:[], seed:'#7c5cff', wall:false, pal:0, coverApp:false,
   // The sign-in screen: what is typed, "Giriş yapılıyor…" while it waits, and why it failed (err, until the next edit).
   signin:{srv:'meiro.muratkirazkaya.com', email:'murat@', pw:'••••••••', busy:false, err:''}
 };
@@ -940,8 +948,12 @@ V.settings = () => {
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Duvar kağıdından renk</b><span>Android 12+ için. Kapalıyken aşağıdaki renk.</span></div>' + '<span class="sw' + (st.wall ? ' on' : '') + '" data-act="wall"></span>' + '</div>' +
     // A swatch is the colour every role grows from (the desktop's seed); choosing one turns the wallpaper's off. The mock
     // only moves the ring: the app redraws itself in the colour (the first one is the mock's own palette).
-    '<div class="swatches" style="padding-left:54px">' + ['#7c5cff','#3b82f6','#10b981','#f59e0b','#ef4444'].map(c => '<i data-act="swatch" data-c="' + c + '" style="background:' + c + '"' + (!st.wall && st.seed === c ? ' class="on"' : '') + '></i>').join('') + '</div>' +
+    '<div class="swatches" style="padding-left:54px">' + ['#7c5cff','#4c5ed6','#1b6ef3','#0288d1','#00897b','#2e8b3a','#7a9a00','#d99a00','#e0620d','#800f2f','#f48fb1','#a73fc0'].map(c => '<i data-act="swatch" data-c="' + c + '" style="background:' + c + '"' + (!st.wall && !st.coverApp && st.seed === c ? ' class="on"' : '') + '></i>').join('') + '</div>' +
+    // Any other hue (the bar is Oklch, tone 55, as the app draws it), and how boldly the colour is used (the desktop's palettes).
+    '<div class="hue"><i style="background:linear-gradient(90deg,#c55b80,#c95b68,#ca5f4f,#c66434,#bf6c0d,#b07600,#a17f00,#908700,#7a8f12,#5d9638,#369a54,#009b70,#009986,#009797,#0094a7,#0091b8,#018dce,#4485d6,#637dd7,#7c75d4,#916ecb,#a367bd,#b262ab,#bd5d97,#c55b80)"></i><b style="left:calc((100% - 6px) * .795)"></b></div>' +
+    '<div class="pals">' + [['Dengeli','#634d9d','#b9b4cd','#c88da6'],['Canlı','#6334c4','#c0afdf','#cf7f9c'],['Renkli','#6247ad','#cfa9d2','#c6863f'],['Soluk','#615d6d','#b9b7be','#a9999f'],['Gri','#5e5e5e','#b9b9b9','#9e9e9e']].map((p, i) => '<button data-act="pal" data-n="' + i + '"' + (st.pal === i ? ' class="on"' : '') + '><i style="background-image:conic-gradient(from 270deg,' + p[1] + ' 50%,' + p[3] + ' 50% 75%,' + p[2] + ' 75%)"></i><span>' + p[0] + '</span></button>').join('') + '</div>' +
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Rengi kapaktan al</b><span>Oynatıcı çalan şarkının kapağına göre renklenir.</span></div>' + sw(true) + '</div>' +
+    '<div class="srow"><span style="width:24px"></span><div class="k"><b>Tüm renkler kapaktan</b><span>Uygulama çalan şarkının kapağına göre renklenir.</span></div>' + '<span class="sw' + (st.coverApp ? ' on' : '') + '" data-act="coverapp"></span>' + '</div>' +
     '<div class="sgroup">Çalma</div>' +
     '<div class="srow">' + I('volume') + '<div class="k"><b>Ses seviyesini dengele</b></div>' + sw(true) + '</div>' +
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Mobil veride ses kalitesi</b><span>Mobil veride düşük (en çok ≈ 70 kbps). Wi-Fi\'de en yüksek. Şarkı başlarken seçilir.</span></div><button class="btn text">Değiştir</button></div>' +
@@ -1703,8 +1715,10 @@ document.addEventListener('click', e => {
     // Android's share sheet with the album's YouTube Music link (the desktop's "Copy link"); nothing to show here.
     case 'share': break;
     // The app takes its colours from the wallpaper (Android 12+) or from the chosen swatch.
-    case 'wall': st.wall = !st.wall; render(); break;
-    case 'swatch': st.seed = el.dataset.c; st.wall = false; render(); break;
+    case 'wall': st.wall = !st.wall; st.coverApp = false; render(); break;
+    case 'swatch': st.seed = el.dataset.c; st.wall = st.coverApp = false; render(); break;
+    case 'pal': st.pal = +el.dataset.n; st.wall = false; render(); break;
+    case 'coverapp': st.coverApp = !st.coverApp; st.wall = false; render(); break;
     case 'open-mix': navSlide(1, () => { st.smix = null; st.slist = null; st.stack.push('mix'); render(); $('content').scrollTop = 0; }); break;
     case 'open-smix': navSlide(1, () => { st.smix = +el.dataset.n; st.slist = null; st.stack.push('mix'); render(); $('content').scrollTop = 0; }); break;
     case 'open-slist': navSlide(1, () => { st.slist = +el.dataset.n; st.stack.push('mix'); render(); $('content').scrollTop = 0; }); break;

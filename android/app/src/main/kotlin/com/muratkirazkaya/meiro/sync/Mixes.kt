@@ -5,6 +5,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -175,7 +178,7 @@ class MixTimeoutException(minutes: Long) : IOException("the mix's run took longe
  * The one worker that makes the server's Daily Mixes on this phone (`refreshMixes`, `buildMixes`). It asks for the
  * day's mixes and, while the server makes them, leases its tasks [LEASE] at a time, fetches each page through [pages]
  * after a pause of [pauseMs], sends the answer, and asks again until they are ready. It runs only while the app is
- * visible ([setVisible]), never twice at once, not once today's are ready, and not for [RETRY_AFTER_MS] after a run
+ * visible ([setVisible]) or music plays ([followPlayback]), never twice at once, not once today's are ready, and not for [RETRY_AFTER_MS] after a run
  * stopped on an error: [FAILURES_IN_A_ROW] YouTube requests failing one after another, the server out of reach, or the
  * server's own failure. Asked with the time zone [tz], a server that makes more lists says where each stands: the run
  * then goes on while any of them is made, reads them again after each batch of answers, and once all are ready a
@@ -213,24 +216,40 @@ class MixWorker(
 
     private var job: Job? = null
     private var visible = false
+    private var playing = false
 
     /** Whether a run is on its way. */
     val busy: Boolean @Synchronized get() = job?.isActive == true
 
-    /** The app came to the front ([on]) or left it: a run never goes on while the app cannot be seen. */
+    /** The app came to the front ([on]) or left it: a run goes on without being seen only while music plays. */
     @Synchronized fun setVisible(on: Boolean) {
         visible = on
-        if (!on) stopRun()
+        if (!visible && !playing) stopRun()
+    }
+
+    @Synchronized private fun setPlaying(on: Boolean) {
+        playing = on
+        if (!visible && !playing) stopRun()
+    }
+
+    /**
+     * Goes on with the mixes behind the other apps and a dark screen while music plays: Android keeps the app awake then.
+     * [music] says whether it does. A pause ends it only after [PAUSE_GRACE_MS], so a short one cuts no page off.
+     */
+    suspend fun followPlayback(music: Flow<Boolean>) = music.distinctUntilChanged().collectLatest { on ->
+        if (!on) { if (playing) delay(PAUSE_GRACE_MS); setPlaying(false); return@collectLatest }
+        setPlaying(true)
+        while (true) { refresh("playing"); delay(ASK_WHILE_PLAYING_MS) }
     }
 
     /**
      * Asks for today's mixes and, while the server makes them, does the fetching it asks for. Does nothing while the app
-     * is not visible, without a session, while a run is on its way, once today's are ready (with the server's other
+     * is neither visible nor playing, without a session, while a run is on its way, once today's are ready (with the server's other
      * lists: until [RECHECK_EVERY_MS] after they were last asked), and until the retry time after a run stopped on an
      * error. Says whether a run started.
      */
     @Synchronized fun refresh(reason: String): Boolean {
-        if (!visible || job?.isActive == true) return false
+        if ((!visible && !playing) || job?.isActive == true) return false
         val c = client() ?: return false
         val s = _state.value
         val day = today()
@@ -385,6 +404,10 @@ class MixWorker(
         const val TIMEOUT_MS = 60 * 60_000L
         /** How often a phone whose lists are all ready asks again: the Daylist of the next time of day, a new week. */
         const val RECHECK_EVERY_MS = 30 * 60_000L
+
+        /** How often the lists are looked at while music plays, as Home does while it shows. */
+        const val ASK_WHILE_PLAYING_MS = 60_000L
+        const val PAUSE_GRACE_MS = 30_000L
 
         const val FAILED_MESSAGE = "Bugünün mix'leri hazırlanamadı."
 

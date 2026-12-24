@@ -1010,6 +1010,12 @@ Device proof (`build/check/feedback/device/`, headless emulator without DNS, mei
 Checks: 941 unit tests, renders with mock comparison, lint, assembleDebug. The first run found the log's `flush` giving up while its queue was full, which left the newest lines out of what is sent; it now waits for a place.
 Not verified: a real phone, sending from the phone to the live server, a photo of a real camera (its turn is tested with made-up files).
 
+## 0.3.2: the app's colours, and the mixes under music (2026-12-24)
+
+versionName 0.3.2, versionCode 9; the APK is `build/apk/Meiro-0.3.2.apk` (not in git).
+Two friends' notes asked for better colours. `SeedColors` now has the desktop's 12 swatches, its five palettes (`PaletteStyle`) and its hue slider (`fromHue`), and a table of accents: the pinks and the reds get tones and chroma of their own (`accents` in the desktop's `m3/color.go`, the same numbers), because a pink at tone 40 is wine and a red at tone 80 salmon. Murat chose the pink (#F48FB1, the primary colour itself in the dark theme) and the red (#800F2F, itself in the light one). `M6hMappingTest` holds values printed by the desktop's code. "Tüm renkler kapaktan" (off by default) grows every colour from the cover that plays. A colour, the wallpaper and the cover exclude each other. The mock's settings screen changed first, `tools/mockref` was run in full (a run with `--only settings` leaves another tab lit in the bar).
+The mixes and the import go on with the app off the screen while music plays: `MixWorker.followPlayback` asks once a minute and stops 30 s after the music does.
+
 ## 0.3.1: the lengths the songs of the lists lack (2026-12-24)
 
 versionName 0.3.1, versionCode 8; the APK is `build/apk/Meiro-0.3.1.apk` (not in git).

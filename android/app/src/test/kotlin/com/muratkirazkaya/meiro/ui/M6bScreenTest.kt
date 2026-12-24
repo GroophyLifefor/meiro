@@ -138,10 +138,10 @@ class M6bScreenTest {
     @Test fun settingsDark() = checkScreen(rule, "settings", "dark") { settings(rememberLazyListState()) }
     @Test fun settingsScrolled1Light() = scrolled("settings", "settings-scrolled1", "light", 500, settings)
     @Test fun settingsScrolled1Dark() = scrolled("settings", "settings-scrolled1", "dark", 500, settings)
-    @Test fun settingsScrolled2Light() = scrolled("settings", "settings-scrolled2", "light", 1000, settings)
-    @Test fun settingsScrolled2Dark() = scrolled("settings", "settings-scrolled2", "dark", 1000, settings)
-    @Test fun settingsScrolled3Light() = scrolled("settings", "settings-scrolled3", "light", 1446, settings)
-    @Test fun settingsScrolled3Dark() = scrolled("settings", "settings-scrolled3", "dark", 1446, settings)
+    @Test fun settingsScrolled2Light() = scrolled("settings", "settings-scrolled2", "light", 1080, settings)
+    @Test fun settingsScrolled2Dark() = scrolled("settings", "settings-scrolled2", "dark", 1080, settings)
+    @Test fun settingsScrolled3Light() = scrolled("settings", "settings-scrolled3", "light", 1682, settings)
+    @Test fun settingsScrolled3Dark() = scrolled("settings", "settings-scrolled3", "dark", 1682, settings)
 
     /** The account sheet over the playlist page (the mock opens it there, Kütüphane selected). */
     private fun account(theme: String) = checkScreen(rule, "account", theme) {

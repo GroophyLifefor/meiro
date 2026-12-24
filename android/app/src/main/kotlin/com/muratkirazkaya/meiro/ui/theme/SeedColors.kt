@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import kotlin.math.atan2
 import kotlin.math.cbrt
 import kotlin.math.cos
@@ -13,24 +14,59 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** The desktop's `m3.Style` and its `recipe`: how loud the seed is, and how far the other palettes turn away from it. */
+enum class PaletteStyle(
+    val label: String, internal val primary: Double, internal val secondaryTurn: Int, internal val secondary: Double,
+    internal val tertiaryTurn: Int, internal val tertiary: Double, internal val neutral: Double, internal val neutralVariant: Double,
+    /** Too little colour for a hue to need tones of its own. */
+    internal val quiet: Boolean = false,
+) {
+    TonalSpot("Dengeli", 0.125, 0, 0.042, 60, 0.07, 0.008, 0.017),
+    Vibrant("Canlı", 0.19, 18, 0.085, 60, 0.12, 0.016, 0.03),
+    Expressive("Renkli", 0.15, 40, 0.08, 120, 0.13, 0.014, 0.028),
+    Neutral("Soluk", 0.028, 0, 0.018, 40, 0.03, 0.006, 0.012, quiet = true),
+    Monochrome("Gri", 0.0, 0, 0.0, 0, 0.0, 0.0, 0.0, quiet = true),
+}
+
 /**
  * M6h: the colour the app grows from ("Duvar kağıdından renk" and the swatches of the settings). The mock's first
  * swatch is the mock's own palette ([LightMeiroColors]/[DarkMeiroColors], generated from `tokens.json`); another swatch
- * builds every Material role from its seed as the desktop's `m3` package does (`NewPalettes` with the tonal-spot style,
+ * or a hue of the slider builds every Material role from its seed as the desktop's `m3` package does (`NewPalettes`,
  * `NewScheme`: tonal palettes in Oklch); the wallpaper's colours come from Android (12+). The mock's own colours with no
  * Material role (the scrim, the page around the phone, the sign-in frame) stay as the tokens give them.
  */
 object SeedColors {
-    /** The mock's swatches, in its order; the first is the mock's own palette. */
-    val SWATCHES: List<String> = listOf("#7c5cff", "#3b82f6", "#10b981", "#f59e0b", "#ef4444")
+    /** The mock's swatches, in its order: the first is the mock's own palette, the others are the desktop's. */
+    val SWATCHES: List<String> = listOf(
+        "#7c5cff", "#4c5ed6", "#1b6ef3", "#0288d1", "#00897b", "#2e8b3a", "#7a9a00", "#d99a00", "#e0620d", "#800f2f", "#f48fb1", "#a73fc0",
+    )
     val DEFAULT: String = SWATCHES.first()
 
-    /** The colours of [seed] (a "#rrggbb" swatch) for the light or dark theme; the default seed is the mock's palette. */
-    fun of(seed: String, dark: Boolean): MeiroColors {
+    /** The colours of [seed] ("#rrggbb") in [style] for the light or dark theme; the default seed and style are the mock's palette. */
+    fun of(seed: String, dark: Boolean, style: PaletteStyle = PaletteStyle.TonalSpot): MeiroColors {
         val base = if (dark) DarkMeiroColors else LightMeiroColors
-        if (seed.equals(DEFAULT, ignoreCase = true)) return base
+        if (seed.equals(DEFAULT, ignoreCase = true) && style == PaletteStyle.TonalSpot) return base
         val rgb = parse(seed) ?: return base
-        return scheme(rgb, dark, base)
+        return scheme(rgb, dark, base, style)
+    }
+
+    /** `SeedHex(FromHue(hue))`: a vivid colour of a hue, what the hue slider chooses. */
+    fun fromHue(hue: Float): String = hex(Palette(hue.toDouble(), 0.14).tone(55.0))
+
+    fun hex(c: Color): String = "#%06x".format(java.util.Locale.ROOT, c.toArgb() and 0xFFFFFF)
+
+    /** The hue of [seed] in degrees, 0 for what is no colour. */
+    fun hueOf(seed: String): Float = parse(seed)?.let { hueOf(it).toFloat() } ?: 0f
+
+    /** The colours [style] gives [seed], as its choice in the settings shows them: the primary, the secondary and the tertiary one. */
+    fun preview(seed: String, style: PaletteStyle, dark: Boolean): List<Color> {
+        val hue = parse(seed)?.let(::hueOf) ?: return emptyList()
+        val a = if (style.quiet) ACCENTS.first() else accentOf(hue)
+        return listOf(
+            Palette(hue, style.primary * a.chroma(dark)).tone(a.tone(dark)),
+            Palette((hue + style.secondaryTurn) % 360, style.secondary).tone(if (dark) 60.0 else 75.0),
+            Palette((hue + style.tertiaryTurn) % 360, style.tertiary).tone(if (dark) 70.0 else 65.0),
+        )
     }
 
     /** Android's wallpaper colours (Android 12+), or null below it. */
@@ -60,19 +96,50 @@ object SeedColors {
         fun tone(t: Double): Color = oklchToColor(toneToLightness(t.coerceIn(0.0, 100.0)), chroma, hue)
     }
 
-    /** `NewScheme(NewPalettes(seed, TonalSpot), dark)` in the app's roles. */
-    fun scheme(rgb: Int, dark: Boolean, base: MeiroColors): MeiroColors {
+    /** `accent`: how the primary colour of a hue is spent, the chroma it takes in each theme and its container, and the tones they are drawn at. */
+    private data class Accent(
+        val hue: Double, val lightChroma: Double, val darkChroma: Double, val container: Double,
+        val light: Double, val dark: Double, val onDark: Double, val darkContainer: Double,
+    ) {
+        fun tone(isDark: Boolean) = if (isDark) dark else light
+        fun chroma(isDark: Boolean) = if (isDark) darkChroma else lightChroma
+    }
+
+    /** `accents`: the Pink and the Red swatch, themselves wherever text can be read on them, a bright red, and the baseline around them. */
+    private val ACCENTS = listOf(
+        Accent(-38.0, 1.0, 1.0, 1.0, 40.0, 80.0, 20.0, 30.0),
+        Accent(-1.04, 1.3, 1.021, 0.8, 50.0, 72.66, 20.0, 30.0),
+        Accent(12.51, 1.158, 1.3, 1.158, 29.16, 58.0, 4.0, 29.16),
+        Accent(25.0, 1.6, 1.6, 1.15, 45.0, 67.0, 5.0, 30.0),
+        Accent(58.0, 1.0, 1.0, 1.0, 40.0, 80.0, 20.0, 30.0),
+    )
+
+    private fun accentOf(hue: Double): Accent {
+        val h = if (hue >= 360 + ACCENTS.first().hue) hue - 360 else hue
+        val (a, b) = ACCENTS.zipWithNext().firstOrNull { (a, b) -> h in a.hue..b.hue } ?: return ACCENTS.first()
+        val t = (h - a.hue) / (b.hue - a.hue)
+        fun mix(of: (Accent) -> Double) = of(a) + (of(b) - of(a)) * t
+        return Accent(
+            h, mix(Accent::lightChroma), mix(Accent::darkChroma), mix(Accent::container),
+            mix(Accent::light), mix(Accent::dark), mix(Accent::onDark), mix(Accent::darkContainer),
+        )
+    }
+
+    /** `NewScheme(NewPalettes(seed, style), dark)` in the app's roles. */
+    fun scheme(rgb: Int, dark: Boolean, base: MeiroColors, style: PaletteStyle = PaletteStyle.TonalSpot): MeiroColors {
         val hue = hueOf(rgb)
-        val primary = Palette(hue, 0.125)
-        val secondary = Palette(hue, 0.042)
-        val tertiary = Palette((hue + 60) % 360, 0.07)
-        val neutral = Palette(hue, 0.008)
-        val variant = Palette(hue, 0.017)
+        val accent = if (style.quiet) ACCENTS.first() else accentOf(hue)
+        val primary = Palette(hue, style.primary * accent.chroma(dark))
+        val container = Palette(hue, style.primary * accent.container)
+        val secondary = Palette((hue + style.secondaryTurn) % 360, style.secondary)
+        val tertiary = Palette((hue + style.tertiaryTurn) % 360, style.tertiary)
+        val neutral = Palette(hue, style.neutral)
+        val variant = Palette(hue, style.neutralVariant)
         val error = Palette(29.0, 0.19)
         fun pick(light: Int, darkTone: Int) = (if (dark) darkTone else light).toDouble()
         return base.copyRoles(
-            primary = primary.tone(pick(40, 80)), onPrimary = primary.tone(pick(100, 20)),
-            primaryContainer = primary.tone(pick(90, 30)), onPrimaryContainer = primary.tone(pick(10, 90)),
+            primary = primary.tone(accent.tone(dark)), onPrimary = primary.tone(if (dark) accent.onDark else 100.0),
+            primaryContainer = container.tone(if (dark) accent.darkContainer else 90.0), onPrimaryContainer = container.tone(pick(10, 90)),
             secondaryContainer = secondary.tone(pick(90, 30)), onSecondaryContainer = secondary.tone(pick(10, 90)),
             tertiaryContainer = tertiary.tone(pick(90, 30)), onTertiaryContainer = tertiary.tone(pick(10, 90)),
             error = error.tone(pick(40, 80)), errorContainer = error.tone(pick(90, 30)), onErrorContainer = error.tone(pick(10, 90)),

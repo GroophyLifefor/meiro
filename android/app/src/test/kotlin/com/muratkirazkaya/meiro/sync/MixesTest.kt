@@ -331,6 +331,36 @@ class MixWorkerTest {
         assertFalse(w.refresh("ready"))
     }
 
+    /** The app leaves the screen while music plays: the run goes on, survives a short pause and ends a while after the music. */
+    @Test fun musicKeepsTheRunGoingWithTheAppOffTheScreen() = kotlinx.coroutines.test.runTest {
+        val s = server(*tasks(2)).also { it.leasesExpire = true }
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val slow = object : MixPages {
+            override suspend fun related(videoId: String): String { gate.await(); return "{}" }
+            override suspend fun search(query: String): String { gate.await(); return "{}" }
+            override suspend fun artist(browseId: String): String { gate.await(); return "{}" }
+            override suspend fun album(browseId: String): String { gate.await(); return "{}" }
+        }
+        val w = MixWorker(CoroutineScope(SupervisorJob() + Dispatchers.IO), { MeiroClient(s.url, "TOKEN") }, slow, { "2026-12-17" }, 0)
+        val music = kotlinx.coroutines.flow.MutableStateFlow(false)
+        backgroundScope.launch { w.followPlayback(music) }
+        fun after(ms: Long) { testScheduler.advanceTimeBy(ms); testScheduler.runCurrent() }
+        after(1); assertFalse(w.busy)
+        // Playing with the app not on the screen starts a run by itself, and leaving the screen does not end it.
+        music.value = true; after(1); assertTrue(w.busy)
+        w.setVisible(true); w.setVisible(false); assertTrue(w.busy)
+        music.value = false; after(MixWorker.PAUSE_GRACE_MS - 1_000); assertTrue("a short pause", w.busy)
+        music.value = true; after(MixWorker.PAUSE_GRACE_MS * 2); assertTrue("the music went on", w.busy)
+        music.value = false; after(MixWorker.PAUSE_GRACE_MS + 1)
+        w.settle(); assertFalse("the music ended", w.busy); assertFalse(w.refresh("hidden"))
+        // The music ending does not stop a run the listener can see.
+        w.setVisible(true); assertTrue(w.refresh("home"))
+        music.value = true; after(1); music.value = false; after(MixWorker.PAUSE_GRACE_MS + 1)
+        assertTrue(w.busy)
+        gate.complete(Unit); w.settle()
+        assertEquals(MixStatus.READY, w.state.value.status)
+    }
+
     @Test fun aNewDayAsksAgain() {
         val s = server(*tasks(1))
         val r = Rig(s)

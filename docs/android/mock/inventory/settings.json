@@ -10,7 +10,7 @@
   "dark"
  ],
  "note": "bbox is relative to the phone screen (#box), CSS px, rounded to 0.5. offscreen=true: below/right of a scroll container viewport (natural position at scrollTop 0). color/backgroundColor/borderColor/fill carry per-theme values.",
- "elementCount": 126,
+ "elementCount": 154,
  "elements": [
   {
    "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
@@ -1758,8 +1758,8 @@
      "dark": "rgb(226, 226, 231)"
     },
     "backgroundColor": {
-     "light": "rgb(59, 130, 246)",
-     "dark": "rgb(59, 130, 246)"
+     "light": "rgb(76, 94, 214)",
+     "dark": "rgb(76, 94, 214)"
     },
     "borderColor": {
      "light": "rgba(0, 0, 0, 0)",
@@ -1809,8 +1809,8 @@
      "dark": "rgb(226, 226, 231)"
     },
     "backgroundColor": {
-     "light": "rgb(16, 185, 129)",
-     "dark": "rgb(16, 185, 129)"
+     "light": "rgb(27, 110, 243)",
+     "dark": "rgb(27, 110, 243)"
     },
     "borderColor": {
      "light": "rgba(0, 0, 0, 0)",
@@ -1860,8 +1860,8 @@
      "dark": "rgb(226, 226, 231)"
     },
     "backgroundColor": {
-     "light": "rgb(245, 158, 11)",
-     "dark": "rgb(245, 158, 11)"
+     "light": "rgb(2, 136, 209)",
+     "dark": "rgb(2, 136, 209)"
     },
     "borderColor": {
      "light": "rgba(0, 0, 0, 0)",
@@ -1911,8 +1911,8 @@
      "dark": "rgb(226, 226, 231)"
     },
     "backgroundColor": {
-     "light": "rgb(239, 68, 68)",
-     "dark": "rgb(239, 68, 68)"
+     "light": "rgb(0, 137, 123)",
+     "dark": "rgb(0, 137, 123)"
     },
     "borderColor": {
      "light": "rgba(0, 0, 0, 0)",
@@ -1930,7 +1930,1233 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(11)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i:nth-child(6)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 284,
+    "y": 590,
+    "w": 36,
+    "h": 36
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(46, 139, 58)",
+     "dark": "rgb(46, 139, 58)"
+    },
+    "borderColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i:nth-child(7)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 636,
+    "w": 36,
+    "h": 36
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(122, 154, 0)",
+     "dark": "rgb(122, 154, 0)"
+    },
+    "borderColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i:nth-child(8)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 100,
+    "y": 636,
+    "w": 36,
+    "h": 36
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(217, 154, 0)",
+     "dark": "rgb(217, 154, 0)"
+    },
+    "borderColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i:nth-child(9)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 146,
+    "y": 636,
+    "w": 36,
+    "h": 36
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(224, 98, 13)",
+     "dark": "rgb(224, 98, 13)"
+    },
+    "borderColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i:nth-child(10)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 192,
+    "y": 636,
+    "w": 36,
+    "h": 36
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(128, 15, 47)",
+     "dark": "rgb(128, 15, 47)"
+    },
+    "borderColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i:nth-child(11)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 238,
+    "y": 636,
+    "w": 36,
+    "h": 36
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(244, 143, 177)",
+     "dark": "rgb(244, 143, 177)"
+    },
+    "borderColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.swatches:nth-child(10)>i:nth-child(12)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 284,
+    "y": 636,
+    "w": 36,
+    "h": 36
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(167, 63, 192)",
+     "dark": "rgb(167, 63, 192)"
+    },
+    "borderColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hue:nth-child(11)>i:nth-child(1)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 690,
+    "w": 300,
+    "h": 16
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "8px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.hue:nth-child(11)>b:nth-child(2)",
+   "tag": "b",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 287.5,
+    "y": 684,
+    "w": 6,
+    "h": 28
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "700",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "3px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button.on:nth-child(1)",
+   "tag": "button",
+   "classes": [
+    "on"
+   ],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 46,
+    "y": 720,
+    "w": 63,
+    "h": 64
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button.on:nth-child(1)>i:nth-child(1)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 55.5,
+    "y": 720,
+    "w": 44,
+    "h": 44
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button.on:nth-child(1)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Dengeli",
+   "icon": null,
+   "bbox": {
+    "x": 55.5,
+    "y": 768,
+    "w": 44.5,
+    "h": 16
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(2)",
+   "tag": "button",
+   "classes": [],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 109,
+    "y": 720,
+    "w": 63,
+    "h": 64
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(2)>i:nth-child(1)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 119,
+    "y": 720,
+    "w": 44,
+    "h": 44
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(2)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Canlı",
+   "icon": null,
+   "bbox": {
+    "x": 126,
+    "y": 768,
+    "w": 30,
+    "h": 16
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(3)",
+   "tag": "button",
+   "classes": [],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 172.5,
+    "y": 720,
+    "w": 63,
+    "h": 64
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(3)>i:nth-child(1)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 182,
+    "y": 720,
+    "w": 44,
+    "h": 44
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(3)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Renkli",
+   "icon": null,
+   "bbox": {
+    "x": 186.5,
+    "y": 768,
+    "w": 35,
+    "h": 16
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(4)",
+   "tag": "button",
+   "classes": [],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 235.5,
+    "y": 720,
+    "w": 63,
+    "h": 64
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(4)>i:nth-child(1)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 245,
+    "y": 720,
+    "w": 44,
+    "h": 44
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(4)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Soluk",
+   "icon": null,
+   "bbox": {
+    "x": 251.5,
+    "y": 768,
+    "w": 31,
+    "h": 16
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(5)",
+   "tag": "button",
+   "classes": [],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 299,
+    "y": 720,
+    "w": 63,
+    "h": 64
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(5)>i:nth-child(1)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 308.5,
+    "y": 720,
+    "w": 44,
+    "h": 44
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "3px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.pals:nth-child(12)>button:nth-child(5)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Gri",
+   "icon": null,
+   "bbox": {
+    "x": 321.5,
+    "y": 768,
+    "w": 17.5,
+    "h": 16
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "500",
+    "lineHeight": "16px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(13)>div.k:nth-child(2)>b:nth-child(1)",
    "tag": "b",
    "classes": [],
    "kind": "text",
@@ -1940,11 +3166,11 @@
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 646,
+    "y": 804,
     "w": 234,
     "h": 22
    },
-   "offscreen": false,
+   "offscreen": true,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
@@ -1981,7 +3207,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(11)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(13)>div.k:nth-child(2)>span:nth-child(2)",
    "tag": "span",
    "classes": [],
    "kind": "text",
@@ -1991,7 +3217,7 @@
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 668,
+    "y": 826,
     "w": 234,
     "h": 36
    },
@@ -2032,268 +3258,6 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(11)>span.sw.on:nth-child(3)",
-   "tag": "span",
-   "classes": [
-    "sw",
-    "on"
-   ],
-   "kind": "leaf",
-   "role": null,
-   "ariaLabel": null,
-   "text": null,
-   "icon": null,
-   "bbox": {
-    "x": 302,
-    "y": 659,
-    "w": 52,
-    "h": 32
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "14px",
-    "fontWeight": "400",
-    "lineHeight": "20px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "16px",
-    "opacity": "1",
-    "borderWidth": "2px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
-    },
-    "borderColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(11)>span.sw.on:nth-child(3)::after",
-   "tag": "::after",
-   "classes": [
-    "sw",
-    "on"
-   ],
-   "kind": "pseudo",
-   "role": null,
-   "ariaLabel": null,
-   "text": null,
-   "icon": null,
-   "bbox": {
-    "x": 326,
-    "y": 663,
-    "w": 24,
-    "h": 24
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "14px",
-    "fontWeight": "400",
-    "lineHeight": "20px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "50%",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgb(255, 255, 255)",
-     "dark": "rgb(54, 28, 104)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(12)",
-   "tag": "div",
-   "classes": [
-    "sgroup"
-   ],
-   "kind": "text",
-   "role": null,
-   "ariaLabel": null,
-   "text": "Çalma",
-   "icon": null,
-   "bbox": {
-    "x": 0,
-    "y": 714,
-    "w": 370,
-    "h": 50
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "13px",
-    "fontWeight": "500",
-    "lineHeight": "20px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(13)>svg:nth-child(1)",
-   "tag": "svg",
-   "classes": [],
-   "kind": "icon",
-   "role": null,
-   "ariaLabel": null,
-   "text": null,
-   "icon": "volume",
-   "bbox": {
-    "x": 16,
-    "y": 784,
-    "w": 24,
-    "h": 24
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "14px",
-    "fontWeight": "400",
-    "lineHeight": "20px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(13)>div.k:nth-child(2)>b:nth-child(1)",
-   "tag": "b",
-   "classes": [],
-   "kind": "text",
-   "role": null,
-   "ariaLabel": null,
-   "text": "Ses seviyesini dengele",
-   "icon": null,
-   "bbox": {
-    "x": 54,
-    "y": 785,
-    "w": 234,
-    "h": 22
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "16px",
-    "fontWeight": "400",
-    "lineHeight": "22px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(13)>span.sw.on:nth-child(3)",
    "tag": "span",
    "classes": [
@@ -2307,7 +3271,7 @@
    "icon": null,
    "bbox": {
     "x": 302,
-    "y": 780,
+    "y": 817,
     "w": 52,
     "h": 32
    },
@@ -2361,7 +3325,7 @@
    "icon": null,
    "bbox": {
     "x": 326,
-    "y": 784,
+    "y": 821,
     "w": 24,
     "h": 24
    },
@@ -2407,12 +3371,12 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Mobil veride ses kalitesi",
+   "text": "Tüm renkler kapaktan",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 838,
-    "w": 210,
+    "y": 882,
+    "w": 234,
     "h": 22
    },
    "offscreen": true,
@@ -2458,13 +3422,13 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Mobil veride düşük (en çok ≈ 70 kbps). Wi-Fi'de en yüksek. Şarkı başlarken seçilir.",
+   "text": "Uygulama çalan şarkının kapağına göre renklenir.",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 860,
-    "w": 210,
-    "h": 54
+    "y": 904,
+    "w": 234,
+    "h": 36
    },
    "offscreen": true,
    "clipped": false,
@@ -2503,47 +3467,46 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(14)>button.btn.text:nth-child(3)",
-   "tag": "button",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(14)>span.sw:nth-child(3)",
+   "tag": "span",
    "classes": [
-    "btn",
-    "text"
+    "sw"
    ],
-   "kind": "control",
+   "kind": "leaf",
    "role": null,
    "ariaLabel": null,
-   "text": "Değiştir",
+   "text": null,
    "icon": null,
    "bbox": {
-    "x": 278,
-    "y": 856,
-    "w": 76,
-    "h": 40
+    "x": 302,
+    "y": 895,
+    "w": 52,
+    "h": 32
    },
    "offscreen": true,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
     "fontSize": "14px",
-    "fontWeight": "500",
+    "fontWeight": "400",
     "lineHeight": "20px",
-    "letterSpacing": "normal",
-    "borderRadius": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "16px",
     "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "center",
+    "borderWidth": "2px",
+    "textAlign": "start",
     "textTransform": "none",
     "color": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
     },
     "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
+     "light": "rgb(226, 226, 231)",
+     "dark": "rgb(53, 52, 57)"
     },
     "borderColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
+     "light": "rgb(119, 117, 128)",
+     "dark": "rgb(145, 143, 154)"
     },
     "fill": {
      "light": "rgb(0, 0, 0)",
@@ -2551,6 +3514,58 @@
     }
    },
    "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(14)>span.sw:nth-child(3)::after",
+   "tag": "::after",
+   "classes": [
+    "sw"
+   ],
+   "kind": "pseudo",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 310,
+    "y": 903,
+    "w": 16,
+    "h": 16
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(119, 117, 128)",
+     "dark": "rgb(145, 143, 154)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
    "visibleIn": [
     "light",
     "dark"
@@ -2565,11 +3580,11 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Öneriler",
+   "text": "Çalma",
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 924,
+    "y": 950,
     "w": 370,
     "h": 50
    },
@@ -2617,10 +3632,10 @@
    "role": null,
    "ariaLabel": null,
    "text": null,
-   "icon": "spark",
+   "icon": "volume",
    "bbox": {
     "x": 16,
-    "y": 1010,
+    "y": 1020,
     "w": 24,
     "h": 24
    },
@@ -2667,11 +3682,11 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Şarkı öner",
+   "text": "Ses seviyesini dengele",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 984,
+    "y": 1021,
     "w": 234,
     "h": 22
    },
@@ -2712,57 +3727,6 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(16)>div.k:nth-child(2)>span:nth-child(2)",
-   "tag": "span",
-   "classes": [],
-   "kind": "text",
-   "role": null,
-   "ariaLabel": null,
-   "text": "Daily mix ve kuyruğa öneri. Meiro hesabındaki tüm dinlemelerden öğrenir.",
-   "icon": null,
-   "bbox": {
-    "x": 54,
-    "y": 1006,
-    "w": 234,
-    "h": 54
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "13px",
-    "fontWeight": "400",
-    "lineHeight": "18px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(16)>span.sw.on:nth-child(3)",
    "tag": "span",
    "classes": [
@@ -2776,7 +3740,7 @@
    "icon": null,
    "bbox": {
     "x": 302,
-    "y": 1006,
+    "y": 1016,
     "w": 52,
     "h": 32
    },
@@ -2830,7 +3794,7 @@
    "icon": null,
    "bbox": {
     "x": 326,
-    "y": 1010,
+    "y": 1020,
     "w": 24,
     "h": 24
    },
@@ -2876,12 +3840,12 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Yeni sanatçılar",
+   "text": "Mobil veride ses kalitesi",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1080,
-    "w": 166,
+    "y": 1074,
+    "w": 210,
     "h": 22
    },
    "offscreen": true,
@@ -2927,13 +3891,13 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Önerilerin %30'u hiç dinlemediğin sanatçılardan",
+   "text": "Mobil veride düşük (en çok ≈ 70 kbps). Wi-Fi'de en yüksek. Şarkı başlarken seçilir.",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1102,
-    "w": 166,
-    "h": 36
+    "y": 1096,
+    "w": 210,
+    "h": 54
    },
    "offscreen": true,
    "clipped": false,
@@ -2972,264 +3936,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(17)>span.slider:nth-child(3)",
-   "tag": "span",
-   "classes": [
-    "slider"
-   ],
-   "kind": "surface",
-   "role": null,
-   "ariaLabel": null,
-   "text": null,
-   "icon": null,
-   "bbox": {
-    "x": 234,
-    "y": 1107,
-    "w": 120,
-    "h": 4
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "14px",
-    "fontWeight": "400",
-    "lineHeight": "20px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "2px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgb(226, 226, 231)",
-     "dark": "rgb(53, 52, 57)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(17)>span.slider:nth-child(3)>i:nth-child(1)",
-   "tag": "i",
-   "classes": [],
-   "kind": "leaf",
-   "role": null,
-   "ariaLabel": null,
-   "text": null,
-   "icon": null,
-   "bbox": {
-    "x": 234,
-    "y": 1107,
-    "w": 36,
-    "h": 4
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "14px",
-    "fontWeight": "400",
-    "lineHeight": "20px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "2px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(17)>span.slider:nth-child(3)>b:nth-child(2)",
-   "tag": "b",
-   "classes": [],
-   "kind": "leaf",
-   "role": null,
-   "ariaLabel": null,
-   "text": null,
-   "icon": null,
-   "bbox": {
-    "x": 270,
-    "y": 1099,
-    "w": 4,
-    "h": 20
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "14px",
-    "fontWeight": "700",
-    "lineHeight": "20px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "2px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(18)>div.k:nth-child(2)>b:nth-child(1)",
-   "tag": "b",
-   "classes": [],
-   "kind": "text",
-   "role": null,
-   "ariaLabel": null,
-   "text": "Daily mix",
-   "icon": null,
-   "bbox": {
-    "x": 54,
-    "y": 1160,
-    "w": 195,
-    "h": 22
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "16px",
-    "fontWeight": "400",
-    "lineHeight": "22px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(18)>div.k:nth-child(2)>span:nth-child(2)",
-   "tag": "span",
-   "classes": [],
-   "kind": "text",
-   "role": null,
-   "ariaLabel": null,
-   "text": "Bugün 07:12'de yapıldı",
-   "icon": null,
-   "bbox": {
-    "x": 54,
-    "y": 1182,
-    "w": 195,
-    "h": 18
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "13px",
-    "fontWeight": "400",
-    "lineHeight": "18px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(18)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(17)>button.btn.text:nth-child(3)",
    "tag": "button",
    "classes": [
     "btn",
@@ -3238,12 +3945,12 @@
    "kind": "control",
    "role": null,
    "ariaLabel": null,
-   "text": "Şimdi yap",
+   "text": "Değiştir",
    "icon": null,
    "bbox": {
-    "x": 263,
-    "y": 1160,
-    "w": 91,
+    "x": 278,
+    "y": 1092,
+    "w": 76,
     "h": 40
    },
    "offscreen": true,
@@ -3283,7 +3990,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(19)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(18)",
    "tag": "div",
    "classes": [
     "sgroup"
@@ -3291,11 +3998,11 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "İndirme ve depolama",
+   "text": "Öneriler",
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 1212,
+    "y": 1160,
     "w": 370,
     "h": 50
    },
@@ -3336,17 +4043,17 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(19)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
    "role": null,
    "ariaLabel": null,
    "text": null,
-   "icon": "wifi",
+   "icon": "spark",
    "bbox": {
     "x": 16,
-    "y": 1282,
+    "y": 1246,
     "w": 24,
     "h": 24
    },
@@ -3387,17 +4094,17 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(19)>div.k:nth-child(2)>b:nth-child(1)",
    "tag": "b",
    "classes": [],
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Yalnız Wi-Fi'de indir",
+   "text": "Şarkı öner",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1283,
+    "y": 1220,
     "w": 234,
     "h": 22
    },
@@ -3438,7 +4145,58 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>span.sw.on:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(19)>div.k:nth-child(2)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Daily mix ve kuyruğa öneri. Meiro hesabındaki tüm dinlemelerden öğrenir.",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 1242,
+    "w": 234,
+    "h": 54
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "13px",
+    "fontWeight": "400",
+    "lineHeight": "18px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(19)>span.sw.on:nth-child(3)",
    "tag": "span",
    "classes": [
     "sw",
@@ -3451,7 +4209,7 @@
    "icon": null,
    "bbox": {
     "x": 302,
-    "y": 1278,
+    "y": 1242,
     "w": 52,
     "h": 32
    },
@@ -3492,7 +4250,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>span.sw.on:nth-child(3)::after",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(19)>span.sw.on:nth-child(3)::after",
    "tag": "::after",
    "classes": [
     "sw",
@@ -3505,7 +4263,7 @@
    "icon": null,
    "bbox": {
     "x": 326,
-    "y": 1282,
+    "y": 1246,
     "w": 24,
     "h": 24
    },
@@ -3545,27 +4303,27 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(21)>svg:nth-child(1)",
-   "tag": "svg",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>div.k:nth-child(2)>b:nth-child(1)",
+   "tag": "b",
    "classes": [],
-   "kind": "icon",
+   "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": null,
-   "icon": "storage",
+   "text": "Yeni sanatçılar",
+   "icon": null,
    "bbox": {
-    "x": 16,
-    "y": 1346,
-    "w": 24,
-    "h": 24
+    "x": 54,
+    "y": 1316,
+    "w": 166,
+    "h": 22
    },
    "offscreen": true,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "14px",
+    "fontSize": "16px",
     "fontWeight": "400",
-    "lineHeight": "20px",
+    "lineHeight": "22px",
     "letterSpacing": "0.2px",
     "borderRadius": "0px",
     "opacity": "1",
@@ -3585,8 +4343,214 @@
      "dark": "rgb(226, 226, 231)"
     },
     "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>div.k:nth-child(2)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Önerilerin %30'u hiç dinlemediğin sanatçılardan",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 1338,
+    "w": 166,
+    "h": 36
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "13px",
+    "fontWeight": "400",
+    "lineHeight": "18px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
      "light": "rgb(71, 69, 79)",
      "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>span.slider:nth-child(3)",
+   "tag": "span",
+   "classes": [
+    "slider"
+   ],
+   "kind": "surface",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 234,
+    "y": 1343,
+    "w": 120,
+    "h": 4
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "2px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(226, 226, 231)",
+     "dark": "rgb(53, 52, 57)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>span.slider:nth-child(3)>i:nth-child(1)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 234,
+    "y": 1343,
+    "w": 36,
+    "h": 4
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "2px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(20)>span.slider:nth-child(3)>b:nth-child(2)",
+   "tag": "b",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 270,
+    "y": 1335,
+    "w": 4,
+    "h": 20
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "700",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "2px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
     }
    },
    "occluded": false,
@@ -3602,12 +4566,12 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "YouTube Music önbelleği",
+   "text": "Daily mix",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1338,
-    "w": 212,
+    "y": 1396,
+    "w": 195,
     "h": 22
    },
    "offscreen": true,
@@ -3653,12 +4617,12 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "480 MB / 1 GB · 112 şarkı",
+   "text": "Bugün 07:12'de yapıldı",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1360,
-    "w": 212,
+    "y": 1418,
+    "w": 195,
     "h": 18
    },
    "offscreen": true,
@@ -3707,12 +4671,12 @@
    "kind": "control",
    "role": null,
    "ariaLabel": null,
-   "text": "Temizle",
+   "text": "Şimdi yap",
    "icon": null,
    "bbox": {
-    "x": 280,
-    "y": 1338,
-    "w": 74,
+    "x": 263,
+    "y": 1396,
+    "w": 91,
     "h": 40
    },
    "offscreen": true,
@@ -3752,78 +4716,29 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(22)>div.k:nth-child(2)>b:nth-child(1)",
-   "tag": "b",
-   "classes": [],
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(22)",
+   "tag": "div",
+   "classes": [
+    "sgroup"
+   ],
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "SoundCloud önbelleği",
+   "text": "İndirme ve depolama",
    "icon": null,
    "bbox": {
-    "x": 54,
-    "y": 1402,
-    "w": 212,
-    "h": 22
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "16px",
-    "fontWeight": "400",
-    "lineHeight": "22px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(22)>div.k:nth-child(2)>span:nth-child(2)",
-   "tag": "span",
-   "classes": [],
-   "kind": "text",
-   "role": null,
-   "ariaLabel": null,
-   "text": "230 MB / 1 GB · 51 şarkı",
-   "icon": null,
-   "bbox": {
-    "x": 54,
-    "y": 1424,
-    "w": 212,
-    "h": 18
+    "x": 0,
+    "y": 1448,
+    "w": 370,
+    "h": 50
    },
    "offscreen": true,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
     "fontSize": "13px",
-    "fontWeight": "400",
-    "lineHeight": "18px",
+    "fontWeight": "500",
+    "lineHeight": "20px",
     "letterSpacing": "0.2px",
     "borderRadius": "0px",
     "opacity": "1",
@@ -3831,16 +4746,16 @@
     "textAlign": "start",
     "textTransform": "none",
     "color": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
     },
     "backgroundColor": {
      "light": "rgba(0, 0, 0, 0)",
      "dark": "rgba(0, 0, 0, 0)"
     },
     "borderColor": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
     },
     "fill": {
      "light": "rgb(0, 0, 0)",
@@ -3854,51 +4769,48 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(22)>button.btn.text:nth-child(3)",
-   "tag": "button",
-   "classes": [
-    "btn",
-    "text"
-   ],
-   "kind": "control",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>svg:nth-child(1)",
+   "tag": "svg",
+   "classes": [],
+   "kind": "icon",
    "role": null,
    "ariaLabel": null,
-   "text": "Temizle",
-   "icon": null,
+   "text": null,
+   "icon": "wifi",
    "bbox": {
-    "x": 280,
-    "y": 1402,
-    "w": 74,
-    "h": 40
+    "x": 16,
+    "y": 1518,
+    "w": 24,
+    "h": 24
    },
    "offscreen": true,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
     "fontSize": "14px",
-    "fontWeight": "500",
+    "fontWeight": "400",
     "lineHeight": "20px",
-    "letterSpacing": "normal",
-    "borderRadius": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
     "opacity": "1",
     "borderWidth": "0px",
-    "textAlign": "center",
+    "textAlign": "start",
     "textTransform": "none",
     "color": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
     },
     "backgroundColor": {
      "light": "rgba(0, 0, 0, 0)",
      "dark": "rgba(0, 0, 0, 0)"
     },
     "borderColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
     },
     "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
     }
    },
    "occluded": false,
@@ -3914,12 +4826,12 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Kapak önbelleği",
+   "text": "Yalnız Wi-Fi'de indir",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1466,
-    "w": 212,
+    "y": 1519,
+    "w": 234,
     "h": 22
    },
    "offscreen": true,
@@ -3959,44 +4871,47 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>span.sw.on:nth-child(3)",
    "tag": "span",
-   "classes": [],
-   "kind": "text",
+   "classes": [
+    "sw",
+    "on"
+   ],
+   "kind": "leaf",
    "role": null,
    "ariaLabel": null,
-   "text": "64 MB · 3.120 kapak",
+   "text": null,
    "icon": null,
    "bbox": {
-    "x": 54,
-    "y": 1488,
-    "w": 212,
-    "h": 18
+    "x": 302,
+    "y": 1514,
+    "w": 52,
+    "h": 32
    },
    "offscreen": true,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "13px",
+    "fontSize": "14px",
     "fontWeight": "400",
-    "lineHeight": "18px",
+    "lineHeight": "20px",
     "letterSpacing": "0.2px",
-    "borderRadius": "0px",
+    "borderRadius": "16px",
     "opacity": "1",
-    "borderWidth": "0px",
+    "borderWidth": "2px",
     "textAlign": "start",
     "textTransform": "none",
     "color": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
     },
     "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
     },
     "borderColor": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
     },
     "fill": {
      "light": "rgb(0, 0, 0)",
@@ -4010,51 +4925,101 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>button.btn.text:nth-child(3)",
-   "tag": "button",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(23)>span.sw.on:nth-child(3)::after",
+   "tag": "::after",
    "classes": [
-    "btn",
-    "text"
+    "sw",
+    "on"
    ],
-   "kind": "control",
+   "kind": "pseudo",
    "role": null,
    "ariaLabel": null,
-   "text": "Temizle",
+   "text": null,
    "icon": null,
    "bbox": {
-    "x": 280,
-    "y": 1466,
-    "w": 74,
-    "h": 40
+    "x": 326,
+    "y": 1518,
+    "w": 24,
+    "h": 24
    },
    "offscreen": true,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
     "fontSize": "14px",
-    "fontWeight": "500",
+    "fontWeight": "400",
     "lineHeight": "20px",
-    "letterSpacing": "normal",
-    "borderRadius": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
     "opacity": "1",
     "borderWidth": "0px",
-    "textAlign": "center",
+    "textAlign": "start",
     "textTransform": "none",
     "color": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(255, 255, 255)",
+     "dark": "rgb(54, 28, 104)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(24)>svg:nth-child(1)",
+   "tag": "svg",
+   "classes": [],
+   "kind": "icon",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": "storage",
+   "bbox": {
+    "x": 16,
+    "y": 1582,
+    "w": 24,
+    "h": 24
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
     },
     "backgroundColor": {
      "light": "rgba(0, 0, 0, 0)",
      "dark": "rgba(0, 0, 0, 0)"
     },
     "borderColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
     },
     "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
     }
    },
    "occluded": false,
@@ -4070,11 +5035,11 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "MusicBrainz önbelleği",
+   "text": "YouTube Music önbelleği",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1530,
+    "y": 1574,
     "w": 212,
     "h": 22
    },
@@ -4121,11 +5086,11 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "sanatçı 30 gün, şarkı 1 gün · 2,4 MB",
+   "text": "480 MB / 1 GB · 112 şarkı",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1552,
+    "y": 1596,
     "w": 212,
     "h": 18
    },
@@ -4179,7 +5144,7 @@
    "icon": null,
    "bbox": {
     "x": 280,
-    "y": 1530,
+    "y": 1574,
     "w": 74,
     "h": 40
    },
@@ -4226,12 +5191,12 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Bütün indirilenleri sil",
+   "text": "SoundCloud önbelleği",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1592,
-    "w": 193,
+    "y": 1638,
+    "w": 212,
     "h": 22
    },
    "offscreen": true,
@@ -4277,13 +5242,13 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "1,4 GB · 212 şarkı. Önbellek değil, indirdiğin şarkılar.",
+   "text": "230 MB / 1 GB · 51 şarkı",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1614,
-    "w": 193,
-    "h": 36
+    "y": 1660,
+    "w": 212,
+    "h": 18
    },
    "offscreen": true,
    "clipped": false,
@@ -4331,12 +5296,12 @@
    "kind": "control",
    "role": null,
    "ariaLabel": null,
-   "text": "Hepsini sil",
+   "text": "Temizle",
    "icon": null,
    "bbox": {
-    "x": 261,
-    "y": 1601,
-    "w": 93,
+    "x": 280,
+    "y": 1638,
+    "w": 74,
     "h": 40
    },
    "offscreen": true,
@@ -4376,34 +5341,137 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(26)",
-   "tag": "div",
-   "classes": [
-    "sgroup"
-   ],
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>div.k:nth-child(2)>b:nth-child(1)",
+   "tag": "b",
+   "classes": [],
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Geçmiş",
+   "text": "Kapak önbelleği",
    "icon": null,
    "bbox": {
-    "x": 0,
-    "y": 1660,
-    "w": 370,
-    "h": 50
+    "x": 54,
+    "y": 1702,
+    "w": 212,
+    "h": 22
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "lineHeight": "22px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>div.k:nth-child(2)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "64 MB · 3.120 kapak",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 1724,
+    "w": 212,
+    "h": 18
    },
    "offscreen": true,
    "clipped": false,
    "style": {
     "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
     "fontSize": "13px",
-    "fontWeight": "500",
-    "lineHeight": "20px",
+    "fontWeight": "400",
+    "lineHeight": "18px",
     "letterSpacing": "0.2px",
     "borderRadius": "0px",
     "opacity": "1",
     "borderWidth": "0px",
     "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>button.btn.text:nth-child(3)",
+   "tag": "button",
+   "classes": [
+    "btn",
+    "text"
+   ],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Temizle",
+   "icon": null,
+   "bbox": {
+    "x": 280,
+    "y": 1702,
+    "w": 74,
+    "h": 40
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "20px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
     "textTransform": "none",
     "color": {
      "light": "rgb(99, 77, 157)",
@@ -4429,69 +5497,18 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>svg:nth-child(1)",
-   "tag": "svg",
-   "classes": [],
-   "kind": "icon",
-   "role": null,
-   "ariaLabel": null,
-   "text": null,
-   "icon": "history",
-   "bbox": {
-    "x": 16,
-    "y": 1730,
-    "w": 24,
-    "h": 24
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "14px",
-    "fontWeight": "400",
-    "lineHeight": "20px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>div.k:nth-child(2)>b:nth-child(1)",
    "tag": "b",
    "classes": [],
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Dinleme geçmişi",
+   "text": "MusicBrainz önbelleği",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1722,
-    "w": 245,
+    "y": 1766,
+    "w": 212,
     "h": 22
    },
    "offscreen": true,
@@ -4537,12 +5554,12 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "1.204 çalma · 30 sn ya da yarısı sayılır",
+   "text": "sanatçı 30 gün, şarkı 1 gün · 2,4 MB",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1744,
-    "w": 245,
+    "y": 1788,
+    "w": 212,
     "h": 18
    },
    "offscreen": true,
@@ -4591,12 +5608,12 @@
    "kind": "control",
    "role": null,
    "ariaLabel": null,
-   "text": "Aç",
+   "text": "Temizle",
    "icon": null,
    "bbox": {
-    "x": 313,
-    "y": 1722,
-    "w": 41,
+    "x": 280,
+    "y": 1766,
+    "w": 74,
     "h": 40
    },
    "offscreen": true,
@@ -4636,7 +5653,163 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(28)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>div.k:nth-child(2)>b:nth-child(1)",
+   "tag": "b",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Bütün indirilenleri sil",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 1828,
+    "w": 193,
+    "h": 22
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "lineHeight": "22px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>div.k:nth-child(2)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "1,4 GB · 212 şarkı. Önbellek değil, indirdiğin şarkılar.",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 1850,
+    "w": 193,
+    "h": 36
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "13px",
+    "fontWeight": "400",
+    "lineHeight": "18px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>button.btn.text:nth-child(3)",
+   "tag": "button",
+   "classes": [
+    "btn",
+    "text"
+   ],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Hepsini sil",
+   "icon": null,
+   "bbox": {
+    "x": 261,
+    "y": 1837,
+    "w": 93,
+    "h": 40
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "20px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(29)",
    "tag": "div",
    "classes": [
     "sgroup"
@@ -4644,11 +5817,11 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Hakkında",
+   "text": "Geçmiş",
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 1774,
+    "y": 1896,
     "w": 370,
     "h": 50
    },
@@ -4689,213 +5862,6 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>svg:nth-child(1)",
-   "tag": "svg",
-   "classes": [],
-   "kind": "icon",
-   "role": null,
-   "ariaLabel": null,
-   "text": null,
-   "icon": "feedback",
-   "bbox": {
-    "x": 16,
-    "y": 1844,
-    "w": 24,
-    "h": 24
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "14px",
-    "fontWeight": "400",
-    "lineHeight": "20px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>div.k:nth-child(2)>b:nth-child(1)",
-   "tag": "b",
-   "classes": [],
-   "kind": "text",
-   "role": null,
-   "ariaLabel": null,
-   "text": "Geri bildirim",
-   "icon": null,
-   "bbox": {
-    "x": 54,
-    "y": 1836,
-    "w": 240,
-    "h": 22
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "16px",
-    "fontWeight": "400",
-    "lineHeight": "22px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>div.k:nth-child(2)>span:nth-child(2)",
-   "tag": "span",
-   "classes": [],
-   "kind": "text",
-   "role": null,
-   "ariaLabel": null,
-   "text": "Sorun ya da öneri yaz, Murat'a gider.",
-   "icon": null,
-   "bbox": {
-    "x": 54,
-    "y": 1858,
-    "w": 240,
-    "h": 18
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "13px",
-    "fontWeight": "400",
-    "lineHeight": "18px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>button.btn.text:nth-child(3)",
-   "tag": "button",
-   "classes": [
-    "btn",
-    "text"
-   ],
-   "kind": "control",
-   "role": null,
-   "ariaLabel": null,
-   "text": "Yaz",
-   "icon": null,
-   "bbox": {
-    "x": 308,
-    "y": 1836,
-    "w": 46,
-    "h": 40
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "14px",
-    "fontWeight": "500",
-    "lineHeight": "20px",
-    "letterSpacing": "normal",
-    "borderRadius": "20px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "center",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(99, 77, 157)",
-     "dark": "rgb(201, 187, 255)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
@@ -4903,10 +5869,10 @@
    "role": null,
    "ariaLabel": null,
    "text": null,
-   "icon": "person",
+   "icon": "history",
    "bbox": {
     "x": 16,
-    "y": 1908,
+    "y": 1966,
     "w": 24,
     "h": 24
    },
@@ -4953,13 +5919,13 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Meiro fork'u üzerine Murat Kirazkaya tarafından geliştirilmiştir",
+   "text": "Dinleme geçmişi",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 1898,
-    "w": 300,
-    "h": 44
+    "y": 1958,
+    "w": 245,
+    "h": 22
    },
    "offscreen": true,
    "clipped": false,
@@ -4998,17 +5964,175 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>div.k:nth-child(2)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "1.204 çalma · 30 sn ya da yarısı sayılır",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 1980,
+    "w": 245,
+    "h": 18
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "13px",
+    "fontWeight": "400",
+    "lineHeight": "18px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>button.btn.text:nth-child(3)",
+   "tag": "button",
+   "classes": [
+    "btn",
+    "text"
+   ],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Aç",
+   "icon": null,
+   "bbox": {
+    "x": 313,
+    "y": 1958,
+    "w": 41,
+    "h": 40
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "20px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(31)",
+   "tag": "div",
+   "classes": [
+    "sgroup"
+   ],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Hakkında",
+   "icon": null,
+   "bbox": {
+    "x": 0,
+    "y": 2010,
+    "w": 370,
+    "h": 50
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "13px",
+    "fontWeight": "500",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>svg:nth-child(1)",
    "tag": "svg",
    "classes": [],
    "kind": "icon",
    "role": null,
    "ariaLabel": null,
    "text": null,
-   "icon": "info",
+   "icon": "feedback",
    "bbox": {
     "x": 16,
-    "y": 1972,
+    "y": 2080,
     "w": 24,
     "h": 24
    },
@@ -5049,120 +6173,18 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>div.k:nth-child(2)>b:nth-child(1)",
-   "tag": "b",
-   "classes": [],
-   "kind": "text",
-   "role": null,
-   "ariaLabel": null,
-   "text": "Meiro 0.5.0",
-   "icon": null,
-   "bbox": {
-    "x": 54,
-    "y": 1964,
-    "w": 300,
-    "h": 22
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "16px",
-    "fontWeight": "400",
-    "lineHeight": "22px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(28, 27, 31)",
-     "dark": "rgb(226, 226, 231)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>div.k:nth-child(2)>span:nth-child(2)",
-   "tag": "span",
-   "classes": [],
-   "kind": "text",
-   "role": null,
-   "ariaLabel": null,
-   "text": "Android · APK",
-   "icon": null,
-   "bbox": {
-    "x": 54,
-    "y": 1986,
-    "w": 300,
-    "h": 18
-   },
-   "offscreen": true,
-   "clipped": false,
-   "style": {
-    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
-    "fontSize": "13px",
-    "fontWeight": "400",
-    "lineHeight": "18px",
-    "letterSpacing": "0.2px",
-    "borderRadius": "0px",
-    "opacity": "1",
-    "borderWidth": "0px",
-    "textAlign": "start",
-    "textTransform": "none",
-    "color": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
-    },
-    "backgroundColor": {
-     "light": "rgba(0, 0, 0, 0)",
-     "dark": "rgba(0, 0, 0, 0)"
-    },
-    "borderColor": {
-     "light": "rgb(71, 69, 79)",
-     "dark": "rgb(199, 197, 209)"
-    },
-    "fill": {
-     "light": "rgb(0, 0, 0)",
-     "dark": "rgb(0, 0, 0)"
-    }
-   },
-   "occluded": false,
-   "visibleIn": [
-    "light",
-    "dark"
-   ]
-  },
-  {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>div.k:nth-child(2)>b:nth-child(1)",
    "tag": "b",
    "classes": [],
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "yt-dlp",
+   "text": "Geri bildirim",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 2026,
-    "w": 203,
+    "y": 2072,
+    "w": 240,
     "h": 22
    },
    "offscreen": true,
@@ -5208,13 +6230,13 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "2026.10.12 · her şarkının sesini bulur",
+   "text": "Sorun ya da öneri yaz, Murat'a gider.",
    "icon": null,
    "bbox": {
     "x": 54,
-    "y": 2048,
-    "w": 203,
-    "h": 36
+    "y": 2094,
+    "w": 240,
+    "h": 18
    },
    "offscreen": true,
    "clipped": false,
@@ -5262,11 +6284,422 @@
    "kind": "control",
    "role": null,
    "ariaLabel": null,
+   "text": "Yaz",
+   "icon": null,
+   "bbox": {
+    "x": 308,
+    "y": 2072,
+    "w": 46,
+    "h": 40
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "20px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(33)>svg:nth-child(1)",
+   "tag": "svg",
+   "classes": [],
+   "kind": "icon",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": "person",
+   "bbox": {
+    "x": 16,
+    "y": 2144,
+    "w": 24,
+    "h": 24
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(33)>div.k:nth-child(2)>b:nth-child(1)",
+   "tag": "b",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Meiro fork'u üzerine Murat Kirazkaya tarafından geliştirilmiştir",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 2134,
+    "w": 300,
+    "h": 44
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "lineHeight": "22px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(34)>svg:nth-child(1)",
+   "tag": "svg",
+   "classes": [],
+   "kind": "icon",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": "info",
+   "bbox": {
+    "x": 16,
+    "y": 2208,
+    "w": 24,
+    "h": 24
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(34)>div.k:nth-child(2)>b:nth-child(1)",
+   "tag": "b",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Meiro 0.5.0",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 2200,
+    "w": 300,
+    "h": 22
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "lineHeight": "22px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(34)>div.k:nth-child(2)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Android · APK",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 2222,
+    "w": 300,
+    "h": 18
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "13px",
+    "fontWeight": "400",
+    "lineHeight": "18px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(35)>div.k:nth-child(2)>b:nth-child(1)",
+   "tag": "b",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "yt-dlp",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 2262,
+    "w": 203,
+    "h": 22
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "lineHeight": "22px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(35)>div.k:nth-child(2)>span:nth-child(2)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "2026.10.12 · her şarkının sesini bulur",
+   "icon": null,
+   "bbox": {
+    "x": 54,
+    "y": 2284,
+    "w": 203,
+    "h": 36
+   },
+   "offscreen": true,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "13px",
+    "fontWeight": "400",
+    "lineHeight": "18px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(35)>button.btn.text:nth-child(3)",
+   "tag": "button",
+   "classes": [
+    "btn",
+    "text"
+   ],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
    "text": "Güncelle",
    "icon": null,
    "bbox": {
     "x": 271,
-    "y": 2035,
+    "y": 2271,
     "w": 83,
     "h": 40
    },
@@ -5307,7 +6740,7 @@
    ]
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(33)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(36)",
    "tag": "div",
    "classes": [],
    "kind": "leaf",
@@ -5317,7 +6750,7 @@
    "icon": null,
    "bbox": {
     "x": 0,
-    "y": 2094,
+    "y": 2330,
     "w": 370,
     "h": 24
    },

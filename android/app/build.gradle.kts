@@ -16,8 +16,8 @@ android {
         applicationId = "com.muratkirazkaya.meiro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.3.1"
+        versionCode = 9
+        versionName = "0.3.2"
         ndk { abiFilters += listOf("x86_64", "arm64-v8a") }
     }
     // The release build is what goes on the phone: not debuggable (Compose is several times slower when it is), signed

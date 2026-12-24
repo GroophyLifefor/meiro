@@ -1,5 +1,8 @@
 package com.muratkirazkaya.meiro.ui
 
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -132,6 +135,22 @@ class M6hScreenTest {
         rule.onNodeWithTag("wallpaper.switch", useUnmergedTree = true).performClick()
         rule.onNodeWithTag("swatch3", useUnmergedTree = true).performClick()
         assertEquals(listOf("wall", "swatch 2"), calls)
+    }
+
+    @Test fun theHueSliderThePalettesAndTheCoverSwitchCallTheirActions() {
+        val calls = mutableListOf<String>()
+        val state = androidx.compose.foundation.lazy.LazyListState()
+        var hue = -1f
+        rule.setContent { MeiroTheme { SettingsScreen(MockSettings, SettingsActions(onHue = { hue = it }, onPalette = { calls += "$it" }, onCoverApp = { calls += "cover" }), state) } }
+        rule.runOnIdle { kotlinx.coroutines.runBlocking { state.scrollToItem(8) } }
+        val bar = rule.onNode(androidx.compose.ui.test.hasContentDescription("Renk tonu"), useUnmergedTree = true)
+        bar.performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.5f, height / 2f)) }
+        assertEquals(180f, hue, 2f)
+        bar.performTouchInput { swipe(androidx.compose.ui.geometry.Offset(width * 0.5f, height / 2f), androidx.compose.ui.geometry.Offset(width * 0.75f, height / 2f)) }
+        assertEquals(270f, hue, 6f)
+        rule.onNodeWithTag("pal2", useUnmergedTree = true).performClick()
+        rule.onNodeWithTag("coverApp.switch", useUnmergedTree = true).performClick()
+        assertEquals(listOf("Vibrant", "cover"), calls)
     }
 }
 

@@ -121,11 +121,15 @@ fun MeiroApp(app: MeiroApplication, boot: com.muratkirazkaya.meiro.ui.screens.Th
     val theme = c?.prefs?.collectAsState()?.value?.theme ?: boot
     val dark = com.muratkirazkaya.meiro.ThemeBoot.isDark(theme, androidx.compose.foundation.isSystemInDarkTheme())
     ThemedStatusBar(dark)
-    // M6h: "Duvar kağıdından renk" (Android 12+) or the chosen swatch; the first swatch is the mock's own palette.
+    // Where the app's colours come from: the cover of the song that plays, the wallpaper (Android 12+), or the chosen colour
+    // (the first swatch in the first palette is the mock's own set). One is on at a time; the settings see to that.
     val prefsNow = c?.prefs?.collectAsState()?.value
     val ctx = LocalContext.current
-    val colors = remember(prefsNow?.seed, prefsNow?.wallpaper, dark) {
-        prefsNow?.let { p -> (if (p.wallpaper) com.muratkirazkaya.meiro.ui.theme.SeedColors.wallpaper(ctx, dark) else null) ?: com.muratkirazkaya.meiro.ui.theme.SeedColors.of(p.seed, dark) }
+    val core by com.muratkirazkaya.meiro.playback.PlaybackHost.core.collectAsState()
+    val cover = com.muratkirazkaya.meiro.ui.components.rememberCoverColours(core?.item?.thumbnail?.takeIf { prefsNow?.coverApp == true })
+    val seed = cover?.first?.takeIf { prefsNow?.coverApp == true }?.let(com.muratkirazkaya.meiro.ui.theme.SeedColors::hex) ?: prefsNow?.seed
+    val colors = remember(seed, prefsNow?.wallpaper, prefsNow?.palette, dark) {
+        prefsNow?.let { p -> (if (p.wallpaper) com.muratkirazkaya.meiro.ui.theme.SeedColors.wallpaper(ctx, dark) else null) ?: com.muratkirazkaya.meiro.ui.theme.SeedColors.of(seed ?: p.seed, dark, p.palette) }
     }
     MeiroTheme(darkTheme = dark, colors = colors) {
         val sb = WindowInsets.systemBars.asPaddingValues()
@@ -1695,7 +1699,8 @@ private fun SettingsRoute(
             server = AppContainer.displayServer(c.engine.settings.syncUrl),
             ytmSub = ytmSub, ytmButton = ytmButton,
             theme = prefs.theme, coverColor = prefs.coverColor, recommend = prefs.suggestions, explore = explore,
-            wallpaper = prefs.wallpaper, swatch = if (prefs.wallpaper) -1 else com.muratkirazkaya.meiro.ui.theme.SeedColors.SWATCHES.indexOf(prefs.seed),
+            wallpaper = prefs.wallpaper, swatch = if (prefs.wallpaper || prefs.coverApp) -1 else com.muratkirazkaya.meiro.ui.theme.SeedColors.SWATCHES.indexOf(prefs.seed),
+            seed = prefs.seed, palette = prefs.palette, coverApp = prefs.coverApp,
             // With a Meiro account the server makes the Daily Mixes: the line says so and "Şimdi yap" has nothing to do.
             dailyMix = if (email.isNotEmpty()) AccountMapping.SERVER_MIXES_LINE else AccountMapping.dailyMixLine(
                 mix?.items?.maxOfOrNull { it.updatedAt }, c.engine.settings.dailyMixDate, mixBusy, prefs.suggestions, java.time.Instant.now(), java.time.ZoneId.systemDefault(),
@@ -1729,8 +1734,12 @@ private fun SettingsRoute(
             onCoverColor = { c.updatePrefs { it.copy(coverColor = !it.coverColor) } },
             // M6h: the wallpaper's colours need Android 12 (the row says so); below it the switch does nothing. A swatch
             // turns the wallpaper's off, as the desktop's swatch turns its artwork colour off.
-            onWallpaper = { if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) c.updatePrefs { it.copy(wallpaper = !it.wallpaper) } },
-            onSwatch = { i -> com.muratkirazkaya.meiro.ui.theme.SeedColors.SWATCHES.getOrNull(i)?.let { s -> c.updatePrefs { it.copy(seed = s, wallpaper = false) } } },
+            onWallpaper = { if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) c.updatePrefs { it.copy(wallpaper = !it.wallpaper, coverApp = false) } },
+            onSwatch = { i -> com.muratkirazkaya.meiro.ui.theme.SeedColors.SWATCHES.getOrNull(i)?.let { s -> c.updatePrefs { it.copy(seed = s, wallpaper = false, coverApp = false) } } },
+            // Every third degree is a colour of its own: a drag over the bar redraws the app that often and no more.
+            onHue = { h -> com.muratkirazkaya.meiro.ui.theme.SeedColors.fromHue(Math.round(h / 3) * 3f).let { s -> if (s != prefs.seed || prefs.wallpaper || prefs.coverApp) c.updatePrefs { it.copy(seed = s, wallpaper = false, coverApp = false) } } },
+            onPalette = { p -> c.updatePrefs { it.copy(palette = p, wallpaper = false) } },
+            onCoverApp = { c.updatePrefs { it.copy(coverApp = !it.coverApp, wallpaper = false) } },
             onRecommend = {
                 val on = !prefs.suggestions
                 c.updatePrefs { it.copy(suggestions = on) }

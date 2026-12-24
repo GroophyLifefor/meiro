@@ -29,20 +29,26 @@ import coil.request.SuccessResult
  */
 @Composable
 fun rememberCoverBackdrop(url: String?, hue: Int): State<Brush> {
+    val read = rememberCoverColours(url)
+    val target = read ?: hueColours(hue)
+    val a = animateColorAsState(target.first, tween(BACKDROP_MS), label = "backdrop.a")
+    val b = animateColorAsState(target.second, tween(BACKDROP_MS), label = "backdrop.b")
+    return remember { derivedStateOf { Brush.linearGradient(listOf(a.value, b.value)) } }
+}
+
+/** The two colours of the cover at [url] ([coverColours]); null without one, or until the first is read. */
+@Composable
+fun rememberCoverColours(url: String?): Pair<Color, Color>? {
     val ctx = LocalContext.current
     val loader = LocalCoverImageLoader.current ?: ctx.imageLoader
     // produceState keeps its value when the key changes: the old track's colours stay until the new ones arrive.
-    val read by produceState<Pair<Color, Color>?>(null, url) {
+    return produceState<Pair<Color, Color>?>(null, url) {
         if (url.isNullOrBlank()) { value = null; return@produceState }
         val req = ImageRequest.Builder(ctx).data(url).size(24, 24).allowHardware(false)
             .apply { if (isVideoThumbnail(url)) transformations(LetterboxTrim()) }.build()
         val bmp = ((loader.execute(req) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
         value = bmp?.let { coverColours(it) }
-    }
-    val target = read ?: hueColours(hue)
-    val a = animateColorAsState(target.first, tween(BACKDROP_MS), label = "backdrop.a")
-    val b = animateColorAsState(target.second, tween(BACKDROP_MS), label = "backdrop.b")
-    return remember { derivedStateOf { Brush.linearGradient(listOf(a.value, b.value)) } }
+    }.value
 }
 
 /** How long the player's background takes to change from one track's colours to the next. */

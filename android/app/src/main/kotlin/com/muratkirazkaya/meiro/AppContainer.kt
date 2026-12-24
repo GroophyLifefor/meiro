@@ -1,6 +1,7 @@
 package com.muratkirazkaya.meiro
 
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
@@ -68,9 +69,12 @@ data class AppPrefs(
     val explore: Int = 30,
     val wifiOnly: Boolean = true,
     val historyPaused: Boolean = false,
-    /** M6h: the swatch every colour grows from ("#rrggbb", the mock's first is its own palette), and "Duvar kağıdından renk". */
+    /** M6h: the colour every other grows from ("#rrggbb", a swatch or the hue slider's; the mock's first swatch is its own palette), and "Duvar kağıdından renk". */
     val seed: String = com.muratkirazkaya.meiro.ui.theme.SeedColors.DEFAULT,
     val wallpaper: Boolean = false,
+    /** How boldly the seed is used (the desktop's "Palette"), and whether the cover of the song that plays is the seed. */
+    val palette: com.muratkirazkaya.meiro.ui.theme.PaletteStyle = com.muratkirazkaya.meiro.ui.theme.PaletteStyle.TonalSpot,
+    val coverApp: Boolean = false,
     /** "Hesapsız devam et" was chosen; kept until "Giriş yap" or a sign-in, so a restart does not ask again. */
     val guest: Boolean = false,
     /** "Ses seviyesini dengele": loud tracks are played quieter, as YouTube states their loudness. */
@@ -752,7 +756,7 @@ class AppContainer(private val context: Context) {
     /**
      * The server's Daily Mixes and its other lists (sync/Mixes.kt): with a Meiro account the server makes them and this phone fetches the
      * YouTube Music pages it asks for, with the anonymous client and a pause of 10 s before each page. One
-     * worker for the app, running only while the app is visible (MainActivity) and asked when Home shows.
+     * worker for the app, running only while the app is visible (MainActivity) or plays ([startMixesWhilePlaying]) and asked when Home shows.
      */
     val mixes: com.muratkirazkaya.meiro.sync.MixWorker by lazy {
         val http = com.muratkirazkaya.meiro.sync.MeiroClient.defaultHttp()
@@ -777,6 +781,11 @@ class AppContainer(private val context: Context) {
             log = { Log.i(MIX_TAG, it) },
             pacer = ytmPacer,
         )
+    }
+
+    /** Keeps the mixes being made while music plays with the app off the screen. */
+    fun startMixesWhilePlaying() {
+        recScope.launch { mixes.followPlayback(com.muratkirazkaya.meiro.playback.PlaybackHost.core.map { it?.playing == true }) }
     }
 
     private val mixPrefs = context.getSharedPreferences("meiro-mixes", Context.MODE_PRIVATE)
@@ -1017,8 +1026,10 @@ class AppContainer(private val context: Context) {
         explore = settingsPrefs.getInt("explore", 30),
         wifiOnly = settingsPrefs.getBoolean("wifiOnly", true),
         historyPaused = settingsPrefs.getBoolean("historyPaused", false),
-        seed = settingsPrefs.getString("seed", null)?.takeIf { it in com.muratkirazkaya.meiro.ui.theme.SeedColors.SWATCHES } ?: com.muratkirazkaya.meiro.ui.theme.SeedColors.DEFAULT,
+        seed = settingsPrefs.getString("seed", null)?.takeIf { com.muratkirazkaya.meiro.ui.theme.SeedColors.parse(it) != null } ?: com.muratkirazkaya.meiro.ui.theme.SeedColors.DEFAULT,
         wallpaper = settingsPrefs.getBoolean("wallpaper", false),
+        palette = com.muratkirazkaya.meiro.ui.theme.PaletteStyle.entries.firstOrNull { it.name == settingsPrefs.getString("palette", "") } ?: com.muratkirazkaya.meiro.ui.theme.PaletteStyle.TonalSpot,
+        coverApp = settingsPrefs.getBoolean("coverApp", false),
         guest = settingsPrefs.getBoolean("guest", false),
         loudness = settingsPrefs.getBoolean("loudness", false),
         mobileLow = settingsPrefs.getBoolean("mobileLow", true),
@@ -1031,7 +1042,7 @@ class AppContainer(private val context: Context) {
         _prefs.value = p
         settingsPrefs.edit().putInt("theme", p.theme.ordinal).putBoolean("coverColor", p.coverColor).putBoolean("suggestions", p.suggestions)
             .putInt("explore", p.explore).putBoolean("wifiOnly", p.wifiOnly).putBoolean("historyPaused", p.historyPaused)
-            .putString("seed", p.seed).putBoolean("wallpaper", p.wallpaper).putBoolean("guest", p.guest)
+            .putString("seed", p.seed).putBoolean("wallpaper", p.wallpaper).putString("palette", p.palette.name).putBoolean("coverApp", p.coverApp).putBoolean("guest", p.guest)
             .putBoolean("loudness", p.loudness).putBoolean("mobileLow", p.mobileLow).putInt("librarySort", p.librarySort).apply()
         Log.i(TAG, "settings: $p")
     }

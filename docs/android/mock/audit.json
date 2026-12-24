@@ -11,12 +11,12 @@
  "screens": 65,
  "note": "Mock self-audit. Heuristic-based; false positives are possible, each finding names the heuristic. The mock is NOT modified.",
  "checkedTotals": {
-  "elements": 16598,
+  "elements": 16660,
   "overflowHidden": 12862,
-  "centringContainers": 6684,
-  "centringIntended": 5480,
-  "pseudo": 44,
-  "flexRowsCentre": 2092,
+  "centringContainers": 6698,
+  "centringIntended": 5492,
+  "pseudo": 46,
+  "flexRowsCentre": 2094,
   "flexRowsLines": 300
  },
  "summary": {},

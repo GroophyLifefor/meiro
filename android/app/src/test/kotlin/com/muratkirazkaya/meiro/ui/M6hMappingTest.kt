@@ -1,5 +1,8 @@
 package com.muratkirazkaya.meiro.ui
 
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotEquals
+import com.muratkirazkaya.meiro.ui.theme.PaletteStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.muratkirazkaya.meiro.data.Item
@@ -81,13 +84,43 @@ class M6hMappingTest {
         assertEquals(listOf("A6C8FF", "002B6E", "194389", "111317", "1D2023", "C0C7D2", "8B919B", "573A5E", "FFAFA3"),
             listOf(blueDark.primary, blueDark.onPrimary, blueDark.primaryContainer, blueDark.surface, blueDark.surfaceContainer, blueDark.onSurfaceVariant, blueDark.outline, blueDark.tertiaryContainer, blueDark.error).map(::hex))
         val red = SeedColors.of("#ef4444", false)
-        assertEquals(listOf("983C38", "FFD8D4", "FFF7F7", "504342", "F8E0AE"), listOf(red.primary, red.primaryContainer, red.surface, red.onSurfaceVariant, red.tertiaryContainer).map(::hex))
+        assertEquals(listOf("C31B26", "FFD8D4", "FFF7F7", "504342", "F8E0AE"), listOf(red.primary, red.primaryContainer, red.surface, red.onSurfaceVariant, red.tertiaryContainer).map(::hex))
         val redDark = SeedColors.of("#ef4444", true)
-        assertEquals(listOf("FFAEA7", "610109", "7C2221", "171211", "231E1E"), listOf(redDark.primary, redDark.onPrimary, redDark.primaryContainer, redDark.surface, redDark.surfaceContainer).map(::hex))
+        assertEquals(listOf("FF6F68", "2A0002", "83161A", "171211", "231E1E"), listOf(redDark.primary, redDark.onPrimary, redDark.primaryContainer, redDark.surface, redDark.surfaceContainer).map(::hex))
+        fun roles(seed: String, dark: Boolean, style: PaletteStyle) = SeedColors.of(seed, dark, style).run {
+            listOf(primary, onPrimary, primaryContainer, onPrimaryContainer, secondaryContainer, tertiaryContainer, surface, onSurfaceVariant).joinToString(" ") { hex(it) }
+        }
+        // The Pink and the Red swatch, and every other palette (printed by the desktop's code, as the values above).
+        assertEquals("BE4475 FFFFFF FFD6E2 39001B FBD8E2 FFDBBF FEF7F9 4F4346", roles("#f48fb1", false, PaletteStyle.TonalSpot))
+        assertEquals("F48FB1 5D002F 702C46 FFD6E2 5A3D46 623D1D 171213 D1C2C6", roles("#f48fb1", true, PaletteStyle.TonalSpot))
+        assertEquals("800F2F FFFFFF FFD7DA 3B000F FDD8DB FFDCB1 FFF7F8 504344", roles("#800f2f", false, PaletteStyle.TonalSpot))
+        assertEquals("DB5A70 240006 800F2F FFD7DA 5B3D40 5E4016 171212 D1C2C3", roles("#800f2f", true, PaletteStyle.TonalSpot))
+        assertEquals("D60074 FFFFFF FFD6E2 39001B FFD7D8 FFDBBF FFF7F9 554046", roles("#f48fb1", false, PaletteStyle.Vibrant))
+        assertEquals("A6C8FF 002B6E 084095 D3E4FF 4D3C6B 7E1E28 10141A BCC7D9", roles("#3b82f6", true, PaletteStyle.Expressive))
+        assertEquals("555F6F FFFFFF D8E3F6 141C29 DCE3EF E5DEF4 F7F9FE 43474D", roles("#3b82f6", false, PaletteStyle.Neutral))
+        assertEquals("C6C6C6 303030 474747 E2E2E2 474747 474747 131313 C6C6C6", roles("#ef4444", true, PaletteStyle.Monochrome))
+        assertEquals("#c65b7c", SeedColors.fromHue(3f))
+        // The first swatch is the mock's own set in the first palette only.
+        assertNotEquals(LightMeiroColors.primary, SeedColors.of(SeedColors.DEFAULT, false, PaletteStyle.Vibrant).primary)
         // The mock's own colours with no Material role stay.
         assertEquals(LightMeiroColors.scrim, blue.scrim)
         assertEquals(LightMeiroColors.wBg, blue.wBg)
         assertEquals(DarkMeiroColors.page, blueDark.page)
+    }
+
+    /** Every hue the slider gives stays where it was put: the thumb does not move under the finger. */
+    @Test fun theSlidersHueIsReadBack() {
+        for (h in 0 until 360 step 3) {
+            val back = SeedColors.hueOf(SeedColors.fromHue(h.toFloat()))
+            val off = Math.abs((back - h + 540) % 360 - 180)
+            assertTrue("$h came back as $back", off < 1.5f)
+        }
+    }
+
+    @Test fun everySwatchIsAColourOfItsOwn() {
+        assertEquals(12, SeedColors.SWATCHES.toSet().size)
+        assertTrue(SeedColors.SWATCHES.all { SeedColors.parse(it) != null })
+        assertEquals(12, SeedColors.SWATCHES.map { SeedColors.of(it, true).primary }.toSet().size)
     }
 
     @Test fun shareLinksAreTheDesktopsBrowseUrls() {

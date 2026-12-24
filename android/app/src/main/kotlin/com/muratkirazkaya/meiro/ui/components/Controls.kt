@@ -1,5 +1,10 @@
 package com.muratkirazkaya.meiro.ui.components
 
+import com.muratkirazkaya.meiro.ui.theme.SeedColors
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.composed
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
@@ -119,25 +124,11 @@ fun TextButton(key: String, label: String, onClick: () -> Unit, enabled: Boolean
 @Composable
 fun MeiroSlider(key: String, value: Float, onChange: (Float) -> Unit, onDone: () -> Unit = {}, label: String = "") {
     val c = Meiro.colors
-    var width by remember { mutableIntStateOf(1) }
-    val change by rememberUpdatedState(onChange)
-    val done by rememberUpdatedState(onDone)
     val v = value.coerceIn(0f, 1f)
     // The touch area is 32dp high around the 4dp track; the thumb hangs 8dp above and below the track.
     Box(
         // 32dp in the layout (the mock's), 48dp to touch: the box is laid out taller than it reports, its middle where it was.
-        Modifier.width(120.dp).height(32.dp).requiredHeight(48.dp).onSizeChanged { width = maxOf(1, it.width) }
-            // A screen reader moves it with its own gesture: the value as a share, set in steps of a tenth.
-            .semantics {
-                contentDescription = label
-                stateDescription = "%${(v * 100).roundToInt()}"
-                progressBarRangeInfo = ProgressBarRangeInfo(v, 0f..1f, 9)
-                setProgress { to -> change(to.coerceIn(0f, 1f)); done(); true }
-            }
-            .pointerInput(Unit) { detectTapGestures { change((it.x / width).coerceIn(0f, 1f)); done() } }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(onDragEnd = { done() }) { ch, _ -> change((ch.position.x / width).coerceIn(0f, 1f)) }
-            },
+        Modifier.width(120.dp).height(32.dp).requiredHeight(48.dp).slide(v, label, "%${(v * 100).roundToInt()}", onChange, onDone),
         Alignment.CenterStart,
     ) {
         Box(Modifier.fillMaxWidth().height(4.dp).inv(key, bg = c.surfaceContainerHighest, radiusDp = 2f).clip(RoundedCornerShape(2.dp)).background(c.surfaceContainerHighest)) {
@@ -146,6 +137,42 @@ fun MeiroSlider(key: String, value: Float, onChange: (Float) -> Unit, onDone: ()
         Box(
             Modifier.offset(x = (120 * v).dp).width(4.dp).height(20.dp)
                 .inv("$key.thumb", bg = c.primary, radiusDp = 2f).clip(RoundedCornerShape(2.dp)).background(c.primary),
+        )
+    }
+}
+
+/**
+ * What a finger and a screen reader do to a slider as wide as the element: a tap or a horizontal drag sets the share of
+ * the width (0 to 1), a screen reader's own gesture moves it in steps of a tenth; [state] is what it reads out.
+ */
+private fun Modifier.slide(value: Float, label: String, state: String, onChange: (Float) -> Unit, onDone: () -> Unit): Modifier = composed {
+    var width by remember { mutableIntStateOf(1) }
+    val change by rememberUpdatedState(onChange)
+    val done by rememberUpdatedState(onDone)
+    onSizeChanged { width = maxOf(1, it.width) }
+        .semantics {
+            contentDescription = label
+            stateDescription = state
+            progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f, 9)
+            setProgress { to -> change(to.coerceIn(0f, 1f)); done(); true }
+        }
+        .pointerInput(Unit) { detectTapGestures { change((it.x / width).coerceIn(0f, 1f)); done() } }
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures(onDragEnd = { done() }) { ch, _ -> change((ch.position.x / width).coerceIn(0f, 1f)) }
+        }
+}
+
+/** The mock's `.hue`: any hue for the app's colour, in degrees, on a bar of all of them (the desktop's "Hue"). */
+@Composable
+fun HueSlider(key: String, hue: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier) {
+    val c = Meiro.colors
+    val v = (hue / 360f).coerceIn(0f, 1f)
+    val bar = remember { Brush.horizontalGradient((0..24).map { Color(android.graphics.Color.parseColor(SeedColors.fromHue(it * 15f))) }) }
+    BoxWithConstraints(modifier.fillMaxWidth().height(32.dp).requiredHeight(48.dp).slide(v, "Renk tonu", "${hue.roundToInt()} derece", { onChange(it * 360f) }, {}), Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().height(16.dp).inv(key, radiusDp = 8f).clip(RoundedCornerShape(8.dp)).background(bar))
+        Box(
+            Modifier.offset(x = (maxWidth - 6.dp) * v).width(6.dp).height(28.dp)
+                .inv("$key.thumb", bg = c.onSurface, radiusDp = 3f).clip(RoundedCornerShape(3.dp)).background(c.onSurface),
         )
     }
 }

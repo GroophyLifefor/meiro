@@ -19,7 +19,7 @@ class MeiroApplication : Application(), coil.ImageLoaderFactory {
         // First, so whatever goes wrong after it is in the log.
         com.muratkirazkaya.meiro.applog.Log.start(this, try { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() } catch (_: Exception) { "" })
         com.muratkirazkaya.meiro.downloads.Online.start(this)
-        ready = CoroutineScope(Dispatchers.IO).async { AppContainer(this@MeiroApplication).also { it.startRecommendations(); it.startAutoLink(); it.startLyrics(); it.startDownloadService(); it.startYtmAccount() } }
+        ready = CoroutineScope(Dispatchers.IO).async { AppContainer(this@MeiroApplication).also { it.startRecommendations(); it.startAutoLink(); it.startLyrics(); it.startDownloadService(); it.startYtmAccount(); it.startMixesWhilePlaying() } }
     }
 
     suspend fun container(): AppContainer = ready.await()
