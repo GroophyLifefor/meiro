@@ -85,6 +85,8 @@ data class SettingsUi(
     val coverApp: Boolean = false,
     val coverColor: Boolean = true,
     val loudness: Boolean = false,
+    /** "Kapalı", or the name of the curve in use. */
+    val equalizer: String = "Kapalı",
     val quality: String = SettingsText.QUALITY_LOW,
     /** The wallpaper's colours need Android 12: below it the switch is dim and does nothing. */
     val wallpaperAvailable: Boolean = true,
@@ -138,6 +140,7 @@ class SettingsActions(
     val onCoverApp: () -> Unit = {},
     val onCoverColor: () -> Unit = {},
     val onLoudness: () -> Unit = {},
+    val onEqualizer: () -> Unit = {},
     val onQuality: () -> Unit = {},
     val onRecommend: () -> Unit = {},
     val onExplore: (Float) -> Unit = {},
@@ -205,7 +208,7 @@ private val PaletteText = MeiroText(12f, 500, 16f, 0.2f)
 
 /**
  * Mock screen `settings` ("Ayarlar"): Hesaplar (Meiro account, server, YouTube Music, Last.fm), Görünüm (theme, the
- * wallpaper colour, the swatches, the hue slider and the palettes, the colour from the cover), Çalma (loudness, source order, quality on mobile data),
+ * wallpaper colour, the swatches, the hue slider and the palettes, the colour from the cover), Çalma (loudness, the equaliser, source order, quality on mobile data),
  * Öneriler (recommend songs, new artists, Daily mix), İndirme ve depolama (Wi-Fi only, the four caches), Geçmiş and
  * Hakkında (feedback, credit, version, yt-dlp).
  */
@@ -248,6 +251,7 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions = SettingsActions(),
             }
             item(key = "g3") { Group("group3", "Çalma") }
             item(key = "loudness") { SettingRow("loudness", MeiroIcons.Volume, "Ses seviyesini dengele", null, toggle = RowToggle("loudness.switch", ui.loudness, actions.onLoudness)) }
+            item(key = "equalizer") { SettingRow("equalizer", null, "Ekolayzır", ui.equalizer) { TextButton("equalizer.btn", "Ayarla", actions.onEqualizer) } }
             item(key = "quality") { SettingRow("quality", null, "Mobil veride ses kalitesi", ui.quality) { TextButton("quality.btn", "Değiştir", actions.onQuality) } }
             item(key = "g4") { Group("group4", "Öneriler") }
             item(key = "recommend") {
@@ -296,11 +300,13 @@ private fun LogoBox(content: @Composable () -> Unit) {
  * an optional [tag] and the line under it (13/18, wraps), and [trailing] (a button, a switch, the slider).
  */
 @Composable
-private fun SettingRow(
+internal fun SettingRow(
     p: String, icon: ImageVector?, title: String, sub: String?, lead: (@Composable () -> Unit)? = null, tag: String? = null,
     onClick: (() -> Unit)? = null,
     /** A switch: the whole row is the switch (one node for a screen reader, its title the label), the switch only drawn. */
     toggle: RowToggle? = null,
+    /** No icon and no place kept for one: a page whose rows have none. */
+    bare: Boolean = false,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val c = Meiro.colors
@@ -313,7 +319,7 @@ private fun SettingRow(
         when {
             lead != null -> lead()
             icon != null -> MIcon(icon, c.onSurfaceVariant, "$p.icon")
-            else -> Spacer(Modifier.width(24.dp))
+            !bare -> Spacer(Modifier.width(24.dp))
         }
         Column(Modifier.weight(1f)) {
             if (tag == null) MText(title, MeiroType.SettingTitle, c.onSurface, "$p.title", Modifier.fillMaxWidth())
@@ -332,4 +338,4 @@ private fun SettingRow(
 }
 
 /** What makes a settings row a switch: the switch's inventory [key], its state and the flip ([enabled] false: dimmed, a screen reader hears it disabled). */
-private class RowToggle(val key: String, val on: Boolean, val onToggle: () -> Unit, val enabled: Boolean = true)
+internal class RowToggle(val key: String, val on: Boolean, val onToggle: () -> Unit, val enabled: Boolean = true)

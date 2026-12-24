@@ -1,0 +1,548 @@
+{
+ "screen": "eq",
+ "systemNote": "Status bar row (y 0..36) and the gesture pill are system UI on Android: not drawn by the app, excluded from element and pixel comparison.",
+ "elements": [
+  {
+   "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
+   "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span.sys:nth-child(2)>span#netIcon:nth-child(1)",
+   "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span.sys:nth-child(2)>i:nth-child(2)",
+   "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.topbar.withback:nth-child(1)",
+   "key": "topbar"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.topbar.withback:nth-child(1)>button.ibtn:nth-child(1)",
+   "key": "topbar.backBtn"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.topbar.withback:nth-child(1)>button.ibtn:nth-child(1)>svg:nth-child(1)",
+   "key": "topbar.back.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.topbar.withback:nth-child(1)>h1:nth-child(2)",
+   "key": "topbar.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)",
+   "key": "mini"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.cv:nth-child(1)",
+   "key": "mini.cover"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.t:nth-child(2)>b:nth-child(1)",
+   "key": "mini.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.t:nth-child(2)>span:nth-child(2)",
+   "key": "mini.artist",
+   "styleFrom": "mini.artist.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.t:nth-child(2)>span:nth-child(2)>span.src:nth-child(1)>span:nth-child(1)>svg:nth-child(1)",
+   "key": "mini.src.ytm"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.t:nth-child(2)>span:nth-child(2)>span.src:nth-child(1)>span.dim:nth-child(2)>svg:nth-child(1)",
+   "key": "mini.src.sc"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>button.ibtn:nth-child(3)",
+   "key": "mini.playBtn"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>button.ibtn:nth-child(3)>svg:nth-child(1)",
+   "key": "mini.play.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>button.ibtn:nth-child(4)",
+   "key": "mini.nextBtn"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>button.ibtn:nth-child(4)>svg:nth-child(1)",
+   "key": "mini.next.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.bar:nth-child(5)",
+   "key": "mini.bar"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#miniWrap:nth-child(3)>div.mini:nth-child(1)>div.bar:nth-child(5)>i:nth-child(1)",
+   "key": "mini.bar.fill"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)",
+   "key": "nav"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(1)",
+   "key": "nav.home",
+   "styleFrom": "nav.home.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(1)>span.pill:nth-child(1)>svg:nth-child(1)",
+   "key": "nav.home.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(2)",
+   "key": "nav.search",
+   "styleFrom": "nav.search.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(2)>span.pill:nth-child(1)>svg:nth-child(1)",
+   "key": "nav.search.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(3)",
+   "key": "nav.library",
+   "styleFrom": "nav.library.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav:nth-child(3)>span.pill:nth-child(1)>svg:nth-child(1)",
+   "key": "nav.library.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav.on:nth-child(4)",
+   "key": "nav.downloads",
+   "styleFrom": "nav.downloads.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav.on:nth-child(4)>span.pill:nth-child(1)",
+   "key": "nav.downloads.pill"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>nav#navbar.navbar:nth-child(4)>button.nav.on:nth-child(4)>span.pill:nth-child(1)>svg:nth-child(1)",
+   "key": "nav.downloads.icon"
+  },
+  {
+   "path": "#box>div.gesture:nth-child(7)",
+   "system": true
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(2)>div.k:nth-child(1)>b:nth-child(1)",
+   "key": "eq.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(2)>div.k:nth-child(1)>span:nth-child(2)",
+   "key": "eq.sub"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(2)>span.sw.on:nth-child(2)",
+   "key": "eq.switch"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(2)>span.sw.on:nth-child(2)::after",
+   "key": "eq.switch.knob"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.chips:nth-child(3)>button.chip:nth-child(1)",
+   "key": "preset1",
+   "styleFrom": "preset1.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.chips:nth-child(3)>button.chip.sel:nth-child(2)",
+   "key": "preset2",
+   "styleFrom": "preset2.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.chips:nth-child(3)>button.chip.sel:nth-child(2)>svg:nth-child(1)",
+   "key": "preset.check"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.chips:nth-child(3)>button.chip:nth-child(3)",
+   "key": "preset3",
+   "styleFrom": "preset3.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.chips:nth-child(3)>button.chip:nth-child(4)",
+   "key": "preset4",
+   "styleFrom": "preset4.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.chips:nth-child(3)>button.chip:nth-child(5)",
+   "key": "preset5",
+   "styleFrom": "preset5.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.chips:nth-child(3)>button.chip:nth-child(6)",
+   "key": "preset6",
+   "styleFrom": "preset6.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.chips:nth-child(3)>button.chip:nth-child(7)",
+   "key": "preset7",
+   "styleFrom": "preset7.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.chips:nth-child(3)>button.chip:nth-child(8)",
+   "key": "preset8",
+   "styleFrom": "preset8.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.chips:nth-child(3)>button.chip:nth-child(9)",
+   "key": "preset9",
+   "styleFrom": "preset9.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.chips:nth-child(3)>button.chip:nth-child(10)",
+   "key": "preset10",
+   "styleFrom": "preset10.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.val:nth-child(1)>span:nth-child(1)",
+   "key": "eq.value"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>i.zero:nth-child(1)",
+   "key": "eq.zero"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(2)>div.bar:nth-child(1)>i.tr:nth-child(1)",
+   "key": "band1"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(2)>div.bar:nth-child(1)>i.fill:nth-child(2)",
+   "key": "band1.fill"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(2)>div.bar:nth-child(1)>b:nth-child(3)",
+   "key": "band1.thumb"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(2)>span:nth-child(2)",
+   "key": "band1.name"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(3)>div.bar:nth-child(1)>i.tr:nth-child(1)",
+   "key": "band2"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(3)>div.bar:nth-child(1)>i.fill:nth-child(2)",
+   "key": "band2.fill"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(3)>div.bar:nth-child(1)>b:nth-child(3)",
+   "key": "band2.thumb"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(3)>span:nth-child(2)",
+   "key": "band2.name"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(4)>div.bar:nth-child(1)>i.tr:nth-child(1)",
+   "key": "band3"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(4)>div.bar:nth-child(1)>i.fill:nth-child(2)",
+   "key": "band3.fill"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(4)>div.bar:nth-child(1)>b:nth-child(3)",
+   "key": "band3.thumb"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(4)>span:nth-child(2)",
+   "key": "band3.name"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(5)>div.bar:nth-child(1)>i.tr:nth-child(1)",
+   "key": "band4"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(5)>div.bar:nth-child(1)>i.fill:nth-child(2)",
+   "key": "band4.fill"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(5)>div.bar:nth-child(1)>b:nth-child(3)",
+   "key": "band4.thumb"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(5)>span:nth-child(2)",
+   "key": "band4.name"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(6)>div.bar:nth-child(1)>i.tr:nth-child(1)",
+   "key": "band5"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(6)>div.bar:nth-child(1)>i.fill:nth-child(2)",
+   "key": "band5.fill"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(6)>div.bar:nth-child(1)>b:nth-child(3)",
+   "key": "band5.thumb"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(6)>span:nth-child(2)",
+   "key": "band5.name"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(7)>div.bar:nth-child(1)>i.tr:nth-child(1)",
+   "key": "band6"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(7)>div.bar:nth-child(1)>b:nth-child(3)",
+   "key": "band6.thumb"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(7)>span:nth-child(2)",
+   "key": "band6.name"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(8)>div.bar:nth-child(1)>i.tr:nth-child(1)",
+   "key": "band7"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(8)>div.bar:nth-child(1)>b:nth-child(3)",
+   "key": "band7.thumb"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(8)>span:nth-child(2)",
+   "key": "band7.name"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(9)>div.bar:nth-child(1)>i.tr:nth-child(1)",
+   "key": "band8"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(9)>div.bar:nth-child(1)>b:nth-child(3)",
+   "key": "band8.thumb"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(9)>span:nth-child(2)",
+   "key": "band8.name"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(10)>div.bar:nth-child(1)>i.tr:nth-child(1)",
+   "key": "band9"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(10)>div.bar:nth-child(1)>b:nth-child(3)",
+   "key": "band9.thumb"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(10)>span:nth-child(2)",
+   "key": "band9.name"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(11)>div.bar:nth-child(1)>i.tr:nth-child(1)",
+   "key": "band10"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(11)>div.bar:nth-child(1)>b:nth-child(3)",
+   "key": "band10.thumb"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.eq:nth-child(3)>div.bands:nth-child(2)>div.band:nth-child(11)>span:nth-child(2)",
+   "key": "band10.name"
+  }
+ ],
+ "aux": [
+  "mini.artist.label",
+  "nav.downloads.label",
+  "nav.home.label",
+  "nav.library.label",
+  "nav.search.label",
+  "preset1.label",
+  "preset2.label",
+  "preset3.label",
+  "preset4.label",
+  "preset5.label",
+  "preset6.label",
+  "preset7.label",
+  "preset8.label",
+  "preset9.label",
+  "preset10.label"
+ ],
+ "centered": [
+  {
+   "child": "band1.thumb",
+   "parent": "band1",
+   "axes": "x"
+  },
+  {
+   "child": "band2.thumb",
+   "parent": "band2",
+   "axes": "x"
+  },
+  {
+   "child": "band3.thumb",
+   "parent": "band3",
+   "axes": "x"
+  },
+  {
+   "child": "band4.thumb",
+   "parent": "band4",
+   "axes": "x"
+  },
+  {
+   "child": "band5.thumb",
+   "parent": "band5",
+   "axes": "x"
+  },
+  {
+   "child": "band6.thumb",
+   "parent": "band6",
+   "axes": "x"
+  },
+  {
+   "child": "band7.thumb",
+   "parent": "band7",
+   "axes": "x"
+  },
+  {
+   "child": "band8.thumb",
+   "parent": "band8",
+   "axes": "x"
+  },
+  {
+   "child": "band9.thumb",
+   "parent": "band9",
+   "axes": "x"
+  },
+  {
+   "child": "band10.thumb",
+   "parent": "band10",
+   "axes": "x"
+  }
+ ],
+ "rows": [],
+ "noOverlap": [
+  [
+   "band1.name",
+   "band2.name"
+  ],
+  [
+   "band2.name",
+   "band3.name"
+  ],
+  [
+   "band3.name",
+   "band4.name"
+  ],
+  [
+   "band4.name",
+   "band5.name"
+  ],
+  [
+   "band5.name",
+   "band6.name"
+  ],
+  [
+   "band6.name",
+   "band7.name"
+  ],
+  [
+   "band7.name",
+   "band8.name"
+  ],
+  [
+   "band8.name",
+   "band9.name"
+  ],
+  [
+   "band9.name",
+   "band10.name"
+  ]
+ ],
+ "ellipsis": [],
+ "toleranceNote": "Chrome (mock reference) lays text out with integer-rounded glyph advances, Skia with fractional ones: 12-14px text is 2-4% wider in the reference. Only boxes whose width is the text (wrap-content) depend on that, and what is aligned to their right edge moves with them; every other box is fill/fixed and held to 1px.",
+ "tolerance": {
+  "preset1": {
+   "x": 6.0,
+   "w": 3.0
+  },
+  "preset2": {
+   "x": 6.0,
+   "w": 3.0
+  },
+  "preset3": {
+   "x": 6.0,
+   "w": 3.0
+  },
+  "preset4": {
+   "x": 6.0,
+   "w": 3.0
+  },
+  "preset5": {
+   "x": 6.0,
+   "w": 3.0
+  },
+  "preset6": {
+   "x": 6.0,
+   "w": 3.0
+  },
+  "preset7": {
+   "x": 6.0,
+   "w": 3.0
+  },
+  "preset8": {
+   "x": 6.0,
+   "w": 3.0
+  },
+  "preset9": {
+   "x": 6.0,
+   "w": 3.0
+  },
+  "preset10": {
+   "x": 6.0,
+   "w": 3.0
+  },
+  "eq.value": {
+   "x": 2.0,
+   "w": 3.0
+  },
+  "preset.check": {
+   "x": 2.0
+  },
+  "band1.name": {
+   "x": 2.0,
+   "w": 2.0
+  },
+  "band2.name": {
+   "x": 2.0,
+   "w": 2.0
+  },
+  "band3.name": {
+   "x": 2.0,
+   "w": 2.0
+  },
+  "band4.name": {
+   "x": 2.0,
+   "w": 2.0
+  },
+  "band5.name": {
+   "x": 2.0,
+   "w": 2.0
+  },
+  "band6.name": {
+   "x": 2.0,
+   "w": 2.0
+  },
+  "band7.name": {
+   "x": 2.0,
+   "w": 2.0
+  },
+  "band8.name": {
+   "x": 2.0,
+   "w": 2.0
+  },
+  "band9.name": {
+   "x": 2.0,
+   "w": 2.0
+  },
+  "band10.name": {
+   "x": 2.0,
+   "w": 2.0
+  }
+ }
+}

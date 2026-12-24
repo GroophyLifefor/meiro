@@ -82,7 +82,7 @@ val W9Screens: List<W9Screen> = listOf(
     W9Screen("link") { Box(Modifier.fillMaxSize()) { MeiroShell(Tab.Library, {}, W9Bars, SampleMini) { PlaylistScreen(MockPlaylist, true, {}, {}, {}, {}) }; LinkSheet(MockLink, W9Bars) } },
     W9Screen("account") { Box(Modifier.fillMaxSize()) { MeiroShell(Tab.Library, {}, W9Bars, SampleMini) { PlaylistScreen(MockPlaylist, true, {}, {}, {}, {}) }; AccountSheet(MockAccount, W9Bars) } },
     W9Screen("settings") { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { SettingsScreen(MockSettings, state = it) } },
-    W9Screen("settings-2", scroll = 700) { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { SettingsScreen(MockSettings, state = it) } },
+    W9Screen("settings-2", scroll = 764) { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { SettingsScreen(MockSettings, state = it) } },
     W9Screen("settings-3", scroll = 1500) { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { SettingsScreen(MockSettings, state = it) } },
     W9Screen("feedback") { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { com.muratkirazkaya.meiro.ui.screens.FeedbackScreen(com.muratkirazkaya.meiro.ui.screens.FeedbackUi()) } },
     W9Screen("feedback-full") { MeiroShell(Tab.Downloads, {}, W9Bars, SampleMini) { com.muratkirazkaya.meiro.ui.screens.FeedbackScreen(MockFeedbackFull) } },

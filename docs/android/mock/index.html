@@ -278,6 +278,18 @@
   .swatches{display:flex; flex-wrap:wrap; gap:10px; padding:4px 16px 10px}
   .swatches i{width:36px; height:36px; border-radius:50%; display:block; border:3px solid transparent}
   .swatches i.on{border-color:var(--on-surface)}
+  .eq.off{opacity:.38}
+  .eq .chips{flex-wrap:wrap; padding:0 16px 24px}
+  .eq .val{padding-top:16px; text-align:center; font-size:13px; line-height:18px; color:var(--on-surface-variant); font-variant-numeric:tabular-nums}
+  .eq .bands{position:relative; display:flex; padding:16px 15px 0}
+  .eq .zero{position:absolute; left:16px; right:16px; top:115.5px; height:1px; background:var(--outline-variant)}
+  .eq .band{flex:1; min-width:0; position:relative; display:flex; flex-direction:column; align-items:center; font-size:12px; line-height:16px; color:var(--on-surface-variant)}
+  .eq .band span{margin:8px 0 24px}
+  .eq .bar{position:relative; width:100%; height:200px}
+  .eq .bar i{position:absolute; left:calc(50% - 2px); width:4px}
+  .eq .bar .tr{top:0; height:200px; border-radius:2px; background:var(--surface-container-highest)}
+  .eq .bar .fill{background:var(--primary)}
+  .eq .bar b{position:absolute; left:calc(50% - 10px); width:20px; height:4px; border-radius:2px; background:var(--primary)}
   .hue{position:relative; height:32px; margin:0 16px 0 54px}
   .hue i{position:absolute; left:0; right:0; top:8px; height:16px; border-radius:8px}
   .hue b{position:absolute; top:2px; width:6px; height:28px; border-radius:3px; background:var(--on-surface)}
@@ -652,7 +664,7 @@ const st = {
   // lyr: the lyrics sheet's loading ('loading') and "not following" ('away') states.
   pl:null, lyr:'',
   // The playlist page's search (plSearch, plQ) and order (plSort: a PLSORT index, plDesc: reversed); the colour (seed, wall).
-  plSearch:false, plQ:'', plSort:0, plDesc:false, plEdit:false, libSort:0, dlFail:false, allKept:false, recent:[], held:[], seed:'#7c5cff', wall:false, pal:0, coverApp:false,
+  plSearch:false, plQ:'', plSort:0, plDesc:false, plEdit:false, libSort:0, dlFail:false, allKept:false, recent:[], held:[], seed:'#7c5cff', wall:false, pal:0, coverApp:false, eqOn:true, eqBands:[7.5,7,5.5,3.5,1,0,0,0,0,0], eqAt:-1,
   // The sign-in screen: what is typed, "Giriş yapılıyor…" while it waits, and why it failed (err, until the next edit).
   signin:{srv:'meiro.muratkirazkaya.com', email:'murat@', pw:'••••••••', busy:false, err:''}
 };
@@ -956,6 +968,7 @@ V.settings = () => {
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Tüm renkler kapaktan</b><span>Uygulama çalan şarkının kapağına göre renklenir.</span></div>' + '<span class="sw' + (st.coverApp ? ' on' : '') + '" data-act="coverapp"></span>' + '</div>' +
     '<div class="sgroup">Çalma</div>' +
     '<div class="srow">' + I('volume') + '<div class="k"><b>Ses seviyesini dengele</b></div>' + sw(true) + '</div>' +
+    '<div class="srow"><span style="width:24px"></span><div class="k"><b>Ekolayzır</b><span>Kapalı</span></div><button class="btn text" data-act="go" data-to="eq">Ayarla</button></div>' +
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Mobil veride ses kalitesi</b><span>Mobil veride düşük (en çok ≈ 70 kbps). Wi-Fi\'de en yüksek. Şarkı başlarken seçilir.</span></div><button class="btn text">Değiştir</button></div>' +
     '<div class="sgroup">Öneriler</div>' +
     '<div class="srow">' + I('spark') + '<div class="k"><b>Şarkı öner</b><span>Daily mix ve kuyruğa öneri. Meiro hesabındaki tüm dinlemelerden öğrenir.</span></div>' + sw(true) + '</div>' +
@@ -982,6 +995,18 @@ V.ytmlogin = () => {
     '<div class="note" style="margin:0 16px 12px">Giriş Google\'ın kendi sayfasında olur. Meiro şifreni görmez, yalnızca oturum çerezini bu telefonda saklar.</div>' +
     '<div class="webview"><div class="url">' + I('lock') + 'accounts.google.com</div><div class="body"><div class="g">Oturum açın</div><div style="color:var(--w-sub)">YouTube Music\'e devam etmek için</div><div class="gi">E-posta veya telefon</div><div style="color:var(--w-link);font-size:13px">E-postanızı mı unuttunuz?</div><div class="gb"><span data-act="ytm-in">İleri</span></div></div></div>' +
     '<div class="note" style="margin-top:14px;margin-bottom:16px">Giriş isteğe bağlıdır: kütüphane, beğeniler ve YouTube Music listeleri için gerekir.</div></div>';
+};
+// The equaliser: the desktop's ten bands and ready curves on a page of their own. st.eqAt: the band last moved.
+const EQ_HZ = ['31','62','125','250','500','1k','2k','4k','8k','16k'];
+const EQ = [['Düz',[0,0,0,0,0,0,0,0,0,0]],['Bas',[7.5,7,5.5,3.5,1,0,0,0,0,0]],['Tiz',[0,0,0,0,0,1,2.5,4,5.5,7]],['Vokal',[-2,-1.5,0,2.5,4.5,4.5,3,1.5,0,-1]],['Akustik',[4,3.5,2,1,1.5,1.5,2.5,3,3.5,3]],['Pop',[-1.5,-1,0,2,4,4,2.5,0,-1,-1.5]],['Rock',[5.5,4.5,3.5,1.5,-1.5,-1.5,1.5,4,5,5.5]],['Caz',[4,3,1.5,2,-1.5,-1.5,0,1.5,3,4]],['Klasik',[4,3,2,0,-1,-1,0,2,3,4]],['Elektronik',[6,5.5,2,0,-2,-1,0,2,4,5.5]]];
+V.eq = () => {
+  const b = st.eqBands, name = i => EQ_HZ[i].endsWith('k') ? EQ_HZ[i].slice(0, -1) + ' kHz' : EQ_HZ[i] + ' Hz';
+  return topbar('Ekolayzır', {back:true, noAvatar:true}) +
+    '<div class="srow"><div class="k"><b>Ekolayzırı kullan</b><span>Bütün şarkılara uygulanır.</span></div><span class="sw' + (st.eqOn ? ' on' : '') + '" data-act="eqon"></span></div>' +
+    '<div class="eq' + (st.eqOn ? '' : ' off') + '">' +
+    '<div class="val"><span>' + (st.eqAt < 0 ? 'Çizginin üstü o sesi artırır, altı kısar.' : name(st.eqAt) + ' · ' + (b[st.eqAt] > 0 ? '+' : '') + String(b[st.eqAt]).replace('.', ',') + ' dB') + '</span></div>' +
+    '<div class="bands"><i class="zero"></i>' + b.map((g, i) => { const top = 196 * (1 - (g / 12 + 1) / 2), mid = top + 2; return '<div class="band"><div class="bar" data-act="eqband" data-n="' + i + '"><i class="tr"></i><i class="fill" style="top:' + Math.min(mid, 100) + 'px;height:' + Math.abs(mid - 100) + 'px"></i><b style="top:' + top + 'px"></b></div><span>' + EQ_HZ[i] + '</span></div>'; }).join('') + '</div>' +
+    '<div class="chips">' + EQ.map((p, i) => { const on = p[1].join() === b.join(); return '<button class="chip' + (on ? ' sel' : '') + '" data-act="eqpre" data-n="' + i + '">' + (on ? I('check') : '') + p[0] + '</button>'; }).join('') + '</div></div>';
 };
 // The feedback page. n: how many screenshots; text: what is written; view: '' | 'busy' (being sent) | 'err' (not sent).
 const FB_TEXT = 'Sıraya eklediğim şarkı listenin sonuna gidiyor, hemen sonra çalmasını istiyordum.';
@@ -1076,6 +1101,7 @@ const SCREENS = [
     ['history','Dinleme geçmişi','Gün gün çalmalar; cihaz ve ne kadar dinlendiği. Geçilenler soluk.'],
     ['stats','Özet','Aylık ve yıllık; bütün cihazlardan.'],
     ['settings','Ayarlar','Hesaplar, görünüm, çalma, öneri, depolama, yt-dlp.'],
+    ['eq','Ekolayzır','Ayarlar, Çalma\'dan açılır. On hazır eğri; bir banda dokununca değeri üstte yazar.'],
     ['feedback','Geri bildirim','Hesap menüsünden ya da Ayarlar, Hakkında\'dan açılır. Boşken Gönder kapalı.'],
     ['feedback-full','Geri bildirim: dolu','En çok 3 görsel; üçüncüsünde Ekle kalkar.'],
     ['feedback-sending','Geri bildirim: gönderiliyor','Düğme çalıştığını söyler; yazı ve görseller bu sırada değişmez.'],
@@ -1661,7 +1687,7 @@ function goTo(key){
   else if (key === 'mix-daylist') { st.tab = 'downloads'; st.mixes = 'ready'; st.lists = 'ready'; st.slist = 0; st.stack = ['mix']; }
   else if (key === 'downloads-failed') { st.tab = 'downloads'; st.stack = []; st.dlFail = true; }
   else if (key === 'library-importing') { st.tab = 'library'; st.importing = true; }
-  else if (key.startsWith('feedback')) { st.stack = [key]; }
+  else if (key === 'eq' || key.startsWith('feedback')) { st.stack = [key]; }
   else if (key === 'update') { st.tab = 'library'; render(); openSheet('update'); return; }
   else if (key === 'libsort') { st.tab = 'library'; render(); openSheet('libsort'); return; }
   else if (key === 'pledit') { st.stack = ['playlist']; st.plEdit = true; }
@@ -1717,6 +1743,9 @@ document.addEventListener('click', e => {
     // The app takes its colours from the wallpaper (Android 12+) or from the chosen swatch.
     case 'wall': st.wall = !st.wall; st.coverApp = false; render(); break;
     case 'swatch': st.seed = el.dataset.c; st.wall = st.coverApp = false; render(); break;
+    case 'eqon': st.eqOn = !st.eqOn; render(); break;
+    case 'eqpre': if (st.eqOn) { st.eqBands = EQ[+el.dataset.n][1].slice(); st.eqAt = -1; render(); } break;
+    case 'eqband': if (st.eqOn) { const r = el.getBoundingClientRect(); st.eqAt = +el.dataset.n; st.eqBands[st.eqAt] = Math.max(-12, Math.min(12, Math.round((1 - 2 * (e.clientY - r.top) / r.height) * 24) / 2)); render(); } break;
     case 'pal': st.pal = +el.dataset.n; st.wall = false; render(); break;
     case 'coverapp': st.coverApp = !st.coverApp; st.wall = false; render(); break;
     case 'open-mix': navSlide(1, () => { st.smix = null; st.slist = null; st.stack.push('mix'); render(); $('content').scrollTop = 0; }); break;

@@ -79,6 +79,9 @@ data class AppPrefs(
     val guest: Boolean = false,
     /** "Ses seviyesini dengele": loud tracks are played quieter, as YouTube states their loudness. */
     val loudness: Boolean = false,
+    /** The equaliser's switch, and its bands in dB, kept while it is off. */
+    val eqOn: Boolean = false,
+    val eqBands: List<Float> = com.muratkirazkaya.meiro.playback.Equalizer.FLAT,
     /** "Mobil veride ses kalitesi": on mobile data the audio format is the low one (about 70 kbps at most). */
     val mobileLow: Boolean = true,
     /** The Library's order ([com.muratkirazkaya.meiro.ui.LibrarySort] ordinal; 0: the list last played first). */
@@ -1019,6 +1022,11 @@ class AppContainer(private val context: Context) {
     /** The phone's own settings (the desktop keeps the same ones in its settings file; none of them is synced). */
     val prefs: StateFlow<AppPrefs> = _prefs
 
+    init { shapeSound(_prefs.value) }
+
+    /** Gives the player the equaliser's bands: it hears a change while a song plays. */
+    private fun shapeSound(p: AppPrefs) { com.muratkirazkaya.meiro.playback.Equalizer.gains = p.eqBands.takeIf { p.eqOn } }
+
     private fun loadPrefs() = AppPrefs(
         theme = com.muratkirazkaya.meiro.ui.screens.ThemeChoice.entries.getOrElse(settingsPrefs.getInt("theme", 0)) { com.muratkirazkaya.meiro.ui.screens.ThemeChoice.System },
         coverColor = settingsPrefs.getBoolean("coverColor", true),
@@ -1032,6 +1040,8 @@ class AppContainer(private val context: Context) {
         coverApp = settingsPrefs.getBoolean("coverApp", false),
         guest = settingsPrefs.getBoolean("guest", false),
         loudness = settingsPrefs.getBoolean("loudness", false),
+        eqOn = settingsPrefs.getBoolean("eqOn", false),
+        eqBands = com.muratkirazkaya.meiro.playback.Equalizer.read(settingsPrefs.getString("eqBands", null)),
         mobileLow = settingsPrefs.getBoolean("mobileLow", true),
         librarySort = settingsPrefs.getInt("librarySort", 0),
     )
@@ -1040,10 +1050,12 @@ class AppContainer(private val context: Context) {
     fun updatePrefs(f: (AppPrefs) -> AppPrefs) {
         val p = f(_prefs.value)
         _prefs.value = p
+        shapeSound(p)
         settingsPrefs.edit().putInt("theme", p.theme.ordinal).putBoolean("coverColor", p.coverColor).putBoolean("suggestions", p.suggestions)
             .putInt("explore", p.explore).putBoolean("wifiOnly", p.wifiOnly).putBoolean("historyPaused", p.historyPaused)
             .putString("seed", p.seed).putBoolean("wallpaper", p.wallpaper).putString("palette", p.palette.name).putBoolean("coverApp", p.coverApp).putBoolean("guest", p.guest)
-            .putBoolean("loudness", p.loudness).putBoolean("mobileLow", p.mobileLow).putInt("librarySort", p.librarySort).apply()
+            .putBoolean("loudness", p.loudness).putBoolean("eqOn", p.eqOn)
+            .putString("eqBands", com.muratkirazkaya.meiro.playback.Equalizer.write(p.eqBands)).putBoolean("mobileLow", p.mobileLow).putInt("librarySort", p.librarySort).apply()
         Log.i(TAG, "settings: $p")
     }
 

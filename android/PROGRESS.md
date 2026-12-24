@@ -1010,6 +1010,11 @@ Device proof (`build/check/feedback/device/`, headless emulator without DNS, mei
 Checks: 941 unit tests, renders with mock comparison, lint, assembleDebug. The first run found the log's `flush` giving up while its queue was full, which left the newest lines out of what is sent; it now waits for a place.
 Not verified: a real phone, sending from the phone to the live server, a photo of a real camera (its turn is tested with made-up files).
 
+## 0.3.3: the equaliser (2026-12-24)
+
+versionName 0.3.3, versionCode 10; the APK is `build/apk/Meiro-0.3.3.apk` (not in git).
+The desktop's ten bands, filters and ready curves on a page of its own (mock screen `eq`, from Ayarlar, Çalma): a slider moves without the settings scrolling under the finger. `playback/Equalizer.kt` is an audio processor in ExoPlayer's sink (`EqualizedRenderers`), not the phone maker's `AudioEffect`, so a curve sounds the same on every phone. Two things differ from `player/equalizer.go`: the whole is turned down by the curve's true peak, not by its highest band (neighbouring bands add up: "Bass Boost" peaks 2.1 dB over its highest band, and a loud track clips on the desktop), and a change blends in decibels, not in coefficients (which swells for a moment). `EqualizerTest` measures both on tones.
+
 ## 0.3.2: the app's colours, and the mixes under music (2026-12-24)
 
 versionName 0.3.2, versionCode 9; the APK is `build/apk/Meiro-0.3.2.apk` (not in git).

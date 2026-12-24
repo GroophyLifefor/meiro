@@ -232,6 +232,7 @@ private const val RELEASES_ROUTE = "releases?tab={tab}"
 private const val STATS_ROUTE = "stats?tab={tab}"
 private const val SETTINGS_ROUTE = "settings?tab={tab}"
 private const val FEEDBACK_ROUTE = "feedback?tab={tab}"
+private const val EQUALIZER_ROUTE = "equalizer?tab={tab}"
 private const val YTM_LOGIN_ROUTE = "ytmlogin?tab={tab}"
 /** M6g: a playlist of the YouTube Music account (the liked songs too), on the playlist screen. */
 private const val YTM_LIST_ROUTE = "ytmlist/{id}?tab={tab}"
@@ -249,7 +250,7 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
     // does; an album or artist page carries the tab it was opened from (it can be several pages deep).
     val from = when (route) {
         PLAYLIST_ROUTE, MIX_ROUTE -> nav.previousBackStackEntry?.destination?.route
-        ALBUM_ROUTE, ARTIST_ROUTE, MB_ARTIST_ROUTE, HISTORY_ROUTE, RELEASES_ROUTE, STATS_ROUTE, SETTINGS_ROUTE, FEEDBACK_ROUTE, YTM_LOGIN_ROUTE, YTM_LIST_ROUTE -> entry?.arguments?.getString("tab")
+        ALBUM_ROUTE, ARTIST_ROUTE, MB_ARTIST_ROUTE, HISTORY_ROUTE, RELEASES_ROUTE, STATS_ROUTE, SETTINGS_ROUTE, FEEDBACK_ROUTE, EQUALIZER_ROUTE, YTM_LOGIN_ROUTE, YTM_LIST_ROUTE -> entry?.arguments?.getString("tab")
         else -> route
     }
     val selected = Tab.entries.firstOrNull { it.route == from } ?: if (route == PLAYLIST_ROUTE) Tab.Library else Tab.Home
@@ -483,6 +484,16 @@ private fun MainShell(c: AppContainer, bars: SystemBars, email: String, signedIn
                     SettingsRoute(
                         c, email, signedIn, onBack = { nav.popBackStack() }, onHistory = openHistory, onExit = onExit, onSnack = { snack(it) }, onAskSignOut = { signOutAsk = it },
                         onYtmLogin = { nav.navigate("ytmlogin?tab=${selected.route}") }, onFeedback = openFeedback,
+                        onEqualizer = { nav.navigate("equalizer?tab=${selected.route}") },
+                    )
+                }
+                composable(EQUALIZER_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) {
+                    val p by c.prefs.collectAsState()
+                    com.muratkirazkaya.meiro.ui.screens.EqualizerScreen(
+                        com.muratkirazkaya.meiro.ui.screens.EqualizerUi(p.eqOn, p.eqBands),
+                        com.muratkirazkaya.meiro.ui.screens.EqualizerActions(
+                            onBack = { nav.popBackStack() }, onToggle = { c.updatePrefs { it.copy(eqOn = !it.eqOn) } }, onBands = { b -> c.updatePrefs { it.copy(eqBands = b) } },
+                        ),
                     )
                 }
                 composable(FEEDBACK_ROUTE, listOf(navArgument("tab") { defaultValue = Tab.Home.route })) {
@@ -1660,6 +1671,7 @@ private fun SettingsRoute(
     onAskSignOut: (String) -> Unit,
     onYtmLogin: () -> Unit,
     onFeedback: () -> Unit,
+    onEqualizer: () -> Unit,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1708,6 +1720,7 @@ private fun SettingsRoute(
             dailyMixBusy = mixBusy || email.isNotEmpty(),
             wifiOnly = prefs.wifiOnly,
             loudness = prefs.loudness,
+            equalizer = if (prefs.eqOn) com.muratkirazkaya.meiro.playback.Equalizer.nameOf(prefs.eqBands) else "Kapalı",
             downloadsSub = AccountMapping.downloadsLine(dlUsage.first, dlUsage.second),
             quality = com.muratkirazkaya.meiro.ui.screens.SettingsText.quality(prefs.mobileLow),
             wallpaperAvailable = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S,
@@ -1766,7 +1779,7 @@ private fun SettingsRoute(
             onClearCovers = { scope.launch { val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { val before = c.coverCacheUsage().first; c.clearCoverCache(); before - c.coverCacheUsage().first }; tick++; onSnack(AccountMapping.cleared("Kapak önbelleği", b)) } },
             onClearMb = { scope.launch { val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { val before = c.mbCacheUsage(); c.clearMbCache(); before - c.mbCacheUsage() }; tick++; onSnack(AccountMapping.cleared("MusicBrainz önbelleği", b)) } },
             onHistory = onHistory,
-            onFeedback = onFeedback,
+            onFeedback = onFeedback, onEqualizer = onEqualizer,
             onYtdlp = {
                 if (!ytdlpBusy) {
                     ytdlpBusy = true
