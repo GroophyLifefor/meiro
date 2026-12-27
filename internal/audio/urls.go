@@ -79,6 +79,24 @@ func (c *URLs) Forget(videoID string) {
 	delete(c.entries, videoID)
 }
 
+// Replace finds a new URL for a track whose URL refused was refused. One that
+// was found since is given as it is, so nobody resolves the track twice.
+func (c *URLs) Replace(ctx context.Context, videoID, refused string) (string, error) {
+	c.mu.Lock()
+	if e, ok := c.entries[videoID]; ok {
+		select {
+		case <-e.done:
+			if e.url == refused {
+				delete(c.entries, videoID)
+			}
+		default:
+		}
+	}
+	c.mu.Unlock()
+	url, _, err := c.Get(ctx, videoID)
+	return url, err
+}
+
 func (c *URLs) run(ctx context.Context, videoID string, e *urlEntry) {
 	ctx, cancel := context.WithTimeout(ctx, ResolveTimeout)
 	defer cancel()

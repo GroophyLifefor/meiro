@@ -94,13 +94,20 @@ type Cache struct {
 	fetch   func(ctx context.Context, streamURL, dir string) (string, error)
 }
 
+// errForbidden is a stream URL the server no longer answers, or never did.
+var errForbidden = errors.New("the audio URL is refused")
+
 // pendingDownload is a track waiting to be cached, the direct audio URL the
 // app already resolved for it, and what is known of it.
 type pendingDownload struct {
 	videoID   string
 	streamURL string
 	meta      TrackMeta
+	renew     Renew
 }
+
+// Renew finds a new audio URL for a track whose URL was refused.
+type Renew func(ctx context.Context) (string, error)
 
 // openDir prepares a private directory and removes any files over the
 // limits left by an earlier run.
@@ -230,6 +237,17 @@ func (c *Cache) Warmable() bool {
 	return !c.closed && c.limit > 1
 }
 
+// Has reports whether a track is cached, without counting as a use of it.
+func (c *Cache) Has(videoID string) bool {
+	if c == nil || videoID == "" {
+		return false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	_, ok := c.findLocked(videoID)
+	return ok && c.limit > 0
+}
+
 // Get returns a cached file and moves it to the most-recently-used end.
 func (c *Cache) Get(videoID string) (string, bool) {
 	if c == nil || videoID == "" {
@@ -260,12 +278,23 @@ func (c *Cache) Get(videoID string) (string, bool) {
 // meta, when given, is kept with the audio so a local search can find the
 // track without the network.
 func (c *Cache) Add(videoID, streamURL string, meta ...TrackMeta) {
-	if c == nil || videoID == "" || streamURL == "" {
-		return
-	}
 	next := pendingDownload{videoID: videoID, streamURL: streamURL}
 	if len(meta) > 0 {
 		next.meta = meta[0]
+	}
+	c.add(next)
+}
+
+// AddRenewable is Add for a track whose URL can be found again: when the
+// server refuses streamURL, renew is asked for another, once.
+func (c *Cache) AddRenewable(videoID, streamURL string, meta TrackMeta, renew Renew) {
+	c.add(pendingDownload{videoID: videoID, streamURL: streamURL, meta: meta, renew: renew})
+}
+
+func (c *Cache) add(next pendingDownload) {
+	videoID := next.videoID
+	if c == nil || videoID == "" || next.streamURL == "" {
+		return
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -330,6 +359,12 @@ func (c *Cache) drain() {
 
 		if limit > 0 {
 			temp, err := c.fetch(ctx, download.streamURL, c.dir)
+			if errors.Is(err, errForbidden) && download.renew != nil {
+				var fresh string
+				if fresh, err = download.renew(ctx); err == nil {
+					temp, err = c.fetch(ctx, fresh, c.dir)
+				}
+			}
 			cancelled := ctx.Err() != nil
 			cancel()
 			c.mu.Lock()
@@ -694,9 +729,9 @@ func appendRange(ctx context.Context, client *http.Client, streamURL string, off
 			return 0, 0, "", fmt.Errorf("download audio: unexpected range %q", contentRange)
 		}
 	case response.StatusCode == http.StatusOK && offset == 0:
+	case response.StatusCode == http.StatusForbidden:
+		return 0, 0, "", fmt.Errorf("download audio: unexpected status %s: %w", response.Status, errForbidden)
 	default:
-		// A signed URL that has expired answers with an error; the track is
-		// already playing, so the cache just skips it.
 		return 0, 0, "", fmt.Errorf("download audio: unexpected status %s", response.Status)
 	}
 	written, err = io.Copy(file, response.Body)

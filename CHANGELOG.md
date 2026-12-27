@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.23] - 2026-12-27
+
+### Fixed
+
+- **Meiro asks YouTube far less often.** The next song was looked up on YouTube even when its audio was already on the disk, which made up about half of all lookups. A song that is downloaded or cached now needs none.
+- **Songs that YouTube refuses to hand over at first are cached too.** When the address of a song is refused, Meiro finds a new one, once. Before, such a song stayed out of the cache and was fetched again at every play.
+
 ## [0.4.22] - 2026-12-27
 
 ### Changed

@@ -935,6 +935,37 @@ func TestACachedTrackPlaysWithoutResolving(t *testing.T) {
 	}
 }
 
+// The track that plays next is resolved ahead of time, but not when its audio
+// is on the disk already: that would ask YouTube for nothing.
+func TestWarmingSkipsACachedTrack(t *testing.T) {
+	media := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "audio/mp4")
+		_, _ = w.Write([]byte("audio"))
+	}))
+	defer media.Close()
+	cache, _, err := audio.Open(t.TempDir(), 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cache.Close()
+	key := audioKey(youtube.MusicItem{VideoID: "two"})
+	cache.Add(key, media.URL+"/two")
+	waitFor(t, func() bool { return cache.Has(key) })
+
+	a, r := playbackApp(t)
+	r.url = func(id string, _ int) (string, error) { return media.URL + "/" + id, nil }
+	a.replaceAudioCache(cache)
+	items := tracks("one", "two", "three")
+	a.play(items[0], items)
+	a.warmNext()
+	a.queue.index = 1
+	a.warmNext() // "three" is not on the disk, so it is resolved
+	waitFor(t, func() bool { return r.asked("three") })
+	if r.asked("two") {
+		t.Error("a cached track was resolved ahead of time")
+	}
+}
+
 // A stream that breaks off mid-song, as the network dropping or an audio URL
 // that expired while the machine slept makes it, is found again and played
 // on from where it stopped.

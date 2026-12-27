@@ -236,7 +236,7 @@ func (a *app) audioStarted(item youtube.MusicItem, found resolvedAudio, position
 	} else if !found.fromCache {
 		// The direct URL is already in hand, so the cache downloads it as it
 		// is instead of resolving the same track again.
-		cache.Add(audioKey(item), found.url, cacheMeta(item))
+		a.cacheStream(cache, item, found.url)
 	}
 	a.warmNext()
 }
@@ -489,10 +489,20 @@ func downloadedAudio(store *downloads.Store, item youtube.MusicItem) (string, bo
 	return path, true
 }
 
+// cacheStream caches a track from the URL it was resolved to, and from a new
+// one if YouTube refuses that.
+func (a *app) cacheStream(cache *audio.Cache, item youtube.MusicItem, url string) {
+	streams, key := a.streamsFor(resolveSource(item)), streamKey(item)
+	cache.AddRenewable(audioKey(item), url, cacheMeta(item), func(ctx context.Context) (string, error) {
+		return streams.Replace(ctx, key, url)
+	})
+}
+
 // warmNext resolves the next track's audio URL while the current one plays,
 // so a play that follows skips yt-dlp. That costs a few kilobytes. When the
 // cache is big enough for a warmed track to survive until it plays, the
-// track is also downloaded from that URL.
+// track is also downloaded from that URL. A track whose audio is on the disk
+// needs none of it.
 func (a *app) warmNext() {
 	if a.queue.remaining() < 1 {
 		return
@@ -502,6 +512,9 @@ func (a *app) warmNext() {
 		return
 	}
 	cache := a.cacheFor(resolveSource(next))
+	if _, kept := downloadedAudio(a.downloads, next); kept || cache.Has(audioKey(next)) {
+		return
+	}
 	a.run(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), audio.ResolveTimeout)
 		defer cancel()
@@ -511,7 +524,7 @@ func (a *app) warmNext() {
 			return
 		}
 		if cache.Warmable() {
-			cache.Add(audioKey(next), url, cacheMeta(next))
+			a.cacheStream(cache, next, url)
 		}
 	})
 }

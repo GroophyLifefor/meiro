@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -239,5 +240,68 @@ func TestSaveKeepsTheContainerAndRefusesPlaylists(t *testing.T) {
 	entries, _ := os.ReadDir(dir)
 	if len(entries) != 1 {
 		t.Errorf("the folder holds %d entries after the refusals, want only song.webm", len(entries))
+	}
+}
+
+// A URL the server refuses is replaced once, and the track is cached from the
+// new one. A second refusal ends it.
+func TestCacheRenewsARefusedURL(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/refused") {
+			http.Error(w, "no", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Content-Type", "audio/mp4")
+		_, _ = w.Write([]byte("audio"))
+	}))
+	defer server.Close()
+	cache, _, err := Open(t.TempDir(), 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cache.Close()
+	var mu sync.Mutex
+	resolves := map[string]int{}
+	count := func(id string) int {
+		mu.Lock()
+		defer mu.Unlock()
+		return resolves[id]
+	}
+	urls := NewURLs(func(_ context.Context, id string) (string, time.Duration, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		resolves[id]++
+		if id != "bad" && resolves[id] > 1 {
+			return server.URL + "/fine", 0, nil
+		}
+		return server.URL + "/refused/" + id, 0, nil
+	})
+	// They are cached in this order, so the last one's arrival ends all three.
+	for _, id := range []string{"bad", "good", "last"} {
+		first, _, err := urls.Get(context.Background(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cache.AddRenewable(id, first, TrackMeta{}, func(ctx context.Context) (string, error) {
+			return urls.Replace(ctx, id, first)
+		})
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for !cache.Has("last") {
+		if time.Now().After(deadline) {
+			t.Fatal("a refused track was never cached from its new URL")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if !cache.Has("good") || cache.Has("bad") {
+		t.Errorf("good cached=%v, bad cached=%v", cache.Has("good"), cache.Has("bad"))
+	}
+	if count("good") != 2 || count("bad") != 2 {
+		t.Errorf("resolved good %d and bad %d times, want 2 each", count("good"), count("bad"))
+	}
+	// Someone else found a new URL meanwhile: it is used, not resolved again.
+	got, err := urls.Replace(context.Background(), "good", server.URL+"/refused/good")
+	if err != nil || got != server.URL+"/fine" || count("good") != 2 {
+		t.Errorf("Replace = %q, %v after %d resolves", got, err, count("good"))
 	}
 }
