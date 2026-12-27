@@ -321,7 +321,7 @@ func planDaylist(in Input) Result {
 	for _, sd := range seeds {
 		names = append(names, sd.artist.Name)
 	}
-	m := Mix{List: ListDaylist, Name: "Daylist · " + s.name, Subtitle: subtitle(names[:min(3, len(names))]), Artists: names, Tracks: tracks}
+	m := Mix{List: ListDaylist, Name: "Daylist · " + s.name, Subtitle: Subtitle(names[:min(3, len(names))]), Artists: names, Tracks: tracks}
 	return Result{Stage: StageReady, Mixes: []Mix{m}, Dropped: b.dropped}
 }
 
@@ -469,7 +469,7 @@ func planDiscover(in Input) Result {
 			return Result{Stage: StageFill, Tasks: needs, Dropped: b.dropped}
 		}
 	}
-	m := Mix{List: ListDiscover, Name: "Haftalık Keşif", Subtitle: subtitle(names[:min(3, len(names))]), Artists: names, Tracks: tracks}
+	m := Mix{List: ListDiscover, Name: "Haftalık Keşif", Subtitle: Subtitle(names[:min(3, len(names))]), Artists: names, Tracks: tracks}
 	return Result{Stage: StageReady, Mixes: []Mix{m}, Dropped: b.dropped}
 }
 
@@ -672,7 +672,7 @@ func planRadar(in Input) Result {
 			names = append(names, n.artist.Name)
 		}
 	}
-	m := Mix{List: ListRadar, Name: "Yeni Çıkanlar Radarı", Subtitle: subtitle(names[:min(3, len(names))]), Artists: names, Tracks: tracks}
+	m := Mix{List: ListRadar, Name: "Yeni Çıkanlar Radarı", Subtitle: Subtitle(names[:min(3, len(names))]), Artists: names, Tracks: tracks}
 	return Result{Stage: StageReady, Mixes: []Mix{m}, Dropped: b.dropped, Releases: all}
 }
 

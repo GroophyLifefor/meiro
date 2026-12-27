@@ -21,6 +21,7 @@ import (
 	meirosync "github.com/elianiva/meiro/internal/sync"
 	"github.com/elianiva/meiro/m3"
 	"github.com/elianiva/meiro/media"
+	"github.com/elianiva/meiro/mix"
 	"github.com/elianiva/meiro/recommend"
 	"github.com/elianiva/meiro/taste"
 	"github.com/elianiva/meiro/youtube"
@@ -476,7 +477,8 @@ func (a *app) writeDailyMix() {
 	a.page.rowsDirty = true
 }
 
-// dailyMixSection is the Daily mix as a shelf of songs, for the top of Home. It
+// dailyMixSection is the shelf at the top of Home with the Daily mix this
+// device made, as one card that opens it, the way the server's mixes show. It
 // reports false until a mix has been made.
 func (a *app) dailyMixSection() (youtube.MusicSection, bool) {
 	if a.libraries == nil || a.settings.DailyMixDate == "" {
@@ -486,11 +488,17 @@ func (a *app) dailyMixSection() (youtube.MusicSection, bool) {
 	if !ok || len(lib.Items) == 0 {
 		return youtube.MusicSection{}, false
 	}
-	items := make([]youtube.MusicItem, len(lib.Items))
-	for i, item := range lib.Items {
-		items[i] = musicItem(item)
+	var names []string
+	seen := map[string]bool{}
+	for _, item := range lib.Items {
+		if key := taste.ArtistKey(item.Artist); key != "" && !seen[key] {
+			seen[key] = true
+			names = append(names, item.Artist)
+		}
 	}
-	return youtube.MusicSection{Title: "Daily mix", Items: items}, true
+	card := mixCard(lib)
+	card.Title, card.Subtitle = "Daily Mix", mix.Subtitle(names)
+	return youtube.MusicSection{Title: "Daily Mix", Items: []youtube.MusicItem{card}}, true
 }
 
 // recommendTick is run on a timer: it makes the day's recommendations when

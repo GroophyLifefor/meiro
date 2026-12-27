@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.22] - 2026-12-27
+
+### Changed
+
+- **Without a Meiro account, Home shows the Daily Mix as one card.** It opens the mix, like the mixes an account gets, instead of listing the songs one by one with their names cut short.
+
 ## [0.4.21] - 2026-12-24
 
 ### Fixed

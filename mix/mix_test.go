@@ -392,8 +392,8 @@ func TestSubtitle(t *testing.T) {
 		{[]string{"A", "B", "C"}, "A, B ve C"},
 		{[]string{"A", "B", "C", "D"}, "A, B, C ve diğerleri"},
 	} {
-		if got := subtitle(test.names); got != test.want {
-			t.Errorf("subtitle(%v) = %q, want %q", test.names, got, test.want)
+		if got := Subtitle(test.names); got != test.want {
+			t.Errorf("Subtitle(%v) = %q, want %q", test.names, got, test.want)
 		}
 	}
 }

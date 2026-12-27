@@ -467,7 +467,7 @@ func (b *builder) build(live []seed) ([]Mix, []Task) {
 		if len(tracks) < MixSize {
 			needs = append(needs, b.fillTasks(g, topKeys, tracks, asked)...)
 		}
-		mixes = append(mixes, Mix{List: ListDaily, Name: fmt.Sprintf("Daily Mix %d", gi+1), Subtitle: subtitle(names), Artists: names, Tracks: tracks})
+		mixes = append(mixes, Mix{List: ListDaily, Name: fmt.Sprintf("Daily Mix %d", gi+1), Subtitle: Subtitle(names), Artists: names, Tracks: tracks})
 	}
 	return mixes, needs
 }
@@ -616,9 +616,9 @@ func (b *builder) artistName(key string) string {
 	return key
 }
 
-// subtitle names a mix by its first artists: "A", "A ve B", "A, B ve C", and
+// Subtitle names a mix by its first artists: "A", "A ve B", "A, B ve C", and
 // "A, B, C ve diğerleri" for more.
-func subtitle(names []string) string {
+func Subtitle(names []string) string {
 	switch {
 	case len(names) == 0:
 		return ""

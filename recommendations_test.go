@@ -185,13 +185,13 @@ func TestHomeLeadsWithTheDailyMix(t *testing.T) {
 	a.router.Push("/home")
 	tt := ui.NewTester(a.view, 1000, 2400)
 	tt.Frame()
-	if tt.HasText("Daily mix") {
+	if tt.HasText("Daily Mix") {
 		t.Fatal("Home shows a Daily mix before one was made")
 	}
 	a.refreshRecommendations()
 	pollUntil(t, a, "the Daily mix", func() bool { return a.settings.DailyMixDate != "" })
 	tt.Frame()
-	if !tt.HasText("Daily mix") {
+	if !tt.HasText("Daily Mix") {
 		t.Errorf("Home does not show the Daily mix: %q", tt.Texts())
 	}
 }

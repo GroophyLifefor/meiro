@@ -541,8 +541,17 @@ func TestOnlyAGuestMakesItsOwnDailyMix(t *testing.T) {
 	}
 	a.refreshRecommendations()
 	pollUntil(t, a, "the guest's Daily mix", func() bool { return a.settings.DailyMixDate == today() })
-	if sections := a.homeMixSections(); len(sections) != 1 || sections[0].Title != "Daily mix" {
-		t.Errorf("a guest's Home leads with %+v, want the device's own Daily mix", sections)
+	sections := a.homeMixSections()
+	if got, want := shelfCards(sections), []string{"Daily Mix: Daily Mix"}; !slices.Equal(got, want) {
+		t.Fatalf("a guest's Home leads with %q, want one card for the device's own Daily mix", got)
+	}
+	card := sections[0].Items[0]
+	if card.Subtitle == "" || card.Kind != media.KindPlaylist {
+		t.Errorf("the card is %+v, want a playlist that names its artists", card)
+	}
+	a.openMix(card)
+	if r, _ := a.route(); r.id != routeLibraries || a.libSelected != a.settings.DailyMixID {
+		t.Errorf("the card opened %v %q, want the Daily mix %q", r.id, a.libSelected, a.settings.DailyMixID)
 	}
 
 	b := recsApp(t)
