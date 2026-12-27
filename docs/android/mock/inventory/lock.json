@@ -10,7 +10,7 @@
   "dark"
  ],
  "note": "bbox is relative to the phone screen (#box), CSS px, rounded to 0.5. offscreen=true: below/right of a scroll container viewport (natural position at scrollTop 0). color/backgroundColor/borderColor/fill carry per-theme values.",
- "elementCount": 104,
+ "elementCount": 107,
  "elements": [
   {
    "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
@@ -435,12 +435,12 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "2,1 GB",
+   "text": "3 GB",
    "icon": null,
    "bbox": {
     "x": 32,
     "y": 121,
-    "w": 42,
+    "w": 33,
     "h": 18
    },
    "offscreen": false,
@@ -491,7 +491,7 @@
    "text": "kullanılıyor · telefonda 41 GB boş",
    "icon": null,
    "bbox": {
-    "x": 78.5,
+    "x": 69,
     "y": 122,
     "w": 197,
     "h": 17
@@ -722,6 +722,57 @@
     "backgroundColor": {
      "light": "rgb(255, 85, 0)",
      "dark": "rgb(255, 85, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": true,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.meter:nth-child(2)>div.bar:nth-child(3)>i:nth-child(4)",
+   "tag": "i",
+   "classes": [],
+   "kind": "leaf",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": {
+    "x": 160.5,
+    "y": 151,
+    "w": 55,
+    "h": 8
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(28, 27, 31)",
+     "dark": "rgb(226, 226, 231)"
+    },
+    "backgroundColor": {
+     "light": "rgb(51, 10, 30)",
+     "dark": "rgb(255, 213, 229)"
     },
     "borderColor": {
      "light": "rgb(28, 27, 31)",
@@ -1011,6 +1062,102 @@
     "backgroundColor": {
      "light": "rgb(255, 85, 0)",
      "dark": "rgb(255, 85, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.meter:nth-child(2)>div.legend:nth-child(4)>span:nth-child(4)",
+   "tag": "span",
+   "classes": [],
+   "kind": "text",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Mix 900 MB",
+   "icon": null,
+   "bbox": {
+    "x": 172.5,
+    "y": 201,
+    "w": 82,
+    "h": 20
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "0px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": true,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.meter:nth-child(2)>div.legend:nth-child(4)>span:nth-child(4)::before",
+   "tag": "::before",
+   "classes": [],
+   "kind": "pseudo",
+   "role": null,
+   "ariaLabel": null,
+   "text": null,
+   "icon": null,
+   "bbox": null,
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "12px",
+    "fontWeight": "400",
+    "lineHeight": "20px",
+    "letterSpacing": "0.2px",
+    "borderRadius": "50%",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "start",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(71, 69, 79)",
+     "dark": "rgb(199, 197, 209)"
+    },
+    "backgroundColor": {
+     "light": "rgb(51, 10, 30)",
+     "dark": "rgb(255, 213, 229)"
     },
     "borderColor": {
      "light": "rgb(71, 69, 79)",

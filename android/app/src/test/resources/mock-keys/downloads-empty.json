@@ -56,6 +56,10 @@
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.meter:nth-child(2)>div.bar:nth-child(3)>i:nth-child(2)"
   },
   {
+   "key": "meter.bar.mix",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.meter:nth-child(2)>div.bar:nth-child(3)>i:nth-child(3)"
+  },
+  {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.meter:nth-child(2)>div.legend:nth-child(4)>span:nth-child(1)",
    "key": "legend1",
    "styleFrom": "legend1.label"
@@ -81,6 +85,15 @@
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.meter:nth-child(2)>div.legend:nth-child(4)>span:nth-child(3)::before",
    "key": "legend3.dot"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.meter:nth-child(2)>div.legend:nth-child(4)>span:nth-child(4)",
+   "key": "legend4",
+   "styleFrom": "legend4.label"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.meter:nth-child(2)>div.legend:nth-child(4)>span:nth-child(4)::before",
+   "key": "legend4.dot"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.empty:nth-child(3)>svg:nth-child(1)",
@@ -202,6 +215,7 @@
   "legend1.label",
   "legend2.label",
   "legend3.label",
+  "legend4.label",
   "mini.artist.label",
   "nav.downloads.label",
   "nav.home.label",
@@ -370,6 +384,10 @@
    "w": 2.0
   },
   "legend3": {
+   "w": 2.0
+  },
+  "legend4": {
+   "x": 2.0,
    "w": 2.0
   },
   "empty.button": {

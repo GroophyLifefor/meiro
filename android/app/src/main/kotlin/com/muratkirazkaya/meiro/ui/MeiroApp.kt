@@ -687,6 +687,7 @@ private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit, onSnackUn
     val version by c.downloads.version.collectAsState()
     val ytv by c.ytCache.version.collectAsState()
     val scv by c.scCache.version.collectAsState()
+    val mixv by c.mixStore.version.collectAsState()
     val batches by c.downloader.state.collectAsState()
     val failed by c.downloader.failed.collectAsState()
     val linkVersion by c.linker.version.collectAsState()
@@ -695,11 +696,11 @@ private fun DownloadsRoute(c: AppContainer, onSnack: (String) -> Unit, onSnackUn
     var sort by rememberSaveable { mutableStateOf(DownloadSort.Newest) }
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(5_000); tick++ } }
-    val meter by produceState<com.muratkirazkaya.meiro.ui.screens.MeterUi?>(null, version, ytv, scv, tick) {
+    val meter by produceState<com.muratkirazkaya.meiro.ui.screens.MeterUi?>(null, version, ytv, scv, mixv, tick) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val (dlBytes, n) = c.downloads.usage()
             val free = try { android.os.StatFs(ctx.filesDir.path).availableBytes } catch (e: Exception) { 0L }
-            DownloadsMapping.meter(dlBytes, n, c.ytCache.usage(), c.scCache.usage(), free)
+            DownloadsMapping.meter(dlBytes, n, c.ytCache.usage(), c.scCache.usage(), free, mixBytes = c.mixStore.usage())
         }
     }
     val items = remember(version, sort) { DownloadsMapping.sorted(c.downloads.list(), sort) }
@@ -1693,6 +1694,9 @@ private fun SettingsRoute(
     LaunchedEffect(Unit) { ytdlp = c.ytdlpVersion().orEmpty() }
     val dlVersion by c.downloads.version.collectAsState()
     val dlUsage by produceState(0L to 0, dlVersion, tick) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.downloads.usage() } }
+    val mixv by c.mixStore.version.collectAsState()
+    val mixesKept by c.mixKeeper.state.collectAsState()
+    val mixBytes by produceState(0L, mixv) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.mixStore.usage() } }
     val sizes by produceState(Triple("", "", "") to "", ytv, scv, tick) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val limit = com.muratkirazkaya.meiro.downloads.AudioCache.DEFAULT_LIMIT_BYTES
@@ -1721,7 +1725,7 @@ private fun SettingsRoute(
                 mix?.items?.maxOfOrNull { it.updatedAt }, c.engine.settings.dailyMixDate, mixBusy, prefs.suggestions, java.time.Instant.now(), java.time.ZoneId.systemDefault(),
             ),
             dailyMixBusy = mixBusy || email.isNotEmpty(),
-            wifiOnly = prefs.wifiOnly,
+            wifiOnly = prefs.wifiOnly, keepMixes = prefs.keepMixes, mixes = AccountMapping.mixesLine(prefs.keepMixes, mixesKept, mixBytes),
             loudness = prefs.loudness,
             equalizer = if (prefs.eqOn) com.muratkirazkaya.meiro.playback.Equalizer.nameOf(prefs.eqBands) else "Kapalı",
             downloadsSub = AccountMapping.downloadsLine(dlUsage.first, dlUsage.second),
@@ -1771,6 +1775,7 @@ private fun SettingsRoute(
                 }
             },
             onWifiOnly = { c.updatePrefs { it.copy(wifiOnly = !it.wifiOnly) } },
+            onKeepMixes = { c.updatePrefs { it.copy(keepMixes = !it.keepMixes) } },
             onDeleteDownloads = { onAskSignOut("deldl") },
             // Turned on or off, the track playing takes it at once (YouTube's loudness for it turns it down).
             onLoudness = { c.updatePrefs { it.copy(loudness = !it.loudness) }; PlaybackHost.withEngine(ctx) { it.applyLoudness() } },

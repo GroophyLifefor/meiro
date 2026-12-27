@@ -371,148 +371,164 @@
    "key": "wifi.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(24)>span.sw.on:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(24)>span.sw:nth-child(3)",
    "key": "wifi.switch"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(24)>span.sw.on:nth-child(3)::after",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(24)>span.sw:nth-child(3)::after",
    "key": "wifi.switch.knob"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>svg:nth-child(1)",
-   "key": "ytCache.icon"
-  },
-  {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>div.k:nth-child(2)>b:nth-child(1)",
-   "key": "ytCache.title"
+   "key": "mixes.title"
   },
   {
    "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>div.k:nth-child(2)>span:nth-child(2)",
+   "key": "mixes.sub"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>span.sw.on:nth-child(3)",
+   "key": "mixes.switch"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>span.sw.on:nth-child(3)::after",
+   "key": "mixes.switch.knob"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>svg:nth-child(1)",
+   "key": "ytCache.icon"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>div.k:nth-child(2)>b:nth-child(1)",
+   "key": "ytCache.title"
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "ytCache.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(25)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>button.btn.text:nth-child(3)",
    "key": "ytCache.btn",
    "styleFrom": "ytCache.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "scCache.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "scCache.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(26)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>button.btn.text:nth-child(3)",
    "key": "scCache.btn",
    "styleFrom": "scCache.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "coverCache.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "coverCache.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(27)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>button.btn.text:nth-child(3)",
    "key": "coverCache.btn",
    "styleFrom": "coverCache.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "mbCache.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "mbCache.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(28)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>button.btn.text:nth-child(3)",
    "key": "mbCache.btn",
    "styleFrom": "mbCache.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(30)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(31)",
    "key": "group6",
    "styleFrom": "group6.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>svg:nth-child(1)",
    "key": "history.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "history.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "history.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(31)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(32)>button.btn.text:nth-child(3)",
    "key": "history.btn",
    "styleFrom": "history.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(32)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.sgroup:nth-child(33)",
    "key": "group7",
    "styleFrom": "group7.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(33)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(34)>svg:nth-child(1)",
    "key": "feedback.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(33)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(34)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "feedback.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(33)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(34)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "feedback.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(33)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(34)>button.btn.text:nth-child(3)",
    "key": "feedback.btn",
    "styleFrom": "feedback.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(34)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(35)>svg:nth-child(1)",
    "key": "credit.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(34)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(35)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "credit.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(35)>svg:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(36)>svg:nth-child(1)",
    "key": "version.icon"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(35)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(36)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "version.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(35)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(36)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "version.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(36)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(37)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "ytdlp.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(36)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(37)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "ytdlp.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(36)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(37)>button.btn.text:nth-child(3)",
    "key": "ytdlp.btn",
    "styleFrom": "ytdlp.btn.label"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(37)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div:nth-child(38)",
    "spacer": true
   },
   {
@@ -613,15 +629,15 @@
    "system": true
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>div.k:nth-child(2)>b:nth-child(1)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>div.k:nth-child(2)>b:nth-child(1)",
    "key": "downloads.title"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>div.k:nth-child(2)>span:nth-child(2)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>div.k:nth-child(2)>span:nth-child(2)",
    "key": "downloads.sub"
   },
   {
-   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(29)>button.btn.text:nth-child(3)",
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.srow:nth-child(30)>button.btn.text:nth-child(3)",
    "key": "downloads.btn"
   },
   {

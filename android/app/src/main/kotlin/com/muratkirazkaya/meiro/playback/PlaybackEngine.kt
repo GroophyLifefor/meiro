@@ -177,6 +177,7 @@ class PlaybackEngine(
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
+            if (state == Player.STATE_READY) readLength()
             if (state == Player.STATE_ENDED && !loading && current != null) trackEnded()
             publish()
         }
@@ -566,11 +567,17 @@ class PlaybackEngine(
         ensureUpNext()
     }
 
+    /** A song kept without its length (some lists name none) has it in its file: the player knows it once it is open. */
+    private fun readLength() {
+        if (totalMs <= 0 && !loading && player.duration > 0) totalMs = player.duration
+    }
+
     /** The first moment audio plays for a track: the play is recorded and the next track readied (`audioStarted`). */
     private fun audioStarted() {
         val item = current ?: return
         awaitingAudio = false
         skipped = 0
+        readLength()
         log("start: ${item.key} audio playing ${SystemClock.elapsedRealtime() - startedAt} ms after the request")
         recorder.begin(item, item.durationMs().takeIf { it > 0 } ?: totalMs, PlayStart(queue.context, queue.joinedAs(item), startsAuto))
         resolvedNow?.let { r -> try { audio?.started(item, r) } catch (e: Exception) { log("audio hook: $e") } }

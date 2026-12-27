@@ -95,7 +95,10 @@ data class SettingsUi(
     val explore: Float = 0.3f,
     val dailyMix: String = "",
     val dailyMixBusy: Boolean = false,
-    val wifiOnly: Boolean = true,
+    val wifiOnly: Boolean = false,
+    val keepMixes: Boolean = true,
+    /** How many of the mixes' songs are on the phone, and their size. */
+    val mixes: String = "",
     /** "Bütün indirilenleri sil": what the downloads hold now ("1,4 GB · 212 şarkı"). */
     val downloadsSub: String = "",
     val ytCache: String = "",
@@ -147,6 +150,7 @@ class SettingsActions(
     val onExploreDone: () -> Unit = {},
     val onDailyMix: () -> Unit = {},
     val onWifiOnly: () -> Unit = {},
+    val onKeepMixes: () -> Unit = {},
     val onDeleteDownloads: () -> Unit = {},
     val onClearYt: () -> Unit = {},
     val onClearSc: () -> Unit = {},
@@ -264,6 +268,7 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions = SettingsActions(),
             item(key = "dailyMix") { SettingRow("dailyMix", null, "Daily mix", ui.dailyMix) { TextButton("dailyMix.btn", "Şimdi yap", actions.onDailyMix, enabled = ui.recommend && !ui.dailyMixBusy) } }
             item(key = "g5") { Group("group5", "İndirme ve depolama") }
             item(key = "wifi") { SettingRow("wifi", MeiroIcons.Wifi, "Yalnız Wi-Fi'de indir", null, toggle = RowToggle("wifi.switch", ui.wifiOnly, actions.onWifiOnly)) }
+            item(key = "mixes") { SettingRow("mixes", null, "Mix şarkılarını indir", ui.mixes, toggle = RowToggle("mixes.switch", ui.keepMixes, actions.onKeepMixes)) }
             item(key = "ytCache") { SettingRow("ytCache", MeiroIcons.Storage, "YouTube Music önbelleği", ui.ytCache) { TextButton("ytCache.btn", "Temizle", actions.onClearYt) } }
             item(key = "scCache") { SettingRow("scCache", null, "SoundCloud önbelleği", ui.scCache) { TextButton("scCache.btn", "Temizle", actions.onClearSc) } }
             item(key = "coverCache") { SettingRow("coverCache", null, "Kapak önbelleği", ui.coverCache) { TextButton("coverCache.btn", "Temizle", actions.onClearCovers) } }

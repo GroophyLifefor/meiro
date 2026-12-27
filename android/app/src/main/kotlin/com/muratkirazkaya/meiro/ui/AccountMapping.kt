@@ -49,6 +49,13 @@ object AccountMapping {
     /** The row of "Bütün indirilenleri sil": what the downloads hold ("1,4 GB · 212 şarkı"). */
     fun downloadsLine(bytes: Long, count: Int): String = "${com.muratkirazkaya.meiro.ui.components.sizeText(bytes)} · $count şarkı. Önbellek değil, indirdiğin şarkılar."
 
+    /** The line under "Mix şarkılarını indir": how many of the mixes' songs are on the phone, and their size. */
+    fun mixesLine(on: Boolean, kept: com.muratkirazkaya.meiro.downloads.MixesKept, bytes: Long): String = when {
+        !on -> "Mix'ler yalnız internetle çalar"
+        kept.total == 0 -> "Mix'ler hazır olunca iner, internetsiz de çalar"
+        else -> "${kept.kept} / ${kept.total} şarkı · ${com.muratkirazkaya.meiro.ui.components.sizeText(bytes)}"
+    }
+
     /** The snack after "Şimdi eşitle": "Eşitlendi", or why it was not (the engine's Turkish message, a session that ended). */
     fun syncDone(lastError: String, expired: Boolean): String = when {
         expired -> "Eşitlenemedi: oturum bitti, yeniden gir"

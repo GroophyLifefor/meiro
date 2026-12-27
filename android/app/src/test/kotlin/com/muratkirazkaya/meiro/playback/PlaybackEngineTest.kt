@@ -131,6 +131,17 @@ class PlaybackEngineTest {
 
     private fun idle(ms: Long = 0) { if (ms > 0) shadowOf(looper).idleFor(Duration.ofMillis(ms)) else shadowOf(looper).idle() }
 
+    /** A download whose record names no length (the bar stayed at its start): the file's own length is shown. */
+    @Test fun aSongWithoutALengthTakesItFromItsFile() {
+        engine.playQueue(listOf(t(1).copy(duration = ""), t(2)), 0, QueueContext(name = "L"))
+        resolver.answer("t1", durationMs = 0); idle()
+        player.positionMs = 50_000; player.pbState = Player.STATE_READY; player.refresh(); idle(1_000)
+        assertEquals(200_000L, last.durationMs)
+        // A length that is known stays.
+        engine.next(); resolver.answer("t2", durationMs = 190_000); idle(1_000)
+        assertEquals(190_000L, last.durationMs)
+    }
+
     @Test fun skippingStopsTheOldAudioAtOnceAndNamesTheNewTrackAtOnce() {
         engine.playQueue(tracks, 0, QueueContext(name = "L"))
         resolver.answer("t1"); idle()

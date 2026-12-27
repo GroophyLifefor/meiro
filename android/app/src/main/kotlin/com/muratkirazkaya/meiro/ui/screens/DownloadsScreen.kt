@@ -55,6 +55,7 @@ data class MeterUi(
     val downloaded: Float,
     val ytCache: Float,
     val scCache: Float,
+    val mixes: Float,
     val legend: List<String>,
 )
 
@@ -173,10 +174,11 @@ private fun Meter(m: MeterUi) {
                 BarPart("meter.bar.dl", whole * m.downloaded.coerceIn(0f, 1f), c.primary)
                 BarPart("meter.bar.yt", whole * m.ytCache.coerceIn(0f, 1f), YtRed)
                 BarPart("meter.bar.sc", whole * m.scCache.coerceIn(0f, 1f), ScOrange)
+                BarPart("meter.bar.mix", whole * m.mixes.coerceIn(0f, 1f), c.onTertiaryContainer)
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            val dots = listOf(c.primary, YtRed, ScOrange)
+            val dots = listOf(c.primary, YtRed, ScOrange, c.onTertiaryContainer)
             m.legend.forEachIndexed { i, text ->
                 val k = "legend${i + 1}"
                 Row(Modifier.inv(k), verticalAlignment = Alignment.CenterVertically) {

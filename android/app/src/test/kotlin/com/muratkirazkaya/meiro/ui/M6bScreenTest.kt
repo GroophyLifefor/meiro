@@ -98,7 +98,7 @@ val MockStats = StatsUi(
 val MockSettings = SettingsUi(
     accountSub = "murat@… · eşitleme güncel, 2 dk önce", accountButton = "Çıkış", server = "meiro.muratkirazkaya.com",
     ytmSub = "Girişli · Murat K. · kanal: kişisel", ytmButton = "Çıkış", loudness = true,
-    dailyMix = "Bugün 07:12'de yapıldı", ytCache = "480 MB / 1 GB · 112 şarkı", scCache = "230 MB / 1 GB · 51 şarkı",
+    dailyMix = "Bugün 07:12'de yapıldı", mixes = "120 / 240 şarkı · 900 MB", ytCache = "480 MB / 1 GB · 112 şarkı", scCache = "230 MB / 1 GB · 51 şarkı",
     coverCache = "64 MB · 3.120 kapak", mbCache = "sanatçı 30 gün, şarkı 1 gün · 2,4 MB", downloadsSub = "1,4 GB · 212 şarkı. Önbellek değil, indirdiğin şarkılar.", history = "1.204 çalma · 30 sn ya da yarısı sayılır",
     version = "Meiro 0.5.0", ytdlp = "2026.10.12 · her şarkının sesini bulur",
 )
@@ -138,8 +138,8 @@ class M6bScreenTest {
     @Test fun settingsDark() = checkScreen(rule, "settings", "dark") { settings(rememberLazyListState()) }
     @Test fun settingsScrolled1Light() = scrolled("settings", "settings-scrolled1", "light", 500, settings)
     @Test fun settingsScrolled1Dark() = scrolled("settings", "settings-scrolled1", "dark", 500, settings)
-    @Test fun settingsScrolled2Light() = scrolled("settings", "settings-scrolled2", "light", 1144, settings)
-    @Test fun settingsScrolled2Dark() = scrolled("settings", "settings-scrolled2", "dark", 1144, settings)
+    @Test fun settingsScrolled2Light() = scrolled("settings", "settings-scrolled2", "light", 1200, settings)
+    @Test fun settingsScrolled2Dark() = scrolled("settings", "settings-scrolled2", "dark", 1200, settings)
     @Test fun settingsScrolled3Light() = scrolled("settings", "settings-scrolled3", "light", 1746, settings)
     @Test fun settingsScrolled3Dark() = scrolled("settings", "settings-scrolled3", "dark", 1746, settings)
 
@@ -209,7 +209,7 @@ class M6bScreenTest {
                         SettingsActions(
                             onAccount = { calls += "account" }, onServer = { calls += "server" }, onTheme = { calls += "theme $it" },
                             onCoverColor = { calls += "cover" }, onRecommend = { calls += "recommend" }, onExplore = { calls += "explore" },
-                            onDailyMix = { calls += "mix" }, onWifiOnly = { calls += "wifi" }, onClearYt = { calls += "yt" }, onClearSc = { calls += "sc" },
+                            onDailyMix = { calls += "mix" }, onWifiOnly = { calls += "wifi" }, onKeepMixes = { calls += "mixes" }, onClearYt = { calls += "yt" }, onClearSc = { calls += "sc" },
                             onClearCovers = { calls += "covers" }, onClearMb = { calls += "mb" }, onHistory = { calls += "history" }, onFeedback = { calls += "feedback" }, onYtdlp = { calls += "ytdlp" },
                         ),
                     )
@@ -217,7 +217,7 @@ class M6bScreenTest {
             }
         }
         val tags = listOf(
-            "account.btn", "server.btn", "theme.dark", "coverColor.switch", "recommend.switch", "dailyMix.btn", "wifi.switch",
+            "account.btn", "server.btn", "theme.dark", "coverColor.switch", "recommend.switch", "dailyMix.btn", "wifi.switch", "mixes.switch",
             "ytCache.btn", "scCache.btn", "coverCache.btn", "mbCache.btn", "history.btn", "feedback.btn", "ytdlp.btn",
         )
         for (t in tags) {
@@ -231,7 +231,7 @@ class M6bScreenTest {
             }
             rule.onNodeWithTag(t, useUnmergedTree = true).performClick()
         }
-        assertEquals(listOf("account", "server", "theme Dark", "cover", "recommend", "mix", "wifi", "yt", "sc", "covers", "mb", "history", "feedback", "ytdlp"), calls)
+        assertEquals(listOf("account", "server", "theme Dark", "cover", "recommend", "mix", "wifi", "mixes", "yt", "sc", "covers", "mb", "history", "feedback", "ytdlp"), calls)
     }
 
     @Test fun accountItemsCallTheirActions() {

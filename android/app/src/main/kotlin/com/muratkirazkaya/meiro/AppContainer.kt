@@ -67,7 +67,10 @@ data class AppPrefs(
     val suggestions: Boolean = true,
     /** Percent of the Daily mix by artists never played (desktop `Explore`, 30). */
     val explore: Int = 30,
-    val wifiOnly: Boolean = true,
+    /** Downloads and the mixes' songs wait for Wi-Fi; off, they come in on mobile data too. */
+    val wifiOnly: Boolean = false,
+    /** "Mix şarkılarını indir": the mixes' songs are kept on the phone (downloads/MixKeeper.kt). */
+    val keepMixes: Boolean = true,
     val historyPaused: Boolean = false,
     /** M6h: the colour every other grows from ("#rrggbb", a swatch or the hue slider's; the mock's first swatch is its own palette), and "Duvar kağıdından renk". */
     val seed: String = com.muratkirazkaya.meiro.ui.theme.SeedColors.DEFAULT,
@@ -108,6 +111,9 @@ class AppContainer(private val context: Context) {
     val ytCache = com.muratkirazkaya.meiro.downloads.AudioCache(java.io.File(context.cacheDir, "audio/ytm"), fetch = fetch, scope = dlScope, log = { Log.i(DL_TAG, it) })
     val scCache = com.muratkirazkaya.meiro.downloads.AudioCache(java.io.File(context.cacheDir, "audio/soundcloud"), fetch = fetch, scope = dlScope, log = { Log.i(DL_TAG, it) })
     fun cacheFor(source: String) = if (source == Source.SOUNDCLOUD) scCache else ytCache
+
+    /** The mixes' songs, in the app's own files so Android does not clear them with the caches; [mixKeeper] says what stays. */
+    val mixStore = com.muratkirazkaya.meiro.downloads.AudioCache(java.io.File(context.filesDir, "mixes"), limitBytes = Long.MAX_VALUE, fetch = fetch, scope = dlScope, log = { Log.i(DL_TAG, it) })
 
     private val dislikePrefs = context.getSharedPreferences("dislikes", Context.MODE_PRIVATE)
     /** "Bunu önerme" and "Bu sanatçıyı önerme": kept on this phone, and with an account the same on every device. */
@@ -288,19 +294,19 @@ class AppContainer(private val context: Context) {
     )
 
     /**
-     * The tracks this device holds for a search without a network (`localItems`): the downloads, then what the playback
-     * caches hold (YouTube Music, then SoundCloud), each once.
+     * The tracks this device holds for a search without a network (`localItems`): the downloads, the mixes' songs, then
+     * what the playback caches hold (YouTube Music, then SoundCloud), each once.
      */
     fun localTracks(): List<MusicItem> =
-        (downloads.list().map { it.toQItem() } + ytCache.metas().map { it.toQItem() } + scCache.metas().map { it.toQItem() })
+        (downloads.list().map { it.toQItem() } + mixStore.metas().map { it.toQItem() } + ytCache.metas().map { it.toQItem() } + scCache.metas().map { it.toQItem() })
             .map { q ->
                 if (q.provider() == Source.SOUNDCLOUD) MusicItem(source = Source.SOUNDCLOUD, url = q.key, title = q.title, subtitle = q.artist, artist = q.artist, artists = q.artist, duration = q.duration, thumbnail = q.thumbnail)
                 else MusicItem(source = Source.YTM, videoId = q.key, id = q.key, title = q.title, subtitle = q.artist, artist = q.artist, artists = q.artist, duration = q.duration, thumbnail = q.thumbnail)
             }.distinctBy { it.source + ":" + it.key() }
 
-    /** `findAudio`'s local places: the downloaded file, then the provider's playback cache. */
+    /** `findAudio`'s local places: the downloaded file, the mixes' kept songs, then the provider's playback cache. */
     fun localAudio(item: com.muratkirazkaya.meiro.playback.QItem): java.io.File? =
-        downloads.file(item.provider(), item.key) ?: cacheFor(item.provider()).get(item.key)
+        downloads.file(item.provider(), item.key) ?: mixStore.get(item.key) ?: cacheFor(item.provider()).get(item.key)
 
     /** Once audio plays: a downloaded track is marked as listened now; a streamed one is cached from its URL (`audioStarted`). */
     /**
@@ -334,6 +340,43 @@ class AppContainer(private val context: Context) {
 
     /** The resolver the downloads use (yt-dlp on the phone, its own URL cache). */
     private val dlResolver by lazy { com.muratkirazkaya.meiro.playback.AudioResolver(context, dlScope, log = { Log.i(DL_TAG, it) }) }
+
+    /** The mixes' songs follow the network as a stream does: "Mobil veride ses kalitesi" holds for them too. */
+    private val mixResolver by lazy { com.muratkirazkaya.meiro.playback.AudioResolver(context, dlScope, log = { Log.i(DL_TAG, it) }, lowQuality = ::lowQualityNow) }
+
+    /** The songs of every mix: the server's lists, and the Daily mix a phone without an account makes itself. */
+    private fun mixSongs(): List<com.muratkirazkaya.meiro.playback.QItem>? {
+        val libs = libraries.list()
+        val lists = libs.filter { it.origin.provider == com.muratkirazkaya.meiro.sync.MIX_PROVIDER }
+            .ifEmpty { listOfNotNull(com.muratkirazkaya.meiro.ui.HomeMapping.dailyMix(libs, engine.settings.dailyMixId)) }
+        // Signed in without a mix, the sync has not brought them yet: that says nothing about the songs kept.
+        if (lists.isEmpty() && session().signedIn) return null
+        return lists.flatMap { it.items }.map { it.toQItem() }
+    }
+
+    /** Keeps the mixes' songs on the phone (downloads/MixKeeper.kt). */
+    val mixKeeper: com.muratkirazkaya.meiro.downloads.MixKeeper by lazy {
+        com.muratkirazkaya.meiro.downloads.MixKeeper(
+            mixStore, dlScope, wanted = ::mixSongs, enabled = { _prefs.value.keepMixes },
+            allowed = { com.muratkirazkaya.meiro.downloads.Online.state.value && downloadAllowed() },
+            busy = { com.muratkirazkaya.meiro.playback.PlaybackHost.core.value?.loading == true || downloader.state.value.any { it.running > 0 } },
+            downloaded = { downloads.get(it.provider(), it.key) != null },
+            cached = { cacheFor(it.provider()).get(it.key) },
+            resolve = { mixResolver.get(it) }, forget = { mixResolver.forget(it) },
+            playing = { com.muratkirazkaya.meiro.playback.PlaybackHost.core.value?.item?.key },
+            freeBytes = { android.os.StatFs(context.filesDir.path).availableBytes },
+            onKept = { if (it.thumbnail.startsWith("http")) coil.Coil.imageLoader(context).enqueue(coil.request.ImageRequest.Builder(context).data(it.thumbnail).build()) },
+            log = { Log.i(DL_TAG, it) },
+        )
+    }
+
+    /** Follows the mixes for as long as the app lives: they, and the network, are what it waits for. */
+    fun startMixKeeper() {
+        mixKeeper.start()
+        dlScope.launch { libraries.version.collect { mixKeeper.poke() } }
+        dlScope.launch { com.muratkirazkaya.meiro.downloads.Online.state.collect { mixResolver.forgetAll(); mixKeeper.poke() } }
+        dlScope.launch { com.muratkirazkaya.meiro.downloads.Online.unmetered.collect { mixKeeper.poke() } }
+    }
 
     /** A snack the downloads ask for; [retry] gives it "Tekrar dene", which asks for the failed tracks again. */
     class DownloadEvent(val message: String, val retry: Boolean = false)
@@ -1032,7 +1075,9 @@ class AppContainer(private val context: Context) {
         coverColor = settingsPrefs.getBoolean("coverColor", true),
         suggestions = settingsPrefs.getBoolean("suggestions", true),
         explore = settingsPrefs.getInt("explore", 30),
-        wifiOnly = settingsPrefs.getBoolean("wifiOnly", true),
+        // "wifiOnly" was on for everyone and saved with any other setting, so what it holds is nobody's choice.
+        wifiOnly = settingsPrefs.getBoolean("wifiOnlyChosen", false),
+        keepMixes = settingsPrefs.getBoolean("keepMixes", true),
         historyPaused = settingsPrefs.getBoolean("historyPaused", false),
         seed = settingsPrefs.getString("seed", null)?.takeIf { com.muratkirazkaya.meiro.ui.theme.SeedColors.parse(it) != null } ?: com.muratkirazkaya.meiro.ui.theme.SeedColors.DEFAULT,
         wallpaper = settingsPrefs.getBoolean("wallpaper", false),
@@ -1052,11 +1097,12 @@ class AppContainer(private val context: Context) {
         _prefs.value = p
         shapeSound(p)
         settingsPrefs.edit().putInt("theme", p.theme.ordinal).putBoolean("coverColor", p.coverColor).putBoolean("suggestions", p.suggestions)
-            .putInt("explore", p.explore).putBoolean("wifiOnly", p.wifiOnly).putBoolean("historyPaused", p.historyPaused)
+            .putInt("explore", p.explore).putBoolean("wifiOnlyChosen", p.wifiOnly).putBoolean("keepMixes", p.keepMixes).putBoolean("historyPaused", p.historyPaused)
             .putString("seed", p.seed).putBoolean("wallpaper", p.wallpaper).putString("palette", p.palette.name).putBoolean("coverApp", p.coverApp).putBoolean("guest", p.guest)
             .putBoolean("loudness", p.loudness).putBoolean("eqOn", p.eqOn)
             .putString("eqBands", com.muratkirazkaya.meiro.playback.Equalizer.write(p.eqBands)).putBoolean("mobileLow", p.mobileLow).putInt("librarySort", p.librarySort).apply()
         Log.i(TAG, "settings: $p")
+        mixKeeper.poke()
     }
 
     private val listPlays = context.getSharedPreferences("listPlayed", Context.MODE_PRIVATE)

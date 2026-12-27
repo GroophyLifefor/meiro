@@ -20,14 +20,14 @@ enum class DownloadSort(val label: String) { Newest("en yeni"), Title("ada göre
 /** The downloads tab built from the store, the caches and the queue. */
 object DownloadsMapping {
     /** The space the bar stands for: the downloads plus what both playback caches may hold, or what is used if more. */
-    fun meter(downloadBytes: Long, downloadCount: Int, ytBytes: Long, scBytes: Long, freeBytes: Long, cacheLimit: Long = AudioCache.DEFAULT_LIMIT_BYTES): MeterUi {
-        val used = downloadBytes + ytBytes + scBytes
-        val scale = maxOf(downloadBytes + 2 * cacheLimit, used, 1L).toFloat()
+    fun meter(downloadBytes: Long, downloadCount: Int, ytBytes: Long, scBytes: Long, freeBytes: Long, cacheLimit: Long = AudioCache.DEFAULT_LIMIT_BYTES, mixBytes: Long = 0): MeterUi {
+        val used = downloadBytes + mixBytes + ytBytes + scBytes
+        val scale = maxOf(downloadBytes + mixBytes + 2 * cacheLimit, used, 1L).toFloat()
         return MeterUi(
             used = sizeText(used),
             sub = "kullanılıyor · telefonda ${sizeText(freeBytes)} boş",
-            downloaded = downloadBytes / scale, ytCache = ytBytes / scale, scCache = scBytes / scale,
-            legend = listOf("İndirilen ${sizeText(downloadBytes)} · $downloadCount", "YT önbellek ${sizeText(ytBytes)}", "SC önbellek ${sizeText(scBytes)}"),
+            downloaded = downloadBytes / scale, ytCache = ytBytes / scale, scCache = scBytes / scale, mixes = mixBytes / scale,
+            legend = listOf("İndirilen ${sizeText(downloadBytes)} · $downloadCount", "YT önbellek ${sizeText(ytBytes)}", "SC önbellek ${sizeText(scBytes)}", "Mix ${sizeText(mixBytes)}"),
         )
     }
 

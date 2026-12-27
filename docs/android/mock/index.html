@@ -828,9 +828,9 @@ V.library = () => {
 V.downloads = () => {
   if (!st.online) { /* ayni ekran, sadece banner */ }
   return topbar('İndirilenler') + offlineBanner() +
-    '<div class="meter"><b>2,1 GB</b> <span class="sub">kullanılıyor · telefonda 41 GB boş</span>' +
-    '<div class="bar"><i style="width:28%;background:var(--primary)"></i><i style="width:9%;background:#ff0033"></i><i style="width:5%;background:#ff5500"></i></div>' +
-    '<div class="legend"><span style="--c:var(--primary)">İndirilen 1,4 GB · 212</span><span style="--c:#ff0033">YT önbellek 480 MB</span><span style="--c:#ff5500">SC önbellek 230 MB</span></div></div>' +
+    '<div class="meter"><b>3 GB</b> <span class="sub">kullanılıyor · telefonda 41 GB boş</span>' +
+    '<div class="bar"><i style="width:28%;background:var(--primary)"></i><i style="width:9%;background:#ff0033"></i><i style="width:5%;background:#ff5500"></i><i style="width:18%;background:var(--on-tertiary-container)"></i></div>' +
+    '<div class="legend"><span style="--c:var(--primary)">İndirilen 1,4 GB · 212</span><span style="--c:#ff0033">YT önbellek 480 MB</span><span style="--c:#ff5500">SC önbellek 230 MB</span><span style="--c:var(--on-tertiary-container)">Mix 900 MB</span></div></div>' +
     '<div class="h-sec"><h2>İniyor</h2><button class="more">Hepsini durdur</button></div>' +
     '<div class="row"><div class="cv" style="' + cov(270) + '"></div><div class="t"><b>Daily mix</b><span class="meta"><span class="txt">12 / 30 şarkı · Wi-Fi bekleniyor</span></span><div class="prog"><i style="width:40%"></i></div><button class="btn text" style="margin-left:-12px; margin-top:2px" data-act="snack" data-m="İndirme şimdi sürüyor">Şimdi indir</button></div><button class="ibtn">' + I('close') + '</button></div>' +
     (st.dlFail ? '<div class="h-sec"><h2>İndirilemedi</h2><button class="more" data-act="snack" data-m="Yeniden deneniyor">Hepsini dene</button></div>' +
@@ -975,7 +975,8 @@ V.settings = () => {
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Yeni sanatçılar</b><span>Önerilerin %30\'u hiç dinlemediğin sanatçılardan</span></div><span class="slider"><i style="width:30%"></i><b style="left:30%"></b></span></div>' +
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Daily mix</b><span>Bugün 07:12\'de yapıldı</span></div><button class="btn text">Şimdi yap</button></div>' +
     '<div class="sgroup">İndirme ve depolama</div>' +
-    '<div class="srow">' + I('wifi') + '<div class="k"><b>Yalnız Wi-Fi\'de indir</b></div>' + sw(true) + '</div>' +
+    '<div class="srow">' + I('wifi') + '<div class="k"><b>Yalnız Wi-Fi\'de indir</b></div>' + sw(false) + '</div>' +
+    '<div class="srow"><span style="width:24px"></span><div class="k"><b>Mix şarkılarını indir</b><span>120 / 240 şarkı · 900 MB</span></div>' + sw(true) + '</div>' +
     '<div class="srow">' + I('storage') + '<div class="k"><b>YouTube Music önbelleği</b><span>480 MB / 1 GB · 112 şarkı</span></div><button class="btn text">Temizle</button></div>' +
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>SoundCloud önbelleği</b><span>230 MB / 1 GB · 51 şarkı</span></div><button class="btn text">Temizle</button></div>' +
     '<div class="srow"><span style="width:24px"></span><div class="k"><b>Kapak önbelleği</b><span>64 MB · 3.120 kapak</span></div><button class="btn text">Temizle</button></div>' +
@@ -1056,9 +1057,9 @@ V['album-loading'] = () => topbar('', {back:true, noAvatar:true}) +
 V['album-offline'] = () => topbar('', {back:true, noAvatar:true}) + offlineBanner() +
   '<div class="empty">' + I('offline') + '<b>Bağlantı yok</b><p>İnternete bağlanınca sayfa kendiliğinden yeniden denenecek.</p><button class="btn tonal">Tekrar dene</button></div>';
 V['downloads-empty'] = () => topbar('İndirilenler') + offlineBanner() +
-  '<div class="meter"><b>710 MB</b> <span class="sub">kullanılıyor · telefonda 41 GB boş</span>' +
-  '<div class="bar"><i style="width:9%;background:#ff0033"></i><i style="width:5%;background:#ff5500"></i></div>' +
-  '<div class="legend"><span style="--c:var(--primary)">İndirilen 0 B · 0</span><span style="--c:#ff0033">YT önbellek 480 MB</span><span style="--c:#ff5500">SC önbellek 230 MB</span></div></div>' +
+  '<div class="meter"><b>1,6 GB</b> <span class="sub">kullanılıyor · telefonda 41 GB boş</span>' +
+  '<div class="bar"><i style="width:9%;background:#ff0033"></i><i style="width:5%;background:#ff5500"></i><i style="width:18%;background:var(--on-tertiary-container)"></i></div>' +
+  '<div class="legend"><span style="--c:var(--primary)">İndirilen 0 B · 0</span><span style="--c:#ff0033">YT önbellek 480 MB</span><span style="--c:#ff5500">SC önbellek 230 MB</span><span style="--c:var(--on-tertiary-container)">Mix 900 MB</span></div></div>' +
   '<div class="empty">' + I('download') + '<b>Henüz indirilen yok</b><p>Bir şarkının ya da listenin ⋮ menüsünden İndir de; çevrimdışıyken de çalar.</p><button class="btn tonal" data-act="tab" data-t="library">Kütüphaneye git</button></div>';
 V['library-ytm-loading'] = () => topbar('Kütüphane', {right:'<button class="ibtn" data-act="sheet" data-k="libsort" aria-label="Sırala">' + I('sort') + '</button>'}) +
   '<div class="tabs"><button data-act="libtab" data-t="meiro">Meiro listeleri</button><button class="on">YouTube Music</button></div>' + skelRows(6);

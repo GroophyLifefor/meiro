@@ -1000,6 +1000,13 @@ Device proof (`build/check/v020/`, headless emulator without DNS so that neither
 Not verified: the import against a real YouTube Music account, a play's end reason and origin on a device (no song could be played without network; tests only), a real phone.
 Checks on the final code: `check.sh` unit tests, renders with mock comparison, lint, assembleDebug and the emulator step without a failure (the app session restarted during lint, so lint and assembleDebug were run again by hand). Update test with the release builds: `meiro-ux-5.apk` as a guest with a list and a search, then `Meiro-0.2.0.apk` over it: it opens, the list, the guest mode and the recent search are there (`12` to `15` in `build/check/v020/`), and both APKs carry the same certificate.
 
+## 0.3.5: the mixes' songs on the phone (2026-12-27)
+
+versionName 0.3.5, versionCode 12; the APK is `build/apk/Meiro-0.3.5.apk` (not in git).
+`downloads/MixKeeper.kt` keeps the songs of every mix in `files/mixes`: one at a time, 20 s apart, never while the listener waits for a song; a new mix fetches only its new songs, one that left goes after ten minutes. A 403 is asked for once more with a new address; the robot check, or five failures in a row, stops it for six hours. "Mix şarkılarını indir" turns it off and empties it; "Yalnız Wi-Fi'de indir" holds for it too and is now off unless chosen (a new key, `wifiOnlyChosen`: the old one was saved as on for everyone).
+A song kept without its length shows the length of its file, so its bar moves. A failed yt-dlp update is tried again after ten minutes, not at the next start: the copy in the APK gets 403 for every song.
+Proof: emulator, meiro-server with a database of its own and a mix of three songs: kept, played in airplane mode 0.3 s after the tap, only the new song fetched after a change. Checks: every unit test and screen comparison, lint, both APKs. Not tried on a phone.
+
 ## 0.3.0: feedback page and a log that stays (2026-12-24)
 
 Contract: `meiro-server/docs/api-feedback.md`. versionName 0.3.0, versionCode 7; the APK is `build/apk/Meiro-0.3.0.apk` (not in git).

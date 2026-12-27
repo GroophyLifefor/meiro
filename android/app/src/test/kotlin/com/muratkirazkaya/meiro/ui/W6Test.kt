@@ -115,7 +115,7 @@ class W6ScreenTest {
 
     /** The mock's `downloads-empty` ("710 MB" of playback caches, the bar's parts 9% and 5%). */
     private fun downloadsEmpty(theme: String) = checkScreen(rule, "downloads-empty", theme) {
-        val meter = MeterUi("710 MB", "kullanılıyor · telefonda 41 GB boş", 0f, 0.0899f, 0.0507f, listOf("İndirilen 0 B · 0", "YT önbellek 480 MB", "SC önbellek 230 MB"))
+        val meter = MeterUi("1,6 GB", "kullanılıyor · telefonda 41 GB boş", 0f, 0.0899f, 0.0507f, 0.18f, listOf("İndirilen 0 B · 0", "YT önbellek 480 MB", "SC önbellek 230 MB", "Mix 900 MB"))
         MeiroShell(Tab.Downloads, {}, Bars, SampleMini) { DownloadsScreen(DownloadsUi(meter), true) }
     }
     @Test fun downloadsEmptyLight() = downloadsEmpty("light")
@@ -304,7 +304,7 @@ class W6ScreenTest {
     @Test fun theEmptyDownloadsSayHow() {
         val calls = mutableListOf<String>()
         rule.setContent {
-            MeiroTheme { DownloadsScreen(DownloadsUi(MeterUi("0 B", "kullanılıyor · telefonda 41 GB boş", 0f, 0f, 0f, listOf("İndirilen 0 B · 0", "YT önbellek 0 B", "SC önbellek 0 B"))), false, DownloadsActions(onLibrary = { calls += "library" })) }
+            MeiroTheme { DownloadsScreen(DownloadsUi(MeterUi("0 B", "kullanılıyor · telefonda 41 GB boş", 0f, 0f, 0f, 0f, listOf("İndirilen 0 B · 0", "YT önbellek 0 B", "SC önbellek 0 B"))), false, DownloadsActions(onLibrary = { calls += "library" })) }
         }
         rule.onNodeWithTag("empty.title", useUnmergedTree = true).assertExists()
         rule.onNodeWithTag("empty.button", useUnmergedTree = true).performClick()

@@ -9,8 +9,8 @@ import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 
-/** A download that could not finish; [message] is the reason for the log and the snack. */
-class FetchException(message: String) : IOException(message)
+/** A download that could not finish; [message] is the reason for the log and the snack, [refused] that the server no longer answers the URL (403). */
+class FetchException(message: String, val refused: Boolean = false) : IOException(message)
 
 /**
  * Saves a resolved audio stream to a file (`internal/audio` `Save`): the bytes as they are served, in their own
@@ -57,7 +57,7 @@ class AudioFetch(private val http: OkHttpClient = defaultHttp(), private val ran
                         total = m.groupValues[3].toLong()
                     }
                     resp.code == 200 && written == 0L -> {}
-                    else -> throw FetchException("download audio: unexpected status ${resp.code}")
+                    else -> throw FetchException("download audio: unexpected status ${resp.code}", refused = resp.code == 403)
                 }
                 if (written == 0L) contentType = resp.header("Content-Type").orEmpty()
                 if (isPlaylist(url, contentType)) throw FetchException(PLAYLIST_REFUSED)

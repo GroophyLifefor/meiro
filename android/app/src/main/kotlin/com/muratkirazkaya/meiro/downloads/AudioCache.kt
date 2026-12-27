@@ -89,16 +89,7 @@ class AudioCache(
         synchronized(lock) { if (!pending.add(key)) return }
         scope.launch {
             try {
-                worker.withLock {
-                    val t0 = System.nanoTime()
-                    val f = fetch.save(url, hls, File(dir, nameOf(key)))
-                    synchronized(lock) {
-                        meta = meta + (key to CachedMeta(item.provider(), key, item.title, item.artist, item.duration, item.thumbnail, item.album, item.albumId, item.artistId))
-                        saveMeta()
-                    }
-                    log("cache: ${item.provider()}:$key cached ${f.length()} bytes in ${(System.nanoTime() - t0) / 1_000_000} ms")
-                    trim(key)
-                }
+                worker.withLock { save(item, url, hls) }
             } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 // The track is already playing: a failed cache copy is just skipped.
                 log("cache: could not cache ${item.provider()}:$key: ${e.message}")
@@ -106,6 +97,48 @@ class AudioCache(
                 synchronized(lock) { pending.remove(key) }
             }
         }
+    }
+
+    /** Fetches a track's file now and returns once every byte arrived, or fails. */
+    suspend fun save(item: QItem, url: String, hls: Boolean) {
+        val t0 = System.nanoTime()
+        val f = fetch.save(url, hls, File(dir, nameOf(item.key)))
+        noted(item)
+        log("cache: ${item.provider()}:${item.key} cached ${f.length()} bytes in ${(System.nanoTime() - t0) / 1_000_000} ms")
+        trim(item.key)
+    }
+
+    /** Takes a copy of [file], another cache's, as the track's own. */
+    fun keep(item: QItem, file: File) {
+        val part = File(dir, ".part-" + nameOf(item.key))
+        try {
+            file.copyTo(part, overwrite = true)
+            if (!part.renameTo(File(dir, nameOf(item.key) + "." + file.extension))) throw java.io.IOException("could not keep the file")
+        } finally { part.delete() }
+        noted(item)
+        log("cache: ${item.provider()}:${item.key} copied from the playback cache")
+        trim(item.key)
+    }
+
+    private fun noted(item: QItem) = synchronized(lock) {
+        meta = meta + (item.key to CachedMeta(item.provider(), item.key, item.title, item.artist, item.duration, item.thumbnail, item.album, item.albumId, item.artistId))
+        saveMeta()
+    }
+
+    /** Those of [items] the cache does not hold, found with one look at its files. */
+    fun missing(items: List<QItem>): List<QItem> {
+        val names = files().mapTo(HashSet()) { it.name.substringBefore('.') }
+        return items.filterNot { nameOf(it.key) in names }
+    }
+
+    /** Removes every track but [keys]. */
+    fun retain(keys: Set<String>) {
+        val names = keys.mapTo(HashSet()) { nameOf(it) }
+        val gone = files().filterNot { it.name.substringBefore('.') in names }
+        if (gone.isEmpty()) return
+        gone.forEach { it.delete() }
+        log("cache: ${gone.size} files no longer wanted")
+        trim(null)
     }
 
     /** Removes the least-recently-used files until the cache is within its limit, never [keep] (`trimLocked`). */

@@ -46,8 +46,8 @@ private val Bars = SystemBars(36.dp, 16.dp)
  */
 val MockDownloads = DownloadsUi(
     meter = MeterUi(
-        "2,1 GB", "kullanılıyor · telefonda 41 GB boş", 0.28f, 0.09f, 0.05f,
-        listOf("İndirilen 1,4 GB · 212", "YT önbellek 480 MB", "SC önbellek 230 MB"),
+        "3 GB", "kullanılıyor · telefonda 41 GB boş", 0.28f, 0.09f, 0.05f, 0.18f,
+        listOf("İndirilen 1,4 GB · 212", "YT önbellek 480 MB", "SC önbellek 230 MB", "Mix 900 MB"),
     ),
     pending = listOf(PendingRowUi("b1", "Daily mix", "12 / 30 şarkı · Wi-Fi bekleniyor", 0.4f, CoverSpec(null, 270), waiting = true)),
     rows = listOf(
@@ -147,8 +147,12 @@ class DownloadsMappingTest {
         val m = DownloadsMapping.meter(1L shl 30, 3, 256L shl 20, 0, 41L shl 30, cacheLimit = 512L shl 20)
         assertEquals("1,3 GB", m.used)
         assertEquals("kullanılıyor · telefonda 41 GB boş", m.sub)
-        assertEquals(listOf("İndirilen 1,0 GB · 3", "YT önbellek 256 MB", "SC önbellek 0 B"), m.legend)
+        assertEquals(listOf("İndirilen 1,0 GB · 3", "YT önbellek 256 MB", "SC önbellek 0 B", "Mix 0 B"), m.legend)
         assertEquals(0.5f, m.downloaded, 0.001f); assertEquals(0.125f, m.ytCache, 0.001f); assertEquals(0f, m.scCache, 0.001f)
+        // The mixes' songs are counted too, and take their share of the bar.
+        val mixed = DownloadsMapping.meter(1L shl 30, 3, 0, 0, 41L shl 30, cacheLimit = 512L shl 20, mixBytes = 1L shl 30)
+        assertEquals("2,0 GB", mixed.used); assertEquals(1 / 3f, mixed.downloaded, 0.001f); assertEquals(1 / 3f, mixed.mixes, 0.001f)
+        assertEquals("Mix 1,0 GB", mixed.legend.last())
     }
 
     @Test fun pendingRowsSayHowFarTheyAre() {
