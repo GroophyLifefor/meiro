@@ -253,7 +253,7 @@
   .upblock{min-height:100%; box-sizing:border-box; padding:24px 32px 40px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:var(--on-surface-variant)}
   .upblock > svg{width:56px; height:56px; fill:var(--outline); margin:0 0 14px}
   .upblock b{align-self:stretch; color:var(--on-surface); font-size:20px; font-weight:500; line-height:26px; margin-bottom:6px}
-  .upblock p{margin:0}
+  .upblock p{margin:0 0 20px}
   .skel{background:linear-gradient(90deg, var(--surface-container) 0%, var(--surface-container-high) 50%, var(--surface-container) 100%); background-size:200% 100%; animation:sk 1.4s ease-in-out infinite; border-radius:8px}
   @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
@@ -1040,7 +1040,7 @@ V.loading = () => topbar('Meiro') + '<div style="padding:8px 16px">' +
   '<div class="skel" style="height:128px;border-radius:24px;margin-bottom:24px"></div>' +
   [1,2,3,4].map(() => '<div style="display:flex;gap:12px;align-items:center;margin-bottom:16px"><div class="skel" style="width:48px;height:48px"></div><div style="flex:1"><div class="skel" style="height:14px;width:70%;margin-bottom:8px"></div><div class="skel" style="height:12px;width:45%"></div></div></div>').join('') + '</div>';
 // The server no longer takes this version: nothing else opens and nothing closes it. What plays goes on.
-V.block = () => '<div class="upblock">' + I('download') + '<b>Güncelleme var, Murat\'tan iste</b><p>Yüklü sürüm 0.2.0. Bu sürüm artık açılmıyor. Yenisini kurunca listelerin ve indirdiklerin yerinde durur.</p></div>';
+V.block = () => '<div class="upblock">' + I('download') + '<b>Güncelleme var</b><p>Yüklü sürüm 0.2.0. Bu sürüm artık açılmıyor. Yenisini kurunca listelerin ve indirdiklerin yerinde durur.</p><button class="btn filled">İndir</button></div>';
 V.empty = () => topbar('Kütüphane') + '<div class="tabs"><button class="on">Meiro listeleri</button></div>' +
   '<div class="empty">' + I('library') + '<b>Henüz liste yok</b><p>Bir şarkının ⋮ menüsünden "Listeye ekle" ya da bir albümü Meiro listesine kopyala.</p><button class="btn filled" data-act="new-playlist">' + I('add') + 'Yeni liste</button></div>';
 // The search bar as V.search draws it with a query in it (its clear button too).
@@ -1309,9 +1309,9 @@ SHEET.ytmout = () => '<div class="shead"><h3>YouTube Music\'ten çık</h3></div>
   '<div class="note">YouTube Music girişi bu cihazdan kalkar. Meiro listelerin etkilenmez.</div>' +
   '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">İptal</button><button class="btn filled danger" data-act="ytm-out-ok">Çık</button></div>';
 // A newer version is out: closable, back the next day.
-SHEET.update = () => '<div class="shead"><h3>Güncelleme var, Murat\'tan iste</h3></div>' +
+SHEET.update = () => '<div class="shead"><h3>Güncelleme var</h3></div>' +
   '<div class="note">Yüklü sürüm 0.2.0. Meiro bu sürümle de çalışır.</div>' +
-  '<div class="acts"><span class="sp"></span><button class="btn filled" data-act="close-sheet">Tamam</button></div>';
+  '<div class="acts"><span class="sp"></span><button class="btn text" data-act="close-sheet">Sonra</button><button class="btn filled" data-act="close-sheet">İndir</button></div>';
 // Clearing the history cannot be undone and reaches every device, so it asks first (as the desktop does).
 SHEET.clearhist = () => '<div class="shead"><h3>Geçmişi temizle</h3></div>' +
   '<div class="note">Bütün cihazlardaki çalmalar Meiro hesabından silinir, bu geri alınamaz.</div>' +

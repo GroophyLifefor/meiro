@@ -1010,6 +1010,12 @@ Device proof (`build/check/feedback/device/`, headless emulator without DNS, mei
 Checks: 941 unit tests, renders with mock comparison, lint, assembleDebug. The first run found the log's `flush` giving up while its queue was full, which left the newest lines out of what is sent; it now waits for a place.
 Not verified: a real phone, sending from the phone to the live server, a photo of a real camera (its turn is tested with made-up files).
 
+## 0.3.4: the update notice opens the download page (2026-12-27)
+
+versionName 0.3.4, versionCode 11; the APK is `build/apk/Meiro-0.3.4.apk` (not in git), published on the server's `/apps` page, which asks for the account. "İndir" on the notice (mock `update`) and on the block (`block`) opens that page of the server the app talks to; "Sonra" closes the notice for the day.
+
+`MeiroClient` now reads every answer off the caller's thread. The version check runs on the main thread, and an answer whose body came after its headers failed there with `NetworkOnMainThreadException`: no notice was shown (found on the emulator over plain HTTP).
+
 ## 0.3.3: the equaliser (2026-12-24)
 
 versionName 0.3.3, versionCode 10; the APK is `build/apk/Meiro-0.3.3.apk` (not in git).

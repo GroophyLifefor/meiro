@@ -296,9 +296,14 @@
    "spacer": true
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.acts:nth-child(4)>button.btn.filled:nth-child(2)",
-   "key": "update.ok",
-   "styleFrom": "update.ok.label"
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.acts:nth-child(4)>button.btn.text:nth-child(2)",
+   "key": "update.later",
+   "styleFrom": "update.later.label"
+  },
+  {
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.acts:nth-child(4)>button.btn.filled:nth-child(3)",
+   "key": "update.get",
+   "styleFrom": "update.get.label"
   },
   {
    "path": "#box>div.gesture:nth-child(7)",
@@ -315,7 +320,8 @@
   "tabs.meiro.label",
   "tabs.ytm.label",
   "topbar.avatar.label",
-  "update.ok.label"
+  "update.get.label",
+  "update.later.label"
  ],
  "centered": [
   {
@@ -434,8 +440,13 @@
    "axes": "x"
   },
   {
-   "child": "update.ok.label",
-   "parent": "update.ok",
+   "child": "update.get.label",
+   "parent": "update.get",
+   "axes": "xy"
+  },
+  {
+   "child": "update.later.label",
+   "parent": "update.later",
    "axes": "xy"
   }
  ],
@@ -656,7 +667,7 @@
   "fab.icon": {
    "x": 5.0
   },
-  "update.ok": {
+  "update.get": {
    "x": 2.0,
    "w": 2.0
   }

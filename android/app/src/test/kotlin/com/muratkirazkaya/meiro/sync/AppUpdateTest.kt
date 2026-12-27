@@ -1,5 +1,7 @@
 package com.muratkirazkaya.meiro.sync
 
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.buffer
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -85,6 +87,26 @@ class AppUpdateTest {
         c.refresh(); assertEquals(2, asked)
         now += UpdateCheck.EVERY_MS
         c.refresh(); assertEquals(3, asked)
+    }
+
+    /** Android refuses a network read on the main thread, and the body can come after the headers. */
+    @Test fun theAnswerIsReadOffTheCallersThread() {
+        val web = MockWebServer(); web.start()
+        try {
+            web.enqueue(MockResponse().setBody("""{"soft":"0.3.0","hard":""}"""))
+            var reader: Thread? = null
+            val http = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+                val r = chain.proceed(chain.request())
+                val source = object : okio.ForwardingSource(r.body.source()) {
+                    override fun read(sink: okio.Buffer, byteCount: Long): Long { reader = Thread.currentThread(); return super.read(sink, byteCount) }
+                }
+                r.newBuilder().body(source.buffer().asResponseBody(r.body.contentType(), r.body.contentLength())).build()
+            }.build()
+            val caller = Thread.currentThread()
+            runBlocking { MeiroClient(web.url("/").toString(), "", http).appVersions() }
+            org.junit.Assert.assertNotNull(reader)
+            org.junit.Assert.assertNotSame(caller, reader)
+        } finally { web.shutdown() }
     }
 
     @Test fun theServerIsAskedWithoutAnAccount() = runBlocking {

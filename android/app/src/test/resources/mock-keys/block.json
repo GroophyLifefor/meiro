@@ -27,12 +27,25 @@
    "key": "block.text"
   },
   {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.upblock:nth-child(1)>button.btn.filled:nth-child(4)",
+   "key": "block.get",
+   "styleFrom": "block.get.label"
+  },
+  {
    "path": "#box>div.gesture:nth-child(7)",
    "system": true
   }
  ],
- "aux": [],
- "centered": [],
+ "aux": [
+  "block.get.label"
+ ],
+ "centered": [
+  {
+   "child": "block.get.label",
+   "parent": "block.get",
+   "axes": "xy"
+  }
+ ],
  "rows": [],
  "tolerance": {},
  "toleranceNote": "None."

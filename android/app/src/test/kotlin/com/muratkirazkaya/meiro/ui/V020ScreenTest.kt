@@ -19,6 +19,7 @@ import com.muratkirazkaya.meiro.ui.screens.MeiroShell
 import com.muratkirazkaya.meiro.ui.screens.SystemBars
 import com.muratkirazkaya.meiro.ui.screens.UPDATE_TEXT
 import com.muratkirazkaya.meiro.ui.screens.UpdateBlockScreen
+import com.muratkirazkaya.meiro.ui.screens.downloadPage
 import com.muratkirazkaya.meiro.ui.screens.UpdateNoticeSheet
 import com.muratkirazkaya.meiro.ui.theme.MeiroTheme
 import org.junit.Assert.assertEquals
@@ -35,8 +36,8 @@ private val Bars = SystemBars(36.dp, 16.dp)
 private const val LINE = "Listeler aktarılıyor · 3/12"
 
 private val Screens: List<Pair<String, @Composable () -> Unit>> = listOf(
-    "update" to { Box(Modifier.fillMaxSize()) { MeiroShell(Tab.Library, {}, Bars, SampleMini) { LibraryScreen(MockLibraryRows, {}, {}, ytmTab = true) }; UpdateNoticeSheet("0.2.0", Bars) {} } },
-    "block" to { UpdateBlockScreen("0.2.0", Bars) },
+    "update" to { Box(Modifier.fillMaxSize()) { MeiroShell(Tab.Library, {}, Bars, SampleMini) { LibraryScreen(MockLibraryRows, {}, {}, ytmTab = true) }; UpdateNoticeSheet("0.2.0", Bars, {}) {} } },
+    "block" to { UpdateBlockScreen("0.2.0", Bars) {} },
     "importing" to { MeiroShell(Tab.Library, {}, Bars, SampleMini) { LibraryScreen(MockLibraryRows, {}, {}, ytmTab = true, importing = LINE) } },
     "importing-empty" to { MeiroShell(Tab.Library, {}, Bars, SampleMini) { LibraryEmptyScreen(ytmTab = true, importing = LINE) } },
 )
@@ -66,16 +67,23 @@ class V020ScreenTest(private val index: Int, private val theme: String, private 
 class V020ControlsTest {
     @get:Rule val rule = createComposeRule()
 
-    @Test fun theNoticeClosesAndTheBlockHasNothingToPress() {
-        var closed = 0
+    @Test fun bothOpenTheDownloadPageAndOnlyTheNoticeCloses() {
+        val done = mutableListOf<String>()
         val block = androidx.compose.runtime.mutableStateOf(false)
-        rule.setContent { MeiroTheme { if (block.value) UpdateBlockScreen("0.2.0", Bars) else UpdateNoticeSheet("0.2.0", Bars) { closed++ } } }
-        rule.onNodeWithTag("update.ok", useUnmergedTree = true).performClick()
-        assertEquals(1, closed)
+        rule.setContent {
+            MeiroTheme {
+                if (block.value) UpdateBlockScreen("0.2.0", Bars) { done += "block" } else UpdateNoticeSheet("0.2.0", Bars, { done += "later" }) { done += "get" }
+            }
+        }
+        rule.onNodeWithTag("update.later", useUnmergedTree = true).performClick()
+        rule.onNodeWithTag("update.get", useUnmergedTree = true).performClick()
         block.value = true
         rule.waitForIdle()
         rule.onNodeWithTag("block.title", useUnmergedTree = true).assertTextEquals(UPDATE_TEXT)
-        rule.onNodeWithTag("update.ok", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("update.later", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("block.get", useUnmergedTree = true).performClick()
+        assertEquals(listOf("later", "get", "block"), done)
+        assertEquals("https://meiro.example/apps", downloadPage("https://meiro.example/"))
     }
 
     @Test fun theLineIsOnTheMeiroTabOnlyAndGoesWithTheImport() {

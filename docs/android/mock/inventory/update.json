@@ -10,7 +10,7 @@
   "dark"
  ],
  "note": "bbox is relative to the phone screen (#box), CSS px, rounded to 0.5. offscreen=true: below/right of a scroll container viewport (natural position at scrollTop 0). color/backgroundColor/borderColor/fill carry per-theme values.",
- "elementCount": 73,
+ "elementCount": 74,
  "elements": [
   {
    "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
@@ -3559,7 +3559,7 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Güncelleme var, Murat'tan iste",
+   "text": "Güncelleme var",
    "icon": null,
    "bbox": {
     "x": 16,
@@ -3670,7 +3670,7 @@
    "bbox": {
     "x": 16,
     "y": 764,
-    "w": 243,
+    "w": 190,
     "h": 40
    },
    "offscreen": false,
@@ -3710,7 +3710,61 @@
    ]
   },
   {
-   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.acts:nth-child(4)>button.btn.filled:nth-child(2)",
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.acts:nth-child(4)>button.btn.text:nth-child(2)",
+   "tag": "button",
+   "classes": [
+    "btn",
+    "text"
+   ],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": "Sonra",
+   "icon": null,
+   "bbox": {
+    "x": 214,
+    "y": 764,
+    "w": 62,
+    "h": 40
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "20px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "backgroundColor": {
+     "light": "rgba(0, 0, 0, 0)",
+     "dark": "rgba(0, 0, 0, 0)"
+    },
+    "borderColor": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div#sheet.sheet.open:nth-child(5)>div.acts:nth-child(4)>button.btn.filled:nth-child(3)",
    "tag": "button",
    "classes": [
     "btn",
@@ -3719,12 +3773,12 @@
    "kind": "control",
    "role": null,
    "ariaLabel": null,
-   "text": "Tamam",
+   "text": "İndir",
    "icon": null,
    "bbox": {
-    "x": 267,
+    "x": 284,
     "y": 764,
-    "w": 87,
+    "w": 70,
     "h": 40
    },
    "offscreen": false,

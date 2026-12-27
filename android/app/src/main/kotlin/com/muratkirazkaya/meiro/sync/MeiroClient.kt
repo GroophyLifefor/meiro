@@ -60,13 +60,13 @@ class MeiroClient(
         return b
     }
 
-    private suspend fun <T> execute(req: Request, ser: KSerializer<T>?): T? {
-        val resp = http.newCall(req).await()
-        resp.use {
+    // Off the caller's thread: the body may still be on its way when the headers are in, and Android refuses that read
+    // on the main thread.
+    private suspend fun <T> execute(req: Request, ser: KSerializer<T>?): T? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        http.newCall(req).await().use {
             val body = it.body.string()
             if (it.code != 200 && it.code != 204) throw apiError(it.code, body)
-            if (ser == null) return null
-            return SyncJson.decodeFromString(ser, body)
+            if (ser == null) null else SyncJson.decodeFromString(ser, body)
         }
     }
 

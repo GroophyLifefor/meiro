@@ -10,7 +10,7 @@
   "dark"
  ],
  "note": "bbox is relative to the phone screen (#box), CSS px, rounded to 0.5. offscreen=true: below/right of a scroll container viewport (natural position at scrollTop 0). color/backgroundColor/borderColor/fill carry per-theme values.",
- "elementCount": 7,
+ "elementCount": 8,
  "elements": [
   {
    "path": "#box>div.app:nth-child(1)>div.statusbar:nth-child(1)>span#clock:nth-child(1)",
@@ -176,7 +176,7 @@
    "icon": "download",
    "bbox": {
     "x": 157,
-    "y": 341,
+    "y": 311,
     "w": 56,
     "h": 56
    },
@@ -223,11 +223,11 @@
    "kind": "text",
    "role": null,
    "ariaLabel": null,
-   "text": "Güncelleme var, Murat'tan iste",
+   "text": "Güncelleme var",
    "icon": null,
    "bbox": {
     "x": 32,
-    "y": 411,
+    "y": 381,
     "w": 306,
     "h": 26
    },
@@ -278,7 +278,7 @@
    "icon": null,
    "bbox": {
     "x": 32,
-    "y": 443,
+    "y": 413,
     "w": 306,
     "h": 60
    },
@@ -306,6 +306,60 @@
     "borderColor": {
      "light": "rgb(71, 69, 79)",
      "dark": "rgb(199, 197, 209)"
+    },
+    "fill": {
+     "light": "rgb(0, 0, 0)",
+     "dark": "rgb(0, 0, 0)"
+    }
+   },
+   "occluded": false,
+   "visibleIn": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "path": "#box>div.app:nth-child(1)>div#content.content:nth-child(2)>div.upblock:nth-child(1)>button.btn.filled:nth-child(4)",
+   "tag": "button",
+   "classes": [
+    "btn",
+    "filled"
+   ],
+   "kind": "control",
+   "role": null,
+   "ariaLabel": null,
+   "text": "İndir",
+   "icon": null,
+   "bbox": {
+    "x": 150,
+    "y": 493,
+    "w": 70,
+    "h": 40
+   },
+   "offscreen": false,
+   "clipped": false,
+   "style": {
+    "fontFamily": "\"Google Sans\", system-ui, -apple-system, Roboto, sans-serif",
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "lineHeight": "20px",
+    "letterSpacing": "normal",
+    "borderRadius": "20px",
+    "opacity": "1",
+    "borderWidth": "0px",
+    "textAlign": "center",
+    "textTransform": "none",
+    "color": {
+     "light": "rgb(255, 255, 255)",
+     "dark": "rgb(54, 28, 104)"
+    },
+    "backgroundColor": {
+     "light": "rgb(99, 77, 157)",
+     "dark": "rgb(201, 187, 255)"
+    },
+    "borderColor": {
+     "light": "rgb(255, 255, 255)",
+     "dark": "rgb(54, 28, 104)"
     },
     "fill": {
      "light": "rgb(0, 0, 0)",

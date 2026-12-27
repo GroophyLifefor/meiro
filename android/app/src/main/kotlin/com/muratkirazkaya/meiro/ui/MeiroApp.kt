@@ -159,12 +159,15 @@ private fun ThemedStatusBar(dark: Boolean) {
 @Composable
 private fun UpdateGate(c: AppContainer, bars: SystemBars, content: @Composable () -> Unit) {
     val need by c.updates.need.collectAsState()
-    if (need == com.muratkirazkaya.meiro.sync.UpdateNeed.Hard) { com.muratkirazkaya.meiro.ui.screens.UpdateBlockScreen(c.appVersion(), bars); return }
+    val uris = androidx.compose.ui.platform.LocalUriHandler.current
+    // A phone without a browser cannot open it: the notice stays, nothing breaks.
+    val get: () -> Boolean = { runCatching { uris.openUri(com.muratkirazkaya.meiro.ui.screens.downloadPage(c.engine.settings.syncUrl)) }.isSuccess }
+    if (need == com.muratkirazkaya.meiro.sync.UpdateNeed.Hard) { com.muratkirazkaya.meiro.ui.screens.UpdateBlockScreen(c.appVersion(), bars) { get() }; return }
     Box(Modifier.fillMaxSize()) {
         content()
         SheetPresence(if (need == com.muratkirazkaya.meiro.sync.UpdateNeed.Soft) Unit else null) {
             BackHandler { c.updates.dismiss() }
-            com.muratkirazkaya.meiro.ui.screens.UpdateNoticeSheet(c.appVersion(), bars) { c.updates.dismiss() }
+            com.muratkirazkaya.meiro.ui.screens.UpdateNoticeSheet(c.appVersion(), bars, { c.updates.dismiss() }) { if (get()) c.updates.dismiss() }
         }
     }
 }
