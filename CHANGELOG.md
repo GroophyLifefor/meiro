@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.26] - 2026-12-31
+
 ### Added
 
 - **Meiro notes the games you play.** While a game runs, its name and the time are kept on this computer and in your Meiro account, to learn what you listen to in each game; nothing is recommended by it yet. Games are recognised on Windows and Linux, from Steam or by their program, and a program that uses as much memory as a game is noted by its name as a possible one. Settings, under Listening history, turns it off.
