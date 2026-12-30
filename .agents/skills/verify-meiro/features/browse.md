@@ -31,6 +31,6 @@ Preconditions:
 
 ## Gotchas
 
-- `/library` and `/recap` need `signedInApp(t)`. Signed out they show a sign-in prompt, which is also worth a screenshot.
+- `/library` needs `signedInApp(t)`. Signed out it shows a sign-in prompt, which is also worth a screenshot.
 - Compare the heading, not the path. A route that failed to match draws the `Not found` page at a valid-looking path.
 - `a.router.Push` is the test's shortcut for navigation. Also click one real entry point per proof.

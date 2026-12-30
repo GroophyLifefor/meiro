@@ -684,7 +684,7 @@ func (a *app) styleTile(c *ui.Context, style m3.Style) bool {
 }
 
 // youtubeAccountCard is the YouTube Music provider's account: optional, and
-// needed only to read its library, likes and recap. Search and playback work
+// needed only to read its library and likes. Search and playback work
 // without it. The channel the account acts as is chosen here.
 func (a *app) youtubeAccountCard(c *ui.Context) {
 	sc := m3.Of(c).Scheme
@@ -703,7 +703,7 @@ func (a *app) youtubeAccountCard(c *ui.Context) {
 				}
 				return
 			}
-			settingLabel(c, "Not signed in", "Needed only to read your YouTube Music library, likes and recap. Search and playback work without it.").Grow(1)
+			settingLabel(c, "Not signed in", "Needed only to read your YouTube Music library and likes. Search and playback work without it.").Grow(1)
 			if m3.Button(c, m3.ButtonSpec{Label: "Sign in", Icon: m3.IconLogin, Size: m3.Medium56, Key: "sign-in"}).Clicked() {
 				a.openSignIn()
 			}

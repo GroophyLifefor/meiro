@@ -271,7 +271,7 @@ func (a *app) statsPage(c *ui.Context) {
 	ui.Scroll(c).Grow(1).Padding(0, pageGutter, a.clearance()).Children(func() {
 		ui.Column(c).MaxWidth(780).Gap(16).Children(func() {
 			ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-				settingLabel(c, "Listening stats", "From the plays in your listening history.").Grow(1)
+				m3.Text(c, m3.BodyMedium, "From the plays in your listening history.").Grow(1).MinWidth(0).TextColor(m3.Of(c).Scheme.OnSurfaceVariant)
 				if m3.Button(c, m3.ButtonSpec{Label: "History", Kind: m3.Tonal, Key: "stats-history"}).Clicked() {
 					a.navigate(routeHistory)
 				}

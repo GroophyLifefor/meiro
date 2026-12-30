@@ -110,8 +110,6 @@ func (a *app) pageOrigin() meirosync.Origin {
 		return meirosync.Origin{Kind: "explore"}
 	case routeLibrary:
 		return meirosync.Origin{Kind: "library"}
-	case routeRecap:
-		return meirosync.Origin{Kind: "recap"}
 	case routePodcast:
 		return meirosync.Origin{Kind: "podcast", ID: id, Name: name}
 	case routeNotFound, routeSettings, routeStats, routeFeedback:

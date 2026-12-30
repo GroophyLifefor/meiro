@@ -21,7 +21,6 @@ const (
 	routeHome
 	routeExplore
 	routeLibrary
-	routeRecap
 	routeSearch
 	routeSettings
 	routeStats
@@ -167,19 +166,13 @@ func appRoutes() []route {
 			needsAccount: &signInPrompt{m3.IconLibraryFilled, "Your library lives here", "Sign in to YouTube Music to see your songs, albums and playlists.", "your songs, albums and playlists"},
 		},
 		{
-			id: routeRecap, empty: emptyMessage{"No recap yet", "Listen to some music and your recap will fill in."}, pattern: "/recap", title: "Recap", rail: &railEntry{label: "Recap", icon: m3.IconTrending, filled: m3.IconTrending, withAccount: true}, heading: heading("Recap"), nav: routeRecap, source: "Your recap",
-			load: func(ctx context.Context, c *youtube.Client, _ string, _ func(*youtube.BrowseResult)) (*youtube.BrowseResult, error) {
-				return c.GetRecap(ctx)
-			},
-			// The recap is built from the account's play history.
-			needsAccount: &signInPrompt{m3.IconTrending, "Your recap lives here", "Sign in to YouTube Music to see the music you have had on repeat.", "the music you have had on repeat"},
-		},
-		{
 			id: routeSettings, pattern: "/settings", title: "Settings", rail: &railEntry{label: "Settings", action: keymap.Settings, icon: m3.IconSettings, filled: m3.IconSettings, footer: true}, heading: heading("Settings"), nav: routeSettings, bare: true,
 			view: (*app).settingsPage, open: (*app).openSettings,
 		},
 		{
-			id: routeStats, pattern: "/stats", title: "Stats", heading: heading("Listening stats"), nav: routeSettings, bare: true,
+			id: routeStats, pattern: "/stats", title: "Stats",
+			rail:    &railEntry{label: "Stats", icon: m3.IconTrending, filled: m3.IconTrending},
+			heading: heading("Listening stats"), nav: routeStats, bare: true,
 			view: (*app).statsPage, open: (*app).loadHistory,
 		},
 		{

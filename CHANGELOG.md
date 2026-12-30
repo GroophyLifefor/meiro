@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Listening stats are in the side menu.** Your most played songs and artists of the last 7, 14 or 30 days were only reachable from Settings. They come from what you listen to in Meiro and need no account.
+
+### Removed
+
+- The Recap page, which only showed the review YouTube Music makes for a signed-in account.
+
 ## [0.4.25] - 2026-12-30
 
 ### Changed

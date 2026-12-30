@@ -132,8 +132,9 @@ func TestChoosingARecentSearchRunsIt(t *testing.T) {
 	}
 }
 
-// The listening history is one of the pages the side menu offers.
-func TestSideMenuOffersTheHistory(t *testing.T) {
+// The listening history and the stats are among the pages the side menu offers,
+// with or without a YouTube Music account.
+func TestSideMenuOffersTheHistoryAndStats(t *testing.T) {
 	a := newTestApp(t)
 	a.router.Push("/explore")
 	tt := ui.NewTester(a.view, 1000, 800)
@@ -144,6 +145,13 @@ func TestSideMenuOffersTheHistory(t *testing.T) {
 	tt.Frame()
 	if a.path() != "/history" || !tt.HasText("Listening history") {
 		t.Errorf("History opened %q: %q", a.path(), tt.Texts())
+	}
+	if err := tt.Click("Stats"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if r, _ := a.route(); r.id != routeStats || r.nav != routeStats || !tt.HasText("Listening stats") {
+		t.Errorf("Stats opened %q: %q", a.path(), tt.Texts())
 	}
 }
 
