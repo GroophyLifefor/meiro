@@ -75,7 +75,7 @@ var settingsRows = []settingsRow{
 	{key: "soundcloud-cache", search: "storage cache soundcloud offline downloads size megabytes", card: (*app).soundcloudCacheCard},
 	{key: "cache-folder", search: "storage cache folder location directory", card: (*app).cacheFolderCard},
 	{key: "metadata-cache", search: "storage cache musicbrainz listenbrainz metadata artists songs searches answers clear", card: (*app).metadataCacheCard},
-	{key: "history", search: "privacy history listening plays", card: (*app).historyCard},
+	{key: "history", search: "privacy history listening plays games", card: (*app).historyCard},
 
 	{key: "h-about", heading: "About and support"},
 	{key: "about", search: "about credits author fork murat kirazkaya", card: (*app).aboutCard},

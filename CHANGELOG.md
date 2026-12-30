@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Meiro notes the games you play.** While a game runs, its name and the time are kept on this computer and in your Meiro account, to learn what you listen to in each game; nothing is recommended by it yet. Games are recognised on Windows and Linux, from Steam or by their program, and a program that uses as much memory as a game is noted by its name as a possible one. Settings, under Listening history, turns it off.
+
 ### Changed
 
 - **Listening stats are in the side menu.** Your most played songs and artists of the last 7, 14 or 30 days were only reachable from Settings. They come from what you listen to in Meiro and need no account.

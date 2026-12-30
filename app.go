@@ -71,6 +71,8 @@ type app struct {
 	scrobble scrobbler
 	// sync is the Meiro server connection and the records waiting for it.
 	sync syncer
+	// games notes which game runs, and when.
+	games gameplay
 	// dislikes is what the listener does not want recommended.
 	dislikes dislikeState
 	// feedback is what the user writes on the feedback page, and chooseImages
@@ -309,6 +311,7 @@ func newApp() *app {
 	}
 	a.scrobble = newScrobbler()
 	a.sync = newSyncer()
+	a.games = newGameplay()
 	a.device = hostname()
 	a.downloadStates = make(map[string]downloadState)
 	a.playback = newPlayback(audio.NewURLs(ytdlp.Resolve), a.settings.Volume)

@@ -116,6 +116,9 @@ type Settings struct {
 	// source plays from the first one that holds it, and a failure falls
 	// through to the next. Empty reads as DefaultProviderOrder.
 	ProviderOrder []string `json:"providerOrder,omitempty"`
+	// Games notes which game runs and when, to learn what is listened to
+	// while playing it.
+	Games bool `json:"games"`
 	// SyncURL is the Meiro server this device syncs with.
 	SyncURL string `json:"syncUrl,omitempty"`
 	// SyncEnabled turns syncing on: while it is off nothing is sent, and the
@@ -168,7 +171,7 @@ const (
 // Defaults is what a first run starts with.
 func Defaults() Settings {
 	return Settings{
-		Seed: "#6750a4", Mode: "system", Volume: 70, AutoPlay: true, Suggestions: true, Explore: 30, YouTubeCacheMB: DefaultCacheMB, ShowTray: true, TrayMark: TrayMarkWordmark,
+		Seed: "#6750a4", Mode: "system", Volume: 70, AutoPlay: true, Suggestions: true, Games: true, Explore: 30, YouTubeCacheMB: DefaultCacheMB, ShowTray: true, TrayMark: TrayMarkWordmark,
 		Zoom: DefaultZoom, ProviderOrder: DefaultProviderOrder(), SoundCloudCacheMB: DefaultCacheMB,
 		SyncURL: meirosync.DefaultURL,
 	}

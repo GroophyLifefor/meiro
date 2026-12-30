@@ -34,6 +34,7 @@ import (
 	"github.com/elianiva/meiro/internal/cookies"
 	"github.com/elianiva/meiro/internal/diskcache"
 	"github.com/elianiva/meiro/internal/downloads"
+	"github.com/elianiva/meiro/internal/games"
 	"github.com/elianiva/meiro/internal/library"
 	"github.com/elianiva/meiro/internal/mblinks"
 	"github.com/elianiva/meiro/internal/memprof"
@@ -105,8 +106,10 @@ func main() {
 		// keeps the freed memory for a while before it gives it back.
 		a.every(30*time.Second, debug.FreeOSMemory)
 		a.watchSession()
+		a.every(games.Every, func() { a.update(a.noteGames) })
 		a.every(flushInterval, func() { a.update(a.flushScrobbles) })
 		a.every(syncInterval, func() { a.update(a.syncNow) })
+		a.every(syncInterval, func() { a.update(a.syncGames) })
 		a.every(syncInterval, func() { a.update(a.pullChanges) })
 		a.every(syncInterval, func() { a.update(a.pullEvents) })
 		a.every(syncInterval, func() { a.update(a.mixTick) })
@@ -195,6 +198,7 @@ func (a *app) setup() {
 		a.openScrobbler(filepath.Join(directory, "lastfm-session.txt"), filepath.Join(directory, "lastfm-pending.json"))
 		a.openSync(filepath.Join(directory, "sync-outbox.json"), filepath.Join(directory, "sync-token.txt"))
 		a.openDislikes(filepath.Join(directory, "dislikes.json"))
+		a.games.recorder = games.Open(filepath.Join(directory, "games.json"), a.device)
 		a.openImport(filepath.Join(directory, "ytm-import.json"))
 		a.openCredits(filepath.Join(directory, "credits.json"))
 	} else {
@@ -343,6 +347,7 @@ func (a *app) shutdown() {
 	a.finishEpisodeProgress(true)
 	a.finishPlayRecord(meirosync.EndStopped)
 	a.savePlayback(0)
+	a.games.recorder.Stop()
 	a.saver.Wait()
 	a.historyWriter.Wait()
 	a.playSave.writer.Wait()

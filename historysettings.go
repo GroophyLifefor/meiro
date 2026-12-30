@@ -56,5 +56,6 @@ func (a *app) historyCard(c *ui.Context) {
 				a.navigate(routeStats)
 			}
 		})
+		a.gamesSetting(c)
 	})
 }

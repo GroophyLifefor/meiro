@@ -124,6 +124,7 @@ func (a *app) loadSyncToken() {
 		a.pullChanges()
 		a.pullEvents()
 		a.syncNow()
+		a.syncGames()
 		a.refreshMixes()
 		a.importLists()
 	})

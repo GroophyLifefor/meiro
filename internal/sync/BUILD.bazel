@@ -6,6 +6,7 @@ go_library(
         "changes.go",
         "events.go",
         "feedback.go",
+        "games.go",
         "imports.go",
         "links.go",
         "mixes.go",

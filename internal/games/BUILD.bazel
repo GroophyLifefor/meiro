@@ -1,0 +1,34 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "games",
+    srcs = [
+        "games.go",
+        "look_linux.go",
+        "look_other.go",
+        "look_windows.go",
+        "steam.go",
+    ],
+    importpath = "github.com/elianiva/meiro/internal/games",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/fsutil",
+        "//internal/sync",
+    ] + select({
+        "@rules_go//go/platform:windows": [
+            "@org_golang_x_sys//windows",
+            "@org_golang_x_sys//windows/registry",
+        ],
+        "//conditions:default": [],
+    }),
+)
+
+go_test(
+    name = "games_test",
+    srcs = [
+        "games_test.go",
+        "look_linux_test.go",
+    ],
+    embed = [":games"],
+    deps = ["//internal/sync"],
+)
