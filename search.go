@@ -10,6 +10,8 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/elianiva/meiro/internal/audio"
+	"github.com/elianiva/meiro/internal/history"
+	"github.com/elianiva/meiro/internal/settings"
 	meirosync "github.com/elianiva/meiro/internal/sync"
 	"github.com/elianiva/meiro/m3"
 	"github.com/elianiva/meiro/match"
@@ -111,7 +113,7 @@ func (a *app) runSearch(query, params string) {
 	// The filters of the search being replaced stay until the answer carries
 	// its own: the row of chips holds its place while the results load, and
 	// the filter chosen shows as chosen at once.
-	a.settings.Remember(query)
+	a.settings.Remember(settings.RecentSearch{Query: query})
 	a.saveSettings()
 	s.pageState = pageState{loading: true}
 	s.ytm, s.sc, s.note = providerSearch{}, providerSearch{}, ""
@@ -507,7 +509,7 @@ func (a *app) searchSuggestions(c *ui.Context, bar ui.Element) {
 	if len(listened) == 0 && len(queries) == 0 && len(items) == 0 {
 		return
 	}
-	a.searchPanel(c, bar, func() {
+	a.searchPanel(c, bar, 0, func() {
 		tracks := slices.Clone(listened)
 		for _, item := range items {
 			if item.IsTrack() {
@@ -535,8 +537,9 @@ func (a *app) searchSuggestions(c *ui.Context, bar ui.Element) {
 	})
 }
 
-// searchPanel is the panel under the search bar.
-func (a *app) searchPanel(c *ui.Context, bar ui.Element, content func()) {
+// searchPanel is the panel under the search bar. It is as tall as its content
+// up to height, or up to the window for zero, and scrolls past that.
+func (a *app) searchPanel(c *ui.Context, bar ui.Element, height float32, content func()) {
 	width := max(bar.Bounds().W, 320)
 	ui.PopoverBase(c, bar, &a.search.suggestOpen, func(panel ui.Element) {
 		sc := m3.Of(c).Scheme
@@ -546,6 +549,9 @@ func (a *app) searchPanel(c *ui.Context, bar ui.Element, content func()) {
 		// A short window scrolls the panel rather than cutting it off.
 		_, window := c.Size()
 		room := max(window-bar.Bounds().Y-bar.Bounds().H-32, 160)
+		if height > 0 {
+			room = min(room, height)
+		}
 		panel.Children(func() {
 			ui.Scroll(c.Key("search-panel-rows")).MaxHeight(room - 16).Gap(2).Children(content)
 		})
@@ -560,44 +566,87 @@ func searchPanelDivider(c *ui.Context) {
 	ui.Box(c).Height(1).Shrink(0).Margin(8, 8).Background(m3.Of(c).Scheme.OutlineVariant)
 }
 
+// recentPanelHeight is how much of the recent searches shows at once: the last
+// row is cut, which says that the rest scrolls.
+const recentPanelHeight = 460
+
 // recentSearchesPanel is the panel under the search bar before anything is
-// typed: the searches made before, each of which can be forgotten.
+// typed: what was looked for before.
 func (a *app) recentSearchesPanel(c *ui.Context, bar ui.Element) {
 	if len(a.settings.Recent) == 0 {
 		return
 	}
-	a.searchPanel(c, bar, func() {
+	a.searchPanel(c, bar, recentPanelHeight, func() {
 		searchPanelHeading(c, "Recent searches")
-		for _, query := range slices.Clone(a.settings.Recent) {
-			switch chosen, removed := recentSearchRow(c, query, m3.MinTarget, 12); {
-			case removed:
-				a.forgetSearch(query)
-			case chosen:
-				a.runSearchFrom(query)
-			}
-		}
+		a.recentSearches(c)
 	})
 }
 
-// recentSearchRow is one search made before, with a button that forgets it. It
-// reports whether the search was chosen and whether it was forgotten.
-func recentSearchRow(c *ui.Context, query string, height, padding float32) (chosen, removed bool) {
+// recentSearches lists what was looked for before, newest first: the queries,
+// to search again, and the songs opened from a search, to play at once. Each
+// can be forgotten.
+func (a *app) recentSearches(c *ui.Context) {
+	for i, recent := range slices.Clone(a.settings.Recent) {
+		var removed bool
+		if recent.IsSong() {
+			removed = a.recentSongRow(c, recent, i)
+		} else {
+			removed = a.recentQueryRow(c, recent.Query)
+		}
+		if removed {
+			a.settings.Forget(recent)
+			a.saveSettings()
+		}
+	}
+}
+
+// forgetButton is the button that takes a row out of the recent searches.
+func forgetButton(c *ui.Context, name string) bool {
+	return m3.IconButton(c, m3.IconButtonSpec{Icon: m3.IconClose, Label: "Remove " + name, Size: m3.ExtraSmall32, Key: "forget-" + name}).Clicked()
+}
+
+// recentQueryRow is a query searched before. It reports whether the row was
+// asked to go.
+func (a *app) recentQueryRow(c *ui.Context, query string) (removed bool) {
 	sc := m3.Of(c).Scheme
 	row := ui.ButtonBase(c.Key("recent-" + query))
-	row.Height(height).Shrink(0).Padding(0, 4, 0, padding).Gap(padding).AlignItems(ui.Center).Radius(m3.Medium).
+	row.Height(m3.MinTarget).Shrink(0).Padding(0, 8).Gap(12).AlignItems(ui.Center).Radius(m3.Medium).
 		Cursor(ui.CursorPointer).Label(query).
 		Background(m3.StateFill(ui.Transparent, sc.OnSurface, row.Hovered(), row.Pressed(), row.FocusVisible()))
 	row.Children(func() {
-		ui.Icon(c, m3.IconHistory).FontSize(20).TextColor(sc.OnSurfaceVariant)
+		// As wide as a song's cover, so the names line up.
+		ui.Row(c).Width(40).Shrink(0).Center().Children(func() {
+			ui.Icon(c, m3.IconHistory).FontSize(20).TextColor(sc.OnSurfaceVariant)
+		})
 		m3.Text(c, m3.BodyLarge, query).Grow(1).MinWidth(0).SingleLine().Tooltip(query).TextColor(sc.OnSurface)
-		removed = m3.IconButton(c, m3.IconButtonSpec{Icon: m3.IconClose, Label: "Remove " + query, Size: m3.ExtraSmall32, Key: "forget-" + query}).Clicked()
+		removed = forgetButton(c, query)
 	})
-	return row.Clicked() && !removed, removed
+	if row.Clicked() && !removed {
+		a.runSearchFrom(query)
+	}
+	return removed
 }
 
-// forgetSearch takes a search out of the recent ones.
-func (a *app) forgetSearch(query string) {
-	a.settings.Forget(query)
+// recentSongRow is a song opened from a search before. It reports whether the
+// row was asked to go.
+func (a *app) recentSongRow(c *ui.Context, recent settings.RecentSearch, position int) (removed bool) {
+	item := historyItem(history.Entry{
+		Source: recent.Source, VideoID: recent.Key, Title: recent.Title, Artist: recent.Artist,
+		Thumbnail: recent.Thumbnail, DurationMS: recent.DurationMS,
+	})
+	a.searchPanelItem(c, item, []youtube.MusicItem{item}, position, "", func() bool {
+		removed = forgetButton(c, item.Title)
+		return removed
+	})
+	return removed
+}
+
+// rememberSong keeps a song opened from a search among the recent searches.
+func (a *app) rememberSong(item youtube.MusicItem) {
+	a.settings.Remember(settings.RecentSearch{
+		Source: string(resolveSource(item)), Key: streamKey(item), Title: item.Title, Artist: creditedArtist(item),
+		Thumbnail: item.Thumbnail, DurationMS: int64(parseDuration(item.Duration) / time.Millisecond),
+	})
 	a.saveSettings()
 }
 
@@ -624,6 +673,13 @@ func (a *app) suggestionRow(c *ui.Context, query string) {
 // names; a right click offers the menu the item offers wherever else it
 // appears, as a song row or a card does.
 func (a *app) suggestionItem(c *ui.Context, item youtube.MusicItem, tracks []youtube.MusicItem, position int) {
+	a.searchPanelItem(c, item, tracks, position, strings.TrimSpace(a.search.query), nil)
+}
+
+// searchPanelItem is suggestionItem for an item query found, or for one found
+// by a search before, with no query. trailing, when set, builds a control at the
+// end of the row and reports whether it took the press.
+func (a *app) searchPanelItem(c *ui.Context, item youtube.MusicItem, tracks []youtube.MusicItem, position int, query string, trailing func() bool) {
 	sc := m3.Of(c).Scheme
 	key := "suggestion-item-" + strconv.Itoa(position)
 	row := ui.ButtonBase(c.Key(key))
@@ -631,7 +687,7 @@ func (a *app) suggestionItem(c *ui.Context, item youtube.MusicItem, tracks []you
 		Cursor(ui.CursorPointer).Label(item.Title).
 		Background(m3.StateFill(ui.Transparent, sc.OnSurface, row.Hovered(), row.Pressed(), row.FocusVisible()))
 	var menuAnchor ui.Element
-	hasAnchor := false
+	hasAnchor, taken := false, false
 	row.Children(func() {
 		a.art(c, item.Thumbnail, 128, 40, artRadius(item, m3.Small))
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
@@ -640,6 +696,9 @@ func (a *app) suggestionItem(c *ui.Context, item youtube.MusicItem, tracks []you
 				m3.Text(c, m3.BodySmall, item.Subtitle).SingleLine().Tooltip(item.Subtitle).TextColor(sc.OnSurfaceVariant)
 			}
 		})
+		if trailing != nil {
+			taken = trailing()
+		}
 		// A menu the pointer opened points at the pointer, in the row's own
 		// layout.
 		menuAnchor, hasAnchor = a.menu.pointerAnchor(c, key)
@@ -661,8 +720,7 @@ func (a *app) suggestionItem(c *ui.Context, item youtube.MusicItem, tracks []you
 		}
 		a.cardMenu(c, anchor, key, item, tracks)
 	}
-	if row.Clicked() {
-		query := strings.TrimSpace(a.search.query)
+	if row.Clicked() && !taken {
 		a.cancelSuggestions()
 		if item.IsTrack() {
 			// The song answers what was typed, whichever page is behind.
@@ -721,8 +779,8 @@ func (a *app) searchFilters(c *ui.Context) {
 	})
 }
 
-// searchLanding is the page before the first search: the searches the user
-// made before, or an invitation to make one.
+// searchLanding is the page before the first search: what the user looked for
+// before, or an invitation to search.
 func (a *app) searchLanding(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	if len(a.settings.Recent) == 0 {
@@ -734,26 +792,7 @@ func (a *app) searchLanding(c *ui.Context) {
 	}
 	ui.Scroll(c).Grow(1).Padding(8, 0, a.clearance()).Children(func() {
 		m3.EmphasizedText(c, m3.TitleMedium, "Recent searches").Padding(8, pageGutter, 8).TextColor(sc.OnSurfaceVariant)
-		for _, query := range a.settings.Recent {
-			row := ui.ButtonBase(c.Key("recent-" + query))
-			row.Height(56).Margin(0, pageGutter-8).Padding(0, 4, 0, 16).Gap(16).AlignItems(ui.Center).Radius(m3.Large).
-				Cursor(ui.CursorPointer).Label(query).
-				Background(m3.StateFill(ui.Transparent, sc.OnSurface, row.Hovered(), row.Pressed(), row.FocusVisible()))
-			removed := false
-			row.Children(func() {
-				ui.Icon(c, m3.IconHistory).FontSize(24).TextColor(sc.OnSurfaceVariant)
-				m3.Text(c, m3.BodyLarge, query).Grow(1).SingleLine().Tooltip(query).TextColor(sc.OnSurface)
-				if m3.IconButton(c, m3.IconButtonSpec{Icon: m3.IconClose, Label: "Remove " + query, Size: m3.ExtraSmall32, Key: "forget-" + query}).Clicked() {
-					removed = true
-				}
-			})
-			switch {
-			case removed:
-				a.forgetSearch(query)
-			case row.Clicked():
-				a.runSearch(query, "")
-			}
-		}
+		ui.Column(c).Padding(0, pageGutter-8).Gap(2).Children(func() { a.recentSearches(c) })
 	})
 }
 

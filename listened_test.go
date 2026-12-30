@@ -8,7 +8,17 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/elianiva/meiro/internal/history"
+	"github.com/elianiva/meiro/internal/settings"
+	"github.com/elianiva/meiro/youtube"
 )
+
+func queries(texts ...string) []settings.RecentSearch {
+	out := make([]settings.RecentSearch, len(texts))
+	for i, text := range texts {
+		out[i].Query = text
+	}
+	return out
+}
 
 func TestListenedMatches(t *testing.T) {
 	now := time.Now()
@@ -41,7 +51,7 @@ func TestListenedMatches(t *testing.T) {
 // Music offers.
 func TestSearchBarOffersRecentSearchesAndListenedSongs(t *testing.T) {
 	a := newTestApp(t)
-	a.settings.Recent = []string{"tarkan", "duman", "sezen"}
+	a.settings.Recent = queries("tarkan", "duman", "sezen")
 	a.historyLoaded = true
 	a.history = []history.Entry{
 		heardPlay("1", "mine", "Yorgun Kalp", "", time.Minute, time.Now()),
@@ -63,7 +73,7 @@ func TestSearchBarOffersRecentSearchesAndListenedSongs(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !slices.Equal(a.settings.Recent, []string{"tarkan", "sezen"}) || tt.HasText("duman") || !tt.HasText("sezen") {
+	if !slices.Equal(a.settings.Recent, queries("tarkan", "sezen")) || tt.HasText("duman") || !tt.HasText("sezen") {
 		t.Fatalf("after forgetting one: %v, %q", a.settings.Recent, tt.Texts())
 	}
 
@@ -92,7 +102,7 @@ func TestSearchBarOffersRecentSearchesAndListenedSongs(t *testing.T) {
 // on. The search page lists them itself, so no panel covers it there.
 func TestChoosingARecentSearchRunsIt(t *testing.T) {
 	a := newTestApp(t)
-	a.settings.Recent = []string{"yorushika"}
+	a.settings.Recent = queries("yorushika")
 	a.router.Push("/explore")
 	tt := ui.NewTester(a.view, 1000, 800)
 	tt.Frame()
@@ -109,7 +119,7 @@ func TestChoosingARecentSearchRunsIt(t *testing.T) {
 	}
 
 	b := newTestApp(t)
-	b.settings.Recent = []string{"yorushika"}
+	b.settings.Recent = queries("yorushika")
 	b.router.Push("/search")
 	tb := ui.NewTester(b.view, 1000, 800)
 	tb.Frame()
@@ -155,5 +165,63 @@ func TestSideMenuFitsAShortWindow(t *testing.T) {
 	}
 	if a.path() != "/settings" {
 		t.Errorf("Settings opened %q", a.path())
+	}
+}
+
+// A song opened from a search is kept with the searches, whether it was chosen
+// while typing or from the results, and one press plays it again.
+func TestSongsOpenedFromASearchAreRecentToo(t *testing.T) {
+	a, _ := playbackApp(t)
+	a.settings.Recent = queries("duman")
+	a.router.Push("/explore")
+	tt := ui.NewTester(a.view, 1000, 800)
+	tt.Frame()
+	if err := tt.Click(searchPlaceholder); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("yor")
+	tt.Frame()
+	if err := tt.Click("Suggested Song"); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.settings.Recent) != 2 || a.settings.Recent[0].Key != "vid-suggest" || a.settings.Recent[0].Title != "Suggested Song" {
+		t.Fatalf("after opening a song: %+v", a.settings.Recent)
+	}
+
+	// From the results of a search: the query, then the song.
+	a.runSearchFrom("yorushika")
+	tt.Frame()
+	a.playFrom(youtube.MusicItem{VideoID: "result", Kind: youtube.KindTrack, Title: "Search Result Song"}, nil, 0, youtube.UpNextOptions{}, "")
+	if got := a.settings.Recent; len(got) != 4 || got[0].Key != "result" || got[1].Query != "yorushika" {
+		t.Fatalf("after opening a result: %+v", got)
+	}
+
+	// Playing something that no search found leaves them alone.
+	a.navigate(routeExplore)
+	tt.Frame()
+	a.playFrom(tracks("elsewhere")[0], nil, 0, youtube.UpNextOptions{}, "")
+	if len(a.settings.Recent) != 4 {
+		t.Fatalf("a song from another page was kept: %+v", a.settings.Recent)
+	}
+
+	a.search.query = ""
+	tt.Frame()
+	if err := tt.Click(searchPlaceholder); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	mustShow(t, tt, "Recent searches", "Search Result Song", "yorushika", "Suggested Song", "duman")
+	if err := tt.Click("Remove Search Result Song"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if len(a.settings.Recent) != 3 || a.current.VideoID != "elsewhere" || !a.search.suggestOpen {
+		t.Fatalf("removing a song: %+v, playing %q", a.settings.Recent, a.current.VideoID)
+	}
+	if err := tt.Click("Suggested Song"); err != nil {
+		t.Fatal(err)
+	}
+	if a.current.VideoID != "vid-suggest" || a.settings.Recent[0].Key != "vid-suggest" || a.search.suggestOpen {
+		t.Errorf("pressing a recent song plays %q, recent %+v", a.current.VideoID, a.settings.Recent)
 	}
 }

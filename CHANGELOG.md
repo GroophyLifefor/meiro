@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.25] - 2026-12-30
+
+### Changed
+
+- **The recent searches hold the songs too.** A song opened from a search is listed with the searches, in the order you used them, and one press plays it. The list keeps the last 20 instead of 8, and scrolls.
+
 ## [0.4.24] - 2026-12-30
 
 ### Added

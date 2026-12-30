@@ -155,7 +155,10 @@ func collectionOrigin(item youtube.MusicItem) meirosync.Origin {
 // playAs starts an item as playFrom does, from an origin other than the page
 // shown. A song chosen from a search is also what the search was for.
 func (a *app) playAs(origin meirosync.Origin, item youtube.MusicItem, tracks []youtube.MusicItem, index int, options youtube.UpNextOptions, source string) {
-	if origin.Kind == meirosync.OriginSearch && item.Key() != "" {
+	if origin.Kind == meirosync.OriginSearch && item.Key() != "" && item.IsTrack() {
+		a.rememberSong(item)
+	}
+	if origin.Kind == meirosync.OriginSearch && item.Key() != "" && origin.Name != "" {
 		a.signal(meirosync.Signal{Kind: meirosync.SignalSearchPick, Text: origin.Name, Track: signalTrack(item)})
 	}
 	a.playQueue(playOrigin{all: origin}, item, tracks, index, options, source)

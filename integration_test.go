@@ -691,7 +691,7 @@ func TestSearchFlow(t *testing.T) {
 	if !tt.HasText("Search Result Song") || searches.Load() != 1 {
 		t.Fatalf("choosing a suggestion did not show results: %q", tt.Texts())
 	}
-	if len(a.settings.Recent) == 0 || a.settings.Recent[0] != "Yorushika songs" {
+	if len(a.settings.Recent) == 0 || a.settings.Recent[0].Query != "Yorushika songs" {
 		t.Errorf("the search was not remembered: %v", a.settings.Recent)
 	}
 

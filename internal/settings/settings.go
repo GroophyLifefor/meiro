@@ -62,8 +62,9 @@ type Settings struct {
 	// turns it off. The cache keeps a folder of its own, so it never mixes
 	// with the YouTube Music cache.
 	SoundCloudCacheMB int `json:"soundCloudCacheMB"`
-	// Recent holds the searches submitted, newest first.
-	Recent []string `json:"recent,omitempty"`
+	// Recent holds the searches submitted and the songs opened from a search,
+	// newest first.
+	Recent []RecentSearch `json:"recentSearches,omitempty"`
 	// Channel is the signed-in account's channel to act as, or empty for the
 	// account's default one.
 	Channel string `json:"channel,omitempty"`
@@ -303,25 +304,64 @@ func SeedHex(c ui.Color) string {
 	return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B)
 }
 
-// Remember puts a submitted search at the top of the recent ones.
-func (s *Settings) Remember(query string) {
-	query = strings.TrimSpace(query)
-	if query == "" {
+// RecentSearch is one thing looked for before: a query, or, when it has a Key,
+// a song opened from a search.
+type RecentSearch struct {
+	Query string `json:"query,omitempty"`
+	// Source is the song's music source and Key that provider's ID for it.
+	Source     string `json:"source,omitempty"`
+	Key        string `json:"key,omitempty"`
+	Title      string `json:"title,omitempty"`
+	Artist     string `json:"artist,omitempty"`
+	Thumbnail  string `json:"thumbnail,omitempty"`
+	DurationMS int64  `json:"durationMs,omitempty"`
+}
+
+// IsSong says the entry is a song rather than a query.
+func (r RecentSearch) IsSong() bool { return r.Key != "" }
+
+// same says two entries name one search, whatever its case, or one song.
+func (r RecentSearch) same(o RecentSearch) bool {
+	if r.IsSong() || o.IsSong() {
+		return r.Key == o.Key && r.Source == o.Source
+	}
+	return strings.EqualFold(r.Query, o.Query)
+}
+
+// Remember puts a search, or a song opened from one, at the top of the recent
+// ones.
+func (s *Settings) Remember(r RecentSearch) {
+	r.Query = strings.TrimSpace(r.Query)
+	if r.Query == "" && !r.IsSong() {
 		return
 	}
-	s.Recent = slices.DeleteFunc(s.Recent, func(q string) bool { return strings.EqualFold(q, query) })
-	s.Recent = append([]string{query}, s.Recent...)
+	s.Forget(r)
+	s.Recent = append([]RecentSearch{r}, s.Recent...)
 	if len(s.Recent) > maxRecent {
 		s.Recent = s.Recent[:maxRecent]
 	}
 }
 
-// maxRecent is how many submitted searches the settings keep.
-const maxRecent = 8
+// maxRecent is how many recent searches and songs the settings keep.
+const maxRecent = 20
 
-// Forget takes a search out of the recent ones.
-func (s *Settings) Forget(query string) {
-	s.Recent = slices.DeleteFunc(s.Recent, func(q string) bool { return q == query })
+// Forget takes an entry out of the recent ones.
+func (s *Settings) Forget(r RecentSearch) {
+	s.Recent = slices.DeleteFunc(s.Recent, r.same)
+}
+
+// migrateRecent reads the recent searches of a file written when they were
+// plain queries.
+func migrateRecent(data []byte, read *Settings) {
+	var old struct {
+		Recent []string `json:"recent"`
+	}
+	if read.Recent != nil || json.Unmarshal(data, &old) != nil {
+		return
+	}
+	for _, query := range slices.Backward(old.Recent) {
+		read.Remember(RecentSearch{Query: query})
+	}
 }
 
 // Load reads the settings file, and returns the defaults for one that is
@@ -353,6 +393,7 @@ func Load(path string) Settings {
 		read.Volume = s.Volume
 	}
 	migrateCaches(data, &read, s)
+	migrateRecent(data, &read)
 	read.Explore = min(max(read.Explore, 0), 100)
 	if _, ok := ParseSeed(read.Seed); !ok {
 		read.Seed = s.Seed

@@ -1,8 +1,10 @@
 package settings
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -72,15 +74,47 @@ func TestClampZoomKeepsTheInterfaceReadable(t *testing.T) {
 
 func TestRememberKeepsRecentSearchesUniqueAndBounded(t *testing.T) {
 	var s Settings
-	for _, q := range []string{"a", "b", "A", "c", "d", "e", "f", "g", "h", "i"} {
-		s.Remember(q)
+	song := RecentSearch{Source: "ytm", Key: "one", Title: "One"}
+	s.Remember(RecentSearch{Query: "old"})
+	for i := range maxRecent - 2 {
+		s.Remember(RecentSearch{Query: fmt.Sprint("q", i)})
 	}
-	if len(s.Recent) != maxRecent || s.Recent[0] != "i" {
-		t.Errorf("recent = %v", s.Recent)
+	s.Remember(song)
+	s.Remember(RecentSearch{Query: " Q3 "}) // q3 again, moved to the top
+	s.Remember(RecentSearch{Query: " "})
+	if len(s.Recent) != maxRecent || s.Recent[0].Query != "Q3" || s.Recent[1] != song || s.Recent[maxRecent-1].Query != "old" {
+		t.Fatalf("recent = %v", s.Recent)
 	}
-	s.Forget("i")
-	if s.Recent[0] != "h" {
+	// A song and a query that share a name are two entries, and a song is one
+	// whatever else is known of it.
+	s.Remember(RecentSearch{Query: "one"})
+	s.Remember(RecentSearch{Source: "ytm", Key: "one", Title: "One", Artist: "Band"})
+	if len(s.Recent) != maxRecent || s.Recent[0].Artist != "Band" || s.Recent[1].Query != "one" || slices.Contains(s.Recent, song) {
+		t.Fatalf("recent = %v", s.Recent)
+	}
+	s.Forget(song)
+	if s.Recent[0].Query != "one" || len(s.Recent) != maxRecent-1 {
 		t.Errorf("forget left %v", s.Recent)
+	}
+}
+
+// The searches of a file that kept plain queries are still there, in order.
+func TestOlderRecentSearchesAreKept(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	if err := os.WriteFile(path, []byte(`{"recent":["tarkan","duman"]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := Load(path)
+	if want := []RecentSearch{{Query: "tarkan"}, {Query: "duman"}}; !slices.Equal(s.Recent, want) {
+		t.Fatalf("recent = %v", s.Recent)
+	}
+	// Once forgotten they do not come back.
+	s.Recent = nil
+	if err := s.save(path); err != nil {
+		t.Fatal(err)
+	}
+	if s = Load(path); len(s.Recent) != 0 {
+		t.Errorf("forgotten searches came back: %v", s.Recent)
 	}
 }
 
