@@ -21,17 +21,19 @@ data class MixesKept(val kept: Int = 0, val total: Int = 0)
 /**
  * Keeps the songs of the mixes on the phone, so they play without a network and start at once. [wanted] is what the
  * mixes hold now, null while that is not known (nothing is thrown away then). A song that left them all goes after
- * [GRACE_MS], as one that only moves to another mix can be in none for a moment; only the new ones are fetched. One song at a time with [pauseMs] between two that ask YouTube, never while [busy] (the listener
+ * [GRACE_MS], as one that only moves to another mix can be in none for a moment; only the new ones are fetched,
+ * and only when [fetching] is on: it is off unless chosen, as every song is a request to YouTube. One song at a time with [pauseMs] between two that ask YouTube, never while [busy] (the listener
  * waits for a song), and not before [allowed] says the network may be used. A song that failed is left alone for
- * [RETRY_AFTER_MS]; on YouTube's robot check, or when [MAX_FAILURES] songs in a row fail, everything is.
+ * [RETRY_AFTER_MS]; on YouTube's robot check, or when [MAX_FAILURES] songs in a row fail, everything is, across
+ * restarts too ([quietUntil], [setQuietUntil]): Android starts the app anew several times an hour.
  */
 class MixKeeper(
-    /** The kept files: a cache without a limit, emptied only by [wanted] and the setting. */
+    /** The kept files: a cache without a limit, emptied only by [wanted]. */
     val store: AudioCache,
     private val scope: CoroutineScope,
     private val wanted: () -> List<QItem>?,
-    /** The songs' setting: off, every kept file goes. */
-    private val enabled: () -> Boolean,
+    /** The songs' setting: off, YouTube is asked for none. What is here stays, and a song the playback cache holds is still copied. */
+    private val fetching: () -> Boolean,
     private val allowed: () -> Boolean,
     private val busy: () -> Boolean,
     /** The song is kept as a download already. */
@@ -44,6 +46,8 @@ class MixKeeper(
     /** The key of the song that plays: its file stays until another one plays. */
     private val playing: () -> String?,
     private val freeBytes: () -> Long,
+    private val quietUntil: () -> Long,
+    private val setQuietUntil: (Long) -> Unit,
     private val onKept: (QItem) -> Unit = {},
     private val log: (String) -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
@@ -54,7 +58,6 @@ class MixKeeper(
     private val retryAt = HashMap<String, Long>()
     /** When a kept song was first seen in no mix. */
     private val leftAt = HashMap<String, Long>()
-    private var quietUntil = 0L
     private var failures = 0
     private val _state = MutableStateFlow(MixesKept())
     val state: StateFlow<MixesKept> = _state
@@ -72,11 +75,6 @@ class MixKeeper(
 
     /** Brings the files in line with the mixes and fetches at most one song. Says whether to go on at once. */
     internal suspend fun step(): Boolean {
-        if (!enabled()) {
-            if (store.count() > 0) store.clear()
-            _state.value = MixesKept()
-            return false
-        }
         val list = wanted()?.filter { it.key.isNotEmpty() }?.distinctBy { it.key } ?: return false
         val t = now()
         val stay = list.mapTo(HashSet()) { it.key }
@@ -94,7 +92,7 @@ class MixKeeper(
             onKept(item)
             return true
         }
-        if (t < quietUntil || !allowed() || busy() || freeBytes() < MIN_FREE_BYTES) return false
+        if (!fetching() || t < quietUntil() || !allowed() || busy() || freeBytes() < MIN_FREE_BYTES) return false
         val next = missing.firstOrNull { (retryAt[it.key] ?: 0L) <= t } ?: return false
         fetch(next)
         delay(pauseMs)
@@ -122,7 +120,7 @@ class MixKeeper(
             retryAt[item.key] = now() + RETRY_AFTER_MS
             if (PlayError.isBotCheck(e.message.orEmpty()) || ++failures >= MAX_FAILURES) {
                 failures = 0
-                quietUntil = now() + RETRY_AFTER_MS
+                setQuietUntil(now() + RETRY_AFTER_MS)
                 log("mixes: no more songs are asked for until later")
             }
         }

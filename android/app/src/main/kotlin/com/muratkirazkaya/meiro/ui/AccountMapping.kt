@@ -51,7 +51,8 @@ object AccountMapping {
 
     /** The line under "Mix şarkılarını indir": how many of the mixes' songs are on the phone, and their size. */
     fun mixesLine(on: Boolean, kept: com.muratkirazkaya.meiro.downloads.MixesKept, bytes: Long): String = when {
-        !on -> "Mix'ler yalnız internetle çalar"
+        !on && kept.kept == 0 -> "Kapalı · dinlediğin mix şarkıları saklanır"
+        !on -> "Kapalı · ${kept.kept} / ${kept.total} şarkı telefonda · ${com.muratkirazkaya.meiro.ui.components.sizeText(bytes)}"
         kept.total == 0 -> "Mix'ler hazır olunca iner, internetsiz de çalar"
         else -> "${kept.kept} / ${kept.total} şarkı · ${com.muratkirazkaya.meiro.ui.components.sizeText(bytes)}"
     }

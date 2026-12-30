@@ -69,8 +69,8 @@ data class AppPrefs(
     val explore: Int = 30,
     /** Downloads and the mixes' songs wait for Wi-Fi; off, they come in on mobile data too. */
     val wifiOnly: Boolean = false,
-    /** "Mix şarkılarını indir": the mixes' songs are kept on the phone (downloads/MixKeeper.kt). */
-    val keepMixes: Boolean = true,
+    /** "Mix şarkılarını indir": the mixes' songs are fetched ahead (downloads/MixKeeper.kt). Off unless chosen: every song is a request to YouTube. */
+    val keepMixes: Boolean = false,
     val historyPaused: Boolean = false,
     /** M6h: the colour every other grows from ("#rrggbb", a swatch or the hue slider's; the mock's first swatch is its own palette), and "Duvar kağıdından renk". */
     val seed: String = com.muratkirazkaya.meiro.ui.theme.SeedColors.DEFAULT,
@@ -357,7 +357,8 @@ class AppContainer(private val context: Context) {
     /** Keeps the mixes' songs on the phone (downloads/MixKeeper.kt). */
     val mixKeeper: com.muratkirazkaya.meiro.downloads.MixKeeper by lazy {
         com.muratkirazkaya.meiro.downloads.MixKeeper(
-            mixStore, dlScope, wanted = ::mixSongs, enabled = { _prefs.value.keepMixes },
+            mixStore, dlScope, wanted = ::mixSongs, fetching = { _prefs.value.keepMixes },
+            quietUntil = { settingsPrefs.getLong("mixesQuietUntil", 0) }, setQuietUntil = { settingsPrefs.edit().putLong("mixesQuietUntil", it).apply() },
             allowed = { com.muratkirazkaya.meiro.downloads.Online.state.value && downloadAllowed() },
             busy = { com.muratkirazkaya.meiro.playback.PlaybackHost.core.value?.loading == true || downloader.state.value.any { it.running > 0 } },
             downloaded = { downloads.get(it.provider(), it.key) != null },
@@ -1077,7 +1078,7 @@ class AppContainer(private val context: Context) {
         explore = settingsPrefs.getInt("explore", 30),
         // "wifiOnly" was on for everyone and saved with any other setting, so what it holds is nobody's choice.
         wifiOnly = settingsPrefs.getBoolean("wifiOnlyChosen", false),
-        keepMixes = settingsPrefs.getBoolean("keepMixes", true),
+        keepMixes = settingsPrefs.getBoolean("keepMixesChosen", false),
         historyPaused = settingsPrefs.getBoolean("historyPaused", false),
         seed = settingsPrefs.getString("seed", null)?.takeIf { com.muratkirazkaya.meiro.ui.theme.SeedColors.parse(it) != null } ?: com.muratkirazkaya.meiro.ui.theme.SeedColors.DEFAULT,
         wallpaper = settingsPrefs.getBoolean("wallpaper", false),
@@ -1097,7 +1098,7 @@ class AppContainer(private val context: Context) {
         _prefs.value = p
         shapeSound(p)
         settingsPrefs.edit().putInt("theme", p.theme.ordinal).putBoolean("coverColor", p.coverColor).putBoolean("suggestions", p.suggestions)
-            .putInt("explore", p.explore).putBoolean("wifiOnlyChosen", p.wifiOnly).putBoolean("keepMixes", p.keepMixes).putBoolean("historyPaused", p.historyPaused)
+            .putInt("explore", p.explore).putBoolean("wifiOnlyChosen", p.wifiOnly).putBoolean("keepMixesChosen", p.keepMixes).putBoolean("historyPaused", p.historyPaused)
             .putString("seed", p.seed).putBoolean("wallpaper", p.wallpaper).putString("palette", p.palette.name).putBoolean("coverApp", p.coverApp).putBoolean("guest", p.guest)
             .putBoolean("loudness", p.loudness).putBoolean("eqOn", p.eqOn)
             .putString("eqBands", com.muratkirazkaya.meiro.playback.Equalizer.write(p.eqBands)).putBoolean("mobileLow", p.mobileLow).putInt("librarySort", p.librarySort).apply()

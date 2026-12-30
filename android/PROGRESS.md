@@ -1007,6 +1007,12 @@ versionName 0.3.5, versionCode 12; the APK is `build/apk/Meiro-0.3.5.apk` (not i
 A song kept without its length shows the length of its file, so its bar moves. A failed yt-dlp update is tried again after ten minutes, not at the next start: the copy in the APK gets 403 for every song.
 Proof: emulator, meiro-server with a database of its own and a mix of three songs: kept, played in airplane mode 0.3 s after the tap, only the new song fetched after a change. Checks: every unit test and screen comparison, lint, both APKs. Not tried on a phone.
 
+## 0.3.6: the mixes' songs are fetched only when chosen (2026-12-30)
+
+versionName 0.3.6, versionCode 13; the APK is `build/apk/Meiro-0.3.6.apk` (not in git).
+Fetching every mix ahead asked YouTube for too many songs (the robot check came five times on one phone), so "Mix şarkılarını indir" is off unless chosen (`keepMixesChosen`; the old key was saved as on for everyone). Off, nothing is asked for: what is here stays, and a mix's song that was played is copied from the playback cache.
+The six-hour pause after the robot check was lost whenever Android started the app anew; it is now saved (`mixesQuietUntil`).
+
 ## 0.3.0: feedback page and a log that stays (2026-12-24)
 
 Contract: `meiro-server/docs/api-feedback.md`. versionName 0.3.0, versionCode 7; the APK is `build/apk/Meiro-0.3.0.apk` (not in git).

@@ -50,15 +50,16 @@ class MixKeeperTest {
     @After fun tearDown() { dir.deleteRecursively(); server.shutdown() }
 
     private fun song(k: String) = QItem(key = k, title = "T$k", artist = "A")
-    private val keeper by lazy {
+    private var quiet = 0L
+    private val keeper by lazy { newKeeper() }
+    private fun newKeeper() =
         MixKeeper(
-            store, CoroutineScope(Dispatchers.IO), wanted = { songs }, enabled = { on }, allowed = { allowed }, busy = { busy },
+            store, CoroutineScope(Dispatchers.IO), wanted = { songs }, fetching = { on }, allowed = { allowed }, busy = { busy },
             downloaded = { it.key in downloads }, cached = { cache[it.key] },
             resolve = { asked += it.key; error?.let { e -> throw java.io.IOException(e) }; Resolved(server.url("/${it.key}" + asked.count { k -> k == it.key }).toString(), 0, false) },
             forget = { forgotten += it.key },
-            playing = { playing }, freeBytes = { free }, now = { clock }, pauseMs = 0,
+            playing = { playing }, freeBytes = { free }, quietUntil = { quiet }, setQuietUntil = { quiet = it }, now = { clock }, pauseMs = 0,
         )
-    }
     private fun settle() = runBlocking { var n = 0; while (keeper.step()) check(++n < 100) }
 
     @Test fun aNewMixFetchesOnlyItsNewSongsAndDropsTheOldOnes() {
@@ -116,10 +117,26 @@ class MixKeeperTest {
         settle(); assertEquals(listOf("a"), asked)
     }
 
-    @Test fun switchedOffEveryFileGoes() {
+    @Test fun switchedOffNothingIsAskedForAndWhatIsHereStays() {
         songs = listOf(song("a")); settle()
-        on = false; settle()
-        assertEquals(0, store.count()); assertEquals(1, asked.size)
+        on = false; songs = listOf(song("a"), song("b"), song("c"))
+        cache["c"] = File(dir, "c.webm").apply { writeText("cached") }
+        settle()
+        assertEquals(listOf("a"), asked)
+        assertTrue(store.has("a")); assertFalse(store.has("b")); assertTrue(store.has("c"))
+        assertEquals(MixesKept(2, 3), keeper.state.value)
+    }
+
+    @Test fun theRobotCheckStopsItAcrossARestart() {
+        songs = listOf(song("a"), song("b"))
+        error = "Sign in to confirm you're not a bot"; settle()
+        error = null
+        val again = newKeeper()
+        runBlocking { assertFalse(again.step()) }
+        assertEquals(listOf("a"), asked)
+        clock += MixKeeper.RETRY_AFTER_MS
+        runBlocking { assertTrue(again.step()) }
+        assertEquals(2, asked.size)
     }
 
     @Test fun aRefusedAddressIsFoundAgainOnce() {
