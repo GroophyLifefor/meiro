@@ -28,9 +28,6 @@ const (
 	routePlaylist
 	routeArtist
 	routePodcast
-	// routeMBArtist is an artist page read from MusicBrainz, which the app
-	// shows beside its own provider's pages.
-	routeMBArtist
 	// routeLibraries is Meiro's own playlists: lists of tracks from any
 	// provider, kept on this device. It is not a service's library page
 	// (routeLibrary).
@@ -200,12 +197,6 @@ func appRoutes() []route {
 			},
 		},
 		{
-			// A MusicBrainz artist page loads through the metadata client, not
-			// the provider's browse client, and so has a view of its own.
-			id: routeMBArtist, pattern: "/mb/artist/{id}", title: "Artist", heading: heading("Artist"),
-			view: (*app).mbArtistPage, open: (*app).openMBArtistPage,
-		},
-		{
 			// The app's own playlists, which hold tracks from any provider.
 			// They are read and written on this device, so the page loads
 			// nothing and is offered by every source.
@@ -323,11 +314,6 @@ func targetPath(target youtube.Target) (string, bool) {
 		return "", false
 	}
 	return r.path(target.ID), true
-}
-
-// routeByPath is the page of a route that shows something named by id.
-func routeByPath(id routeID, value string) string {
-	return routeByID(id).path(value)
 }
 
 // greeting names the part of the day.

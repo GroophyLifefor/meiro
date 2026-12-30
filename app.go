@@ -191,14 +191,10 @@ type app struct {
 	// the app uses while SoundCloud is the active provider. It is built in
 	// newApp so its runner is ready before a page asks.
 	soundcloud *soundcloud.Client
-	// mb reads MusicBrainz and ListenBrainz: the artist section of a search
-	// and an artist's page. It is nil until setup gives it a cache folder,
-	// and nil in a build without one, so a page that needs it says so.
-	mb metadataClient
-	// artists is the MusicBrainz artist section of the search page, and
-	// mbArtist the MusicBrainz artist page shown.
-	artists    artistSection
-	mbArtist   mbArtistState
+	// mb reads MusicBrainz and ListenBrainz, which songs and artists are
+	// linked to. It is nil until setup gives it a cache folder, and nil in a
+	// build without one.
+	mb         metadataClient
 	nowPlaying nowPlayingState
 
 	// The local listening history and the stats page built from it.

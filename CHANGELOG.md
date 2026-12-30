@@ -9,9 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - **Listening stats are in the side menu.** Your most played songs and artists of the last 7, 14 or 30 days were only reachable from Settings. They come from what you listen to in Meiro and need no account.
+- **Search shows music.** With no filter chosen, profiles, episodes and podcasts are left out; their own filters still find them. SoundCloud tracks are listed below YouTube Music's results, only when they hold the words searched for, with the artist's own first.
+
+### Fixed
+
+- The whole highlighted row of a song, a download or a playlist answers a click, not only the part inside its edges.
+- A search with no more results simply ends, instead of saying it could not load more.
 
 ### Removed
 
+- The list of artists from MusicBrainz above the search results, which put popular artists with a similar name first, and the artist page only it opened. The Artists filter and artist pages from YouTube Music stay.
 - The Recap page, which only showed the review YouTube Music makes for a signed-in account.
 
 ## [0.4.25] - 2026-12-30

@@ -11,7 +11,7 @@ import (
 
 // A song both providers hold becomes one row carrying both sources, while a
 // song they disagree about, or only one of them has, keeps a row of its own.
-func TestMergeProvidersMergesSameRecordingAndKeepsOthers(t *testing.T) {
+func TestSourcesOfTheSameRecordingFoldIntoOneRow(t *testing.T) {
 	ytm := []youtube.MusicItem{
 		{VideoID: "a", Title: "Cloud Song", Subtitle: "Cloud Artist • 3:00", Duration: "3:00"},
 		{VideoID: "b", Title: "Similar Song", Subtitle: "Someone • 2:00", Duration: "2:00"},
@@ -21,7 +21,7 @@ func TestMergeProvidersMergesSameRecordingAndKeepsOthers(t *testing.T) {
 		{Source: media.SourceSoundCloud, Kind: media.KindTrack, URL: "u2", Title: "Similar Song", Artist: "Someone Else", Subtitle: "Someone Else", Duration: "2:00"},
 		{Source: media.SourceSoundCloud, Kind: media.KindTrack, URL: "u3", Title: "Only Cloud", Artist: "Cloud Artist", Subtitle: "Cloud Artist", Duration: "3:10"},
 	}
-	got := mergeProviders(ytm, sc)
+	got := filteredResults(ytm, sc)
 	if len(got) != 4 {
 		t.Fatalf("merged rows = %d, want 4: %+v", len(got), got)
 	}
@@ -100,9 +100,9 @@ func TestLocalSearchFindsDownloadsAndCache(t *testing.T) {
 	}
 }
 
-// A song only SoundCloud has is put among the YouTube Music rows, one after
-// every three, and the rest after the last, so none waits below a whole page.
-func TestSoundCloudOnlySongsAreSpreadAmongTheRows(t *testing.T) {
+// In a search narrowed to songs, one only SoundCloud has is put among the
+// YouTube Music rows, one after every three, and the rest after the last.
+func TestSoundCloudOnlySongsAreSpreadAmongFilteredRows(t *testing.T) {
 	var ytm, sc []youtube.MusicItem
 	for _, id := range []string{"a", "b", "c", "d", "e", "f", "g"} {
 		ytm = append(ytm, youtube.MusicItem{VideoID: id, Title: "Y " + id, Subtitle: "Y • 3:00", Duration: "3:00", Kind: media.KindTrack})
@@ -110,7 +110,7 @@ func TestSoundCloudOnlySongsAreSpreadAmongTheRows(t *testing.T) {
 	for _, id := range []string{"1", "2", "3", "4"} {
 		sc = append(sc, youtube.MusicItem{Source: media.SourceSoundCloud, Kind: media.KindTrack, URL: "u" + id, Title: "S " + id, Artist: "Other", Subtitle: "Other", Duration: "2:00"})
 	}
-	got := mergeProviders(ytm, sc)
+	got := filteredResults(ytm, sc)
 	var order []string
 	for _, item := range got {
 		if item.Source == media.SourceSoundCloud {

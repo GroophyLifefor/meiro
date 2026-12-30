@@ -24,7 +24,6 @@ const (
 	rowError                    // the page failed
 	rowEmpty                    // the page has nothing on it
 	rowStreaming                // the rest of the page is still loading
-	rowArtists                  // the MusicBrainz artists a search matched, which scroll with its results
 )
 
 // row is one line of a page's list.
@@ -60,7 +59,7 @@ func (r row) key() any {
 		return strconv.Itoa(int(r.kind)) + ":" + r.shelf + "#" + strconv.Itoa(r.position)
 	case rowCards, rowColumns, rowHeading:
 		return strconv.Itoa(int(r.kind)) + ":" + r.shelf
-	case rowHero, rowMore, rowLoading, rowError, rowEmpty, rowStreaming, rowSimilar, rowArtists:
+	case rowHero, rowMore, rowLoading, rowError, rowEmpty, rowStreaming, rowSimilar:
 	}
 	return strconv.Itoa(int(r.kind)) + ":" + r.title
 }
@@ -105,11 +104,6 @@ type rowsKey struct {
 	// only its identity is part of the key, since an item is not comparable.
 	submitted string
 	top       string
-	// artists is how many MusicBrainz artists the search shows above its
-	// results, and artistsErr says the section tells that they are out of
-	// reach; either one gives the list a row for the section.
-	artists    int
-	artistsErr bool
 	// filter is the playlist search the rows show the matches of.
 	filter string
 	sort   playlistSort
@@ -139,7 +133,6 @@ func (a *app) syncRows() {
 	}
 	if r.id == routeSearch {
 		key.submitted, key.top = a.search.submitted, a.search.top.Key()
-		key.artists, key.artistsErr = a.artistRowsShown()
 	}
 	// The card the results lead with is passed to buildRows rather than kept
 	// in the key: an item holds a slice and is no longer comparable. Only a
@@ -181,11 +174,6 @@ func shelfShape(sections []youtube.MusicSection) uint64 {
 func buildRows(rows []row, playable []youtube.MusicItem, r *route, s *pageState, heading detail, top youtube.MusicItem, key rowsKey) ([]row, []youtube.MusicItem) {
 	if r.isDetail() {
 		rows = append(rows, row{kind: rowHero, title: heading.title, track: -1})
-	}
-	// The artists a search matched are the list's first row, so they scroll
-	// away with the results instead of holding a share of the page.
-	if r.id == routeSearch && (key.artists > 0 || key.artistsErr) {
-		rows = append(rows, row{kind: rowArtists, track: -1})
 	}
 	switch {
 	case s.loading:

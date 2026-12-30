@@ -63,6 +63,17 @@ func (a *app) playingRow(item youtube.MusicItem, o songOptions) bool {
 	return item.Key() == a.current.Key()
 }
 
+// rowClicked reports a click on a row: on main, its button, or on the space the
+// row leaves round it and its other buttons, which lights up with the row and
+// so has to answer as the row does.
+func rowClicked(row, main ui.Element) (clicked bool, mods ui.Modifiers) {
+	onRow, onMain := row.Clicked(), main.Clicked()
+	if onMain {
+		return true, main.ClickModifiers()
+	}
+	return onRow, row.ClickModifiers()
+}
+
 // songRow shows a song, an album, an artist or a playlist as a row: artwork,
 // name over details, and the length. The song playing is picked out in a
 // tonal container with dancing bars.
@@ -94,7 +105,7 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 		height = 80
 	}
 	row := ui.Row(c.Key(key))
-	row.Height(height).Shrink(0).Padding(padding, 8).Gap(4).AlignItems(ui.Center).Radius(m3.Large)
+	row.Height(height).Shrink(0).Padding(padding, 8).Gap(4).AlignItems(ui.Center).Radius(m3.Large).Cursor(ui.CursorPointer)
 	if o.inset {
 		row.Margin(0, pageGutter-8)
 	}
@@ -113,7 +124,7 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 		hovered := row.Hovered()
 		main.Grow(1).Basis(0).MinWidth(0).Height(height - 2*padding).Gap(gap).AlignItems(ui.Center).
 			Radius(m3.Large).Cursor(ui.CursorPointer).Label(item.Title).Background(ui.Transparent)
-		row.Background(m3.StateFill(container, sc.OnSurface, hovered && !playing, main.Pressed(), false))
+		row.Background(m3.StateFill(container, sc.OnSurface, hovered && !playing, main.Pressed() || row.Pressed(), false))
 		// The list already outlines an unselected cursor. Selected rows and
 		// the row's own button need one outline around the whole row instead.
 		if main.FocusVisible() || queueCursor && selected {
@@ -222,7 +233,8 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 			menuButton.Opacity(0).PassThrough()
 		}
 	})
-	pointer := main.RightClicked() || menuButton.RightClicked()
+	onMain, onRow, onMenu := main.RightClicked(), row.RightClicked(), menuButton.RightClicked()
+	pointer := onMain || onRow || onMenu
 	if menuButton.Clicked() || pointer || main.Shortcut(ui.Shift, ui.KeyF10) {
 		// Read the pointer only when opening, so dragging the row still works.
 		x, y, _ := main.PointerPosition()
@@ -239,9 +251,8 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 			a.cardMenu(c, anchor, key, item, queue)
 		}
 	}
-	if main.Clicked() && !sourceSwitched {
+	if clicked, mods := rowClicked(row, main); clicked && !sourceSwitched {
 		if o.list == "queue" {
-			mods := main.ClickModifiers()
 			if mods&(ui.Cmd|ui.Shift) != 0 {
 				a.selectQueueRow(o.position, mods)
 				return

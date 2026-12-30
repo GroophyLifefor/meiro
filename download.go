@@ -513,14 +513,14 @@ func (a *app) downloadRow(c *ui.Context, rec downloads.Item, items []youtube.Mus
 	item := downloadMusicItem(rec)
 	key := "download-" + string(rec.Source) + ":" + rec.Key
 	row := ui.Row(c.Key(key))
-	row.Height(float32(rowHeight)).Shrink(0).Margin(0, pageGutter-8).Padding(8, 8).Gap(12).AlignItems(ui.Center).Radius(m3.Large)
+	row.Height(float32(rowHeight)).Shrink(0).Margin(0, pageGutter-8).Padding(8, 8).Gap(12).AlignItems(ui.Center).Radius(m3.Large).Cursor(ui.CursorPointer)
 	var main, remove ui.Element
 	sourceSwitched := false
 	row.Children(func() {
 		main = ui.ButtonBase(c.Key(key + "-play"))
 		main.Grow(1).Basis(0).MinWidth(0).Height(float32(rowHeight - 16)).Gap(12).AlignItems(ui.Center).
 			Radius(m3.Large).Cursor(ui.CursorPointer).Label(rec.Title).
-			Background(m3.StateFill(ui.Transparent, sc.OnSurface, row.Hovered(), main.Pressed(), false))
+			Background(m3.StateFill(ui.Transparent, sc.OnSurface, row.Hovered(), main.Pressed() || row.Pressed(), false))
 		main.Children(func() {
 			a.art(c, item.Thumbnail, 128, 48, m3.Medium)
 			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
@@ -533,7 +533,7 @@ func (a *app) downloadRow(c *ui.Context, rec downloads.Item, items []youtube.Mus
 		})
 		remove = m3.IconButton(c, m3.IconButtonSpec{Icon: m3.IconDelete, Label: "Remove download of " + rec.Title, Key: key + "-remove"})
 	})
-	if main.Clicked() && !sourceSwitched {
+	if clicked, _ := rowClicked(row, main); clicked && !sourceSwitched {
 		a.playFrom(item, items, max(index, 0), youtube.UpNextOptions{}, "Downloads")
 	}
 	if remove.Clicked() {

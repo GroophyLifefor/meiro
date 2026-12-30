@@ -421,14 +421,13 @@ func (a *app) libraryRow(c *ui.Context, lib library.Library) {
 	sc := m3.Of(c).Scheme
 	key := "library-" + lib.ID
 	row := ui.Row(c.Key(key))
-	row.Height(64).Shrink(0).Margin(0, pageGutter-8).Padding(4, 8).Gap(8).AlignItems(ui.Center).Radius(m3.Large)
+	row.Height(64).Shrink(0).Margin(0, pageGutter-8).Padding(4, 8).Gap(8).AlignItems(ui.Center).Radius(m3.Large).Cursor(ui.CursorPointer)
 	var main, menuButton ui.Element
-	open := false
 	row.Children(func() {
 		main = ui.ButtonBase(c.Key(key + "-open"))
 		main.Grow(1).Basis(0).MinWidth(0).Height(56).Padding(4, 8).Gap(12).AlignItems(ui.Center).Radius(m3.Large).
 			Cursor(ui.CursorPointer).Label(lib.Name).
-			Background(m3.StateFill(ui.Transparent, sc.OnSurface, row.Hovered(), main.Pressed(), main.FocusVisible()))
+			Background(m3.StateFill(ui.Transparent, sc.OnSurface, row.Hovered(), main.Pressed() || row.Pressed(), main.FocusVisible()))
 		main.Children(func() {
 			if picture := lib.Picture(); picture != "" {
 				a.art(c, picture, 96, 40, m3.Medium)
@@ -468,10 +467,7 @@ func (a *app) libraryRow(c *ui.Context, lib library.Library) {
 			}
 		})
 	}
-	if main.Clicked() {
-		open = true
-	}
-	if open {
+	if clicked, _ := rowClicked(row, main); clicked {
 		a.libSelected = lib.ID
 		a.page.rowsDirty = true
 	}

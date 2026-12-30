@@ -140,7 +140,6 @@ func (a *app) onNavigate() {
 	a.closeSettingsSearch()
 	a.pageLoad.stop()
 	a.pageMore.stop()
-	a.mbArtist.load.stop()
 	a.nowPlaying.open, a.nowPlaying.closing = false, false
 	location := a.router.Location()
 	r, id := a.route()
@@ -452,6 +451,10 @@ func (a *app) loadMore() {
 		return moreItems{items: result.Items, sections: result.Sections, next: result.ContinuationToken}, nil
 	}, func(more moreItems, err error) {
 		p.rowsDirty = true
+		if searching {
+			a.moreResults(more, token, err)
+			return
+		}
 		if err != nil {
 			s.more, s.moreErr = token, err.Error()
 			return

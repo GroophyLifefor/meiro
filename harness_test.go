@@ -277,8 +277,6 @@ func newTestApp(t testing.TB) *app {
 type fakeMetadata struct {
 	artists    []musicbrainz.Artist
 	popularity map[string]musicbrainz.Popularity
-	recordings map[string][]musicbrainz.Recording
-	links      map[string][]musicbrainz.Link
 	urls       map[string][]musicbrainz.RecordingRef
 	isrcs      map[string][]musicbrainz.RecordingRef
 	// found answers a recording search by title.
@@ -290,9 +288,8 @@ type fakeMetadata struct {
 	// err, when set, is what every lookup answers with.
 	err error
 
-	mu         sync.Mutex
-	searches   int
-	linksAsked []string
+	mu       sync.Mutex
+	searches int
 }
 
 func (f *fakeMetadata) SearchArtists(_ context.Context, _ string) ([]musicbrainz.Artist, error) {
@@ -313,23 +310,6 @@ func (f *fakeMetadata) ArtistPopularity(_ context.Context, _ []string) (map[stri
 		return f.popularity, nil
 	}
 	return map[string]musicbrainz.Popularity{}, nil
-}
-
-func (f *fakeMetadata) TopRecordings(_ context.Context, artistMBID string) ([]musicbrainz.Recording, error) {
-	if f.err != nil {
-		return nil, f.err
-	}
-	return f.recordings[artistMBID], nil
-}
-
-func (f *fakeMetadata) RecordingLinks(_ context.Context, recordingMBID string) ([]musicbrainz.Link, error) {
-	f.mu.Lock()
-	f.linksAsked = append(f.linksAsked, recordingMBID)
-	f.mu.Unlock()
-	if f.err != nil {
-		return nil, f.err
-	}
-	return f.links[recordingMBID], nil
 }
 
 func (f *fakeMetadata) LookupURL(_ context.Context, resource string) ([]musicbrainz.RecordingRef, error) {

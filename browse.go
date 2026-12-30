@@ -113,8 +113,6 @@ func (a *app) rowView(c *ui.Context, rows []row, i int) {
 		ui.Row(c).Height(360).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
 			m3.LoadingIndicator(c, 72, true)
 		})
-	case rowArtists:
-		a.artistSectionView(c)
 	case rowStreaming:
 		ui.Row(c).Height(96).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
 			m3.LoadingIndicator(c, 40, true)

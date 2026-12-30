@@ -31,7 +31,6 @@ This directory is the maintained source for verifying what a Meiro user can do. 
 - [Browse pages](./browse.md) covers Home, Explore, album, playlist and artist pages, and going back.
 - [Podcasts](./podcast.md) covers opening a show, reading its episodes and resuming an episode.
 - [Search](./search.md) covers the bar, suggestions, results, filters, and the next page.
-- [MusicBrainz artists](./musicbrainz-artists.md) covers the artist section on search, an artist's MusicBrainz page, its top recordings and their provider links.
 - [Playback and queue](./playback-queue.md) covers playing, the queue, repeat, shuffle, seeking, failures, resume, and the mini player.
 - [Account and library](./account-library.md) covers sign-in, like, subscribe, saving, and playlists.
 - [Playlists](./playlists.md) covers the app's own lists: making one, adding and removing tracks, refusing duplicates, and playing a mixed list.

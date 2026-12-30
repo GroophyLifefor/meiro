@@ -787,7 +787,8 @@ func TestSettingsPreferredProviderMovesAndKeeps(t *testing.T) {
 }
 
 // A search asks both providers and shows what arrives. A song both hold is one
-// row carrying both sources; a song only one holds keeps a row of its own.
+// row carrying both sources, and a SoundCloud song the query does not name is
+// left out.
 func TestUnifiedSearchMergesProviders(t *testing.T) {
 	resetFakes()
 	a := newTestApp(t)
@@ -800,8 +801,8 @@ func TestUnifiedSearchMergesProviders(t *testing.T) {
 	tt.Type("shared")
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if len(a.search.items) != 3 {
-		t.Fatalf("results = %d, want 3: %+v", len(a.search.items), a.search.items)
+	if len(a.search.items) != 2 {
+		t.Fatalf("results = %d, want 2: %+v", len(a.search.items), a.search.items)
 	}
 	cloud := a.search.items[0]
 	if cloud.Title != "Cloud Song" || len(cloud.Sources) != 2 {
@@ -809,9 +810,6 @@ func TestUnifiedSearchMergesProviders(t *testing.T) {
 	}
 	if !cloud.HasSource(media.SourceYTM) || !cloud.HasSource(media.SourceSoundCloud) {
 		t.Fatalf("the shared song does not carry both sources: %+v", cloud.Sources)
-	}
-	if got := a.search.items[2].Title; got != "Sky Tune" {
-		t.Fatalf("the SoundCloud-only song = %q, want Sky Tune", got)
 	}
 	// The merged song is one row on screen, not two: one row offers its menu.
 	if count := strings.Count(strings.Join(tt.Texts(), "\n"), "More options for Cloud Song"); count != 1 {

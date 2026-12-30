@@ -267,7 +267,6 @@ go_test(
     name = "meiro_test",
     srcs = [
         "accountview_test.go",
-        "artists_test.go",
         "cachesettings_test.go",
         "crash_test.go",
         "crosssource_test.go",
@@ -297,6 +296,7 @@ go_test(
         "scrobble_test.go",
         "search_layout_test.go",
         "search_test.go",
+        "searchresults_test.go",
         "shortcuts_test.go",
         "signals_test.go",
         "states_test.go",

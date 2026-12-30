@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"log"
 	"slices"
 	"strconv"
 	"strings"
@@ -98,7 +100,6 @@ func (a *app) runSearch(query, params string) {
 		s.query, s.submitted, s.params, s.pageState = "", "", "", pageState{}
 		s.filters, s.top = nil, youtube.MusicItem{}
 		s.ytm, s.sc, s.note = providerSearch{}, providerSearch{}, ""
-		a.loadArtists("")
 		a.page.rowsDirty = true
 		return
 	}
@@ -107,9 +108,6 @@ func (a *app) runSearch(query, params string) {
 		a.signal(meirosync.Signal{Kind: meirosync.SignalSearch, Text: query})
 	}
 	s.query, s.submitted, s.params = query, query, params
-	// The MusicBrainz artist section follows the same query as the results,
-	// and loads beside them.
-	a.loadArtists(query)
 	// The filters of the search being replaced stay until the answer carries
 	// its own: the row of chips holds its place while the results load, and
 	// the filter chosen shows as chosen at once.
@@ -195,29 +193,116 @@ func (a *app) applySearchResults() {
 		a.localSearch(s.submitted)
 		return
 	}
-	s.items = mergeProviders(ytm.items, sc.items)
+	pending := !ytm.done || !sc.done
+	if s.params != "" {
+		s.items = filteredResults(ytm.items, sc.items)
+	} else {
+		s.items = mixedResults(ytm.items, sc.items, s.submitted, pending)
+	}
+	if pending && len(s.items) == 0 && s.top.Title == "" {
+		// Nothing worth showing yet is not the same as no results.
+		return
+	}
 	s.loading, s.err, s.offline, s.note = false, "", false, ""
-	s.partial = !ytm.done || !sc.done
+	s.partial = pending
 }
 
-// mergeProviders folds two providers' search results into one list. A track
-// YouTube Music returned keeps its place and gains a SoundCloud reference when
-// a SoundCloud track is the same recording; a SoundCloud track that matches
-// nothing is a row of its own, put among the YouTube Music rows (see
-// interleave) so it is seen without scrolling past all of them. Titles,
-// artists and artwork stay YouTube Music's, which are the cleaner ones. A
-// track the app cannot be sure of is left as two rows.
-func mergeProviders(ytm, sc []youtube.MusicItem) []youtube.MusicItem {
-	if len(sc) == 0 {
-		return ytm
+// moreResults adds the next page of a search to its results. A list that has
+// no more to show simply ends: only a page the network kept away is offered
+// again, since asking YouTube once more for one it has not got gives the same
+// answer.
+func (a *app) moreResults(more moreItems, token string, err error) {
+	s := &a.search
+	if err != nil {
+		log.Printf("search: loading more results: %v", err)
+		if errors.Is(err, youtube.ErrUnreachable) || errors.Is(err, context.DeadlineExceeded) {
+			s.more, s.moreErr = token, err.Error()
+		}
+		return
 	}
-	if len(ytm) == 0 {
-		return sc
+	if s.params != "" {
+		s.items = append(s.items, more.items...)
+		if len(more.items) > 0 {
+			s.more = more.next
+		}
+		return
 	}
-	merged := make([]youtube.MusicItem, len(ytm))
-	copy(merged, ytm)
+	shown := len(s.items)
+	s.ytm.items = append(s.ytm.items, more.items...)
+	a.applySearchResults()
+	// A page that added no row would have the list, still at its end, ask for
+	// the one after it at once, and so on to the last.
+	if len(s.items) > shown {
+		s.more = more.next
+	}
+}
+
+// mixedResults are the rows of a search of everything: what YouTube Music
+// found, without the kinds that only share a word with a song (see
+// besideMusic), then the tracks only SoundCloud has that the query names. Its
+// search also returns tracks that match in a description or a tag. When one
+// of them alone has an answer, and none is pending, all of it is shown.
+func mixedResults(ytm, sc []youtube.MusicItem, query string, pending bool) []youtube.MusicItem {
+	merged, own := foldSources(ytm, sc)
+	rows := slices.DeleteFunc(slices.Clone(merged), besideMusic)
+	if len(rows) == 0 {
+		rows = merged
+	}
+	if len(rows) > 0 || pending {
+		own = namedTracks(own, query)
+	}
+	return append(rows, own...)
+}
+
+// filteredResults are the rows of a search narrowed to one kind, which holds
+// nothing else. YouTube Music's pages go on, so what only SoundCloud has is
+// spread among the rows rather than left below the last.
+func filteredResults(ytm, sc []youtube.MusicItem) []youtube.MusicItem {
+	merged, own := foldSources(ytm, sc)
+	return interleave(merged, own, soundCloudEvery)
+}
+
+// besideMusic says whether a search result is a person's profile, a podcast
+// or an episode of one. YouTube Music adds them to every search, whatever they
+// are about; each has a filter that asks for them.
+func besideMusic(item youtube.MusicItem) bool {
+	switch target := item.Target(); {
+	case item.Kind == media.KindEpisode, target.Kind == youtube.TargetPodcast:
+		return true
+	case target.Kind == youtube.TargetArtist:
+		// A profile opens as an artist does; only its byline tells them apart.
+		kind, _, _ := strings.Cut(item.Subtitle, " • ")
+		return kind == "Profile"
+	}
+	return false
+}
+
+// namedTracks are the tracks whose title and artist hold every word of the
+// query, those by the artist it names first.
+func namedTracks(tracks []youtube.MusicItem, query string) []youtube.MusicItem {
+	words := searchWords(query)
+	var byArtist, others []youtube.MusicItem
+	for _, track := range tracks {
+		artist := searchWords(track.Artist)
+		switch {
+		case !startsWords(append(searchWords(track.Title), artist...), words):
+		case startsWords(artist, words) || startsWords(words, artist):
+			byArtist = append(byArtist, track)
+		default:
+			others = append(others, track)
+		}
+	}
+	return append(byArtist, others...)
+}
+
+// foldSources folds two providers' search results together. A track YouTube
+// Music returned keeps its place and gains a SoundCloud reference when a
+// SoundCloud track is the same recording; own are the SoundCloud tracks that
+// match nothing. Titles, artists and artwork stay YouTube Music's, which are
+// the cleaner ones. A track the app cannot be sure of is left as two rows.
+func foldSources(ytm, sc []youtube.MusicItem) (merged, own []youtube.MusicItem) {
+	merged = slices.Clone(ytm)
 	matched := make([]bool, len(merged))
-	var own []youtube.MusicItem
 	for _, track := range sc {
 		if !track.IsTrack() {
 			continue
@@ -230,7 +315,7 @@ func mergeProviders(ytm, sc []youtube.MusicItem) []youtube.MusicItem {
 		matched[index] = true
 		merged[index] = addSourceRef(merged[index], track)
 	}
-	return interleave(merged, own, soundCloudEvery)
+	return merged, own
 }
 
 // soundCloudEvery is how many YouTube Music rows come before each row of a
@@ -238,9 +323,7 @@ func mergeProviders(ytm, sc []youtube.MusicItem) []youtube.MusicItem {
 const soundCloudEvery = 3
 
 // interleave puts one of extra after every `every` rows of items, in order, and
-// the ones left over after the last row. Appending them all at the end would
-// leave them below every row YouTube Music returned, and its pages go on, so
-// the listener would never reach them.
+// the ones left over after the last row.
 func interleave(items, extra []youtube.MusicItem, every int) []youtube.MusicItem {
 	if len(extra) == 0 {
 		return items

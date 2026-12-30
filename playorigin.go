@@ -94,8 +94,6 @@ func (a *app) pageOrigin() meirosync.Origin {
 		return meirosync.Origin{Kind: meirosync.OriginPlaylist, ID: id, Name: name}
 	case routeArtist:
 		return meirosync.Origin{Kind: meirosync.OriginArtist, ID: id, Name: name}
-	case routeMBArtist:
-		return meirosync.Origin{Kind: meirosync.OriginArtist, ID: id}
 	case routeDownloads:
 		return meirosync.Origin{Kind: meirosync.OriginDownloads}
 	case routeHistory:
