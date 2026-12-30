@@ -301,10 +301,10 @@ func TestKeyboardPlayerTabsAndQueue(t *testing.T) {
 	tt.Key(0, ui.KeyHome)
 	tt.Key(0, ui.KeyDown)
 	tt.Key(ui.Shift, ui.KeyF10)
-	if !tt.Focused("Move up") {
+	// Track b is next already: nothing goes above the track playing.
+	if !tt.Focused("Move down") {
 		t.Fatal("the selected queue track's menu did not take focus")
 	}
-	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyDown)
 	if !tt.Focused("Remove from queue") {
 		t.Fatal("Down did not reach Remove from queue")

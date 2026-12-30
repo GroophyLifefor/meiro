@@ -105,13 +105,15 @@ func Rail(c *ui.Context, spec RailSpec) RailEvent {
 				}
 			})
 		}
-		ui.Box(c).Height(16)
-		for _, item := range spec.Items {
-			if navItem(c, item, item.ID == spec.Selected, expanded, fade, railWidth) {
-				event.Item = item.ID
+		ui.Box(c).Height(16).Shrink(0)
+		// In a short window the destinations scroll, and the footer stays.
+		ui.Scroll(c.Key("rail-items")).Grow(1).MinHeight(0).Width(railWidth).Gap(4).AlignItems(ui.Start).Children(func() {
+			for _, item := range spec.Items {
+				if navItem(c, item, item.ID == spec.Selected, expanded, fade, railWidth) {
+					event.Item = item.ID
+				}
 			}
-		}
-		ui.Spacer(c)
+		})
 		for _, item := range spec.Footer {
 			if navItem(c, item, item.ID == spec.Selected, expanded, fade, railWidth) {
 				event.Item = item.ID

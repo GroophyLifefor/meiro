@@ -45,6 +45,8 @@ type nowPlayingState struct {
 	queueSelection       ui.Selection[string]
 	queueSelectionAnchor int
 	queueSelectionCursor int
+	// played are the songs the queue's list shows above the current one.
+	played playedMemo
 	// queueFollow is the track the queue's list last scrolled to.
 	queueFollow  string
 	volumeHeld   bool
@@ -335,32 +337,21 @@ func (a *app) queueSourceLine(c *ui.Context, compact bool) {
 	})
 }
 
-// queueRowKey is the list identity of a queue row, including repeated
-// occurrences of the same track. The divider has an identity of its own.
-func queueRowKey(q *queue, row int) string {
-	if q.isDivider(row) {
-		return "queue-recommendations"
-	}
-	if index, ok := q.trackAt(row); ok {
-		return itemKey("queue", q.at(index)) + "#" + strconv.Itoa(index)
-	}
-	return ""
-}
-
 // selectQueueRow applies a modifier-click to the queue's multi-selection.
 func (a *app) selectQueueRow(index int, mods ui.Modifiers) {
-	row := a.queue.rowOf(index)
-	key := queueRowKey(&a.queue, row)
+	rows := a.queueRows()
+	row := rows.rowOf(index)
+	key := rows.key(row)
 	if mods&ui.Shift != 0 {
 		anchor := a.nowPlaying.queueSelectionAnchor
-		if anchor < 0 || anchor >= a.queue.len() {
+		if anchor < a.queue.index || anchor >= a.queue.len() {
 			a.nowPlaying.queueSelection.Clear()
 			a.nowPlaying.queueSelection.Add(key)
 			a.nowPlaying.queueSelectionAnchor = index
 		} else {
 			a.nowPlaying.queueSelection.Clear()
 			for i := min(anchor, index); i <= max(anchor, index); i++ {
-				a.nowPlaying.queueSelection.Add(queueRowKey(&a.queue, a.queue.rowOf(i)))
+				a.nowPlaying.queueSelection.Add(rows.key(rows.rowOf(i)))
 			}
 		}
 	} else {
@@ -377,7 +368,8 @@ func (a *app) selectQueueRow(index int, mods ui.Modifiers) {
 	a.nowPlaying.queueSelectionCursor = row
 }
 
-// queueView lists the tracks of the queue, with the current one picked out.
+// queueView lists the songs played before, faded, then the queue from its
+// current track, which is picked out, on.
 func (a *app) queueView(c *ui.Context, compact bool) {
 	sc := m3.Of(c).Scheme
 	q := &a.queue
@@ -439,35 +431,53 @@ func (a *app) queueView(c *ui.Context, compact bool) {
 		return
 	}
 	list := &a.nowPlaying.queueList
+	played, rows := a.playedSongs(), a.queueRows()
 	// A press in a row can replace the queue while the list still asks about
 	// a row of the one before, so every question checks the row is there.
-	list.Key = func(row int) any { return queueRowKey(q, row) }
+	list.Key = func(row int) any {
+		if row < len(played) {
+			return songKey(played[row].item, songOptions{list: "played", position: played[row].place})
+		}
+		return rows.key(row)
+	}
 	list.Selection = &a.nowPlaying.queueSelection
 	list.Selected = &a.nowPlaying.queueSelectionCursor
 	list.MenuKeepsSelection = true
 	list.Label = func(row int) string {
-		if q.isDivider(row) {
+		if row < len(played) {
+			return played[row].item.Title
+		}
+		if rows.isDivider(row) {
 			return "Auto-play recommendations"
 		}
-		if index, ok := q.trackAt(row); ok {
+		if index, ok := rows.trackAt(row); ok {
 			return q.at(index).Title
 		}
 		return ""
 	}
-	list.Header = q.isDivider
+	list.Header = rows.isDivider
 	// Rows drag to a new place in the queue; the divider between chosen and
 	// generated tracks is not draggable itself.
 	list.Reorder = a.moveQueue
 	if a.nowPlaying.queueFollow != a.current.Key() {
 		a.nowPlaying.queueFollow = a.current.Key()
-		list.ScrollTo(q.rowOf(q.index), ui.Start)
+		// The last songs played stay in sight above the current one.
+		above := 2
+		if compact {
+			above = 1
+		}
+		list.ScrollTo(max(rows.rowOf(q.index)-above, 0), ui.Start)
 	}
 	listBottomPadding := float32(16)
 	if compact {
 		listBottomPadding = 4
 	}
-	view := ui.List(c, list, q.rows(), func(row int) {
-		index, ok := q.trackAt(row)
+	view := ui.List(c, list, rows.len(), func(row int) {
+		if row < len(played) {
+			a.playedRow(c, played[row], compact)
+			return
+		}
+		index, ok := rows.trackAt(row)
 		if !ok {
 			// Center the heading between the visible rows, including the next row's artwork inset.
 			height := float32(40)
@@ -483,7 +493,18 @@ func (a *app) queueView(c *ui.Context, compact bool) {
 		}
 		a.songRow(c, q.at(index), q.items, songOptions{list: "queue", position: index, compact: compact, doublePress: true})
 	}).Grow(1).Padding(0, 8, listBottomPadding).FocusRing(false)
-	if index, ok := q.trackAt(a.nowPlaying.queueSelectionCursor); ok {
+	cursor := a.nowPlaying.queueSelectionCursor
+	if cursor >= 0 && cursor < len(played) {
+		song := played[cursor]
+		if view.Submitted() {
+			a.replay(song.item)
+		}
+		if list.Shortcut(c, ui.Shift, ui.KeyF10) {
+			a.menu.show(songKey(song.item, songOptions{list: "played", position: song.place}), false, 0, 0)
+			c.Invalidate()
+		}
+	}
+	if index, ok := rows.trackAt(cursor); ok {
 		if view.Submitted() {
 			a.clearQueueSelection()
 			a.playQueueAt(index)

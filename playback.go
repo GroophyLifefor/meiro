@@ -313,7 +313,7 @@ func (a *app) enqueue(item youtube.MusicItem, playNext bool) {
 
 // moveQueue carries out a drag in the queue's list.
 func (a *app) moveQueue(rows []int, to int) {
-	if a.queue.moveRows(rows, to) {
+	if a.queueRows().move(rows, to) {
 		a.queueChanged()
 	}
 }
@@ -336,12 +336,13 @@ func (a *app) removeFromQueue(index int) {
 // leaving out the track playing and the recommendations divider.
 func (a *app) selectedQueueIndices() []int {
 	var indices []int
-	for row := a.queue.rows() - 1; row >= 0; row-- {
-		index, ok := a.queue.trackAt(row)
+	rows := a.queueRows()
+	for row := rows.len() - 1; row >= 0; row-- {
+		index, ok := rows.trackAt(row)
 		if !ok || index == a.queue.index {
 			continue
 		}
-		if a.nowPlaying.queueSelection.Has(queueRowKey(&a.queue, row)) {
+		if a.nowPlaying.queueSelection.Has(rows.key(row)) {
 			indices = append(indices, index)
 		}
 	}

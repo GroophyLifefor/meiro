@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.24] - 2026-12-30
+
+### Added
+
+- **The search bar remembers.** Pressing the empty bar, on any page, lists your recent searches, to run again or to remove. While you type, songs you have listened to come first, above what YouTube Music offers, and they are found without a network and without Turkish letters too ("sarki" finds "Şarkı").
+- **Listening history is in the side menu.** It was only reachable from deep inside Settings.
+- **The queue shows what you played.** The songs this computer really played are above the current one, faded, and stay there when you start another list. Double-click one to hear it again; the queue goes on after it. The earlier songs of a list started in its middle, which never played, are no longer shown there.
+
+### Fixed
+
+- In a short window the side menu scrolls, and Settings no longer falls off its end.
+
 ## [0.4.23] - 2026-12-27
 
 ### Fixed

@@ -36,8 +36,12 @@ type songOptions struct {
 	// note is a muted line under the subtitle, such as when and where a play
 	// of the listening history happened. A row with one is taller.
 	note string
-	// dim fades the whole row, for a play the stats do not count.
+	// dim fades the whole row, for a play the stats do not count, or one that
+	// is over.
 	dim bool
+	// played is a song played before, above the queue: it is never the one
+	// playing, and choosing it plays it again without giving up the queue.
+	played bool
 }
 
 // songKey identifies a row of a song in its list, for the element tree and
@@ -50,7 +54,7 @@ func songKey(item youtube.MusicItem, o songOptions) string {
 // queue, which can hold the same song twice, it is the place that plays; in
 // every other list it is the song playing, by its own ID.
 func (a *app) playingRow(item youtube.MusicItem, o songOptions) bool {
-	if !item.IsTrack() {
+	if !item.IsTrack() || o.played {
 		return false
 	}
 	if o.list == "queue" {
@@ -66,8 +70,13 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 	sc := m3.Of(c).Scheme
 	isSong := item.IsTrack()
 	playing := a.playingRow(item, o)
-	selected := o.list == "queue" && a.nowPlaying.queueSelection.Has(queueRowKey(&a.queue, a.queue.rowOf(o.position)))
-	queueCursor := o.list == "queue" && a.nowPlaying.queueList.Focused(c) && a.nowPlaying.queueSelectionCursor == a.queue.rowOf(o.position)
+	selected, queueCursor := false, false
+	if o.list == "queue" {
+		rows := a.queueRows()
+		queueRow := rows.rowOf(o.position)
+		selected = a.nowPlaying.queueSelection.Has(rows.key(queueRow))
+		queueCursor = a.nowPlaying.queueList.Focused(c) && a.nowPlaying.queueSelectionCursor == queueRow
+	}
 	key := songKey(item, o)
 	height, artSize, padding, gap, iconSize := float32(rowHeight), float32(48), float32(8), float32(12), float32(24)
 	titleRole, subtitleRole := m3.BodyLarge, m3.BodyMedium
@@ -209,7 +218,7 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 			Icon: m3.IconMore, Label: "More options for " + item.Title, Key: key + "-menu",
 			Container: menuContainer,
 		})
-		if !main.FocusVisible() && !menuButton.FocusVisible() && !a.menu.opened(key) && (!hovered || o.list == "queue") {
+		if !main.FocusVisible() && !menuButton.FocusVisible() && !a.menu.opened(key) && (!hovered || o.list == "queue" || o.played) {
 			menuButton.Opacity(0).PassThrough()
 		}
 	})
@@ -249,6 +258,8 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 		switch {
 		case o.list == "queue":
 			a.playQueueAt(o.position)
+		case o.played:
+			a.replay(item)
 		case o.related:
 			a.playAs(meirosync.Origin{Kind: meirosync.OriginRelated}, item, queue, o.position, youtube.UpNextOptions{}, "Related")
 		case o.track >= 0:

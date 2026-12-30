@@ -232,7 +232,8 @@ func (a *app) queueMenuItems(c *ui.Context, index int, close func()) {
 	if index == q.index || index >= q.len() {
 		return
 	}
-	if index > 0 {
+	if index > q.index+1 {
+		// Nothing goes above the track playing, which only played songs are.
 		m3.MenuItem(c, "Move up", m3.IconExpandLess).OnClick(func() {
 			a.shiftInQueue(index, -1)
 			close()

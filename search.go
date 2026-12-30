@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -30,6 +31,9 @@ const (
 	// bar lists, as YouTube Music's own panel does.
 	suggestQueries = 6
 	suggestItems   = 5
+	// suggestListened bounds the songs the listener played that the panel
+	// leads with.
+	suggestListened = 4
 	// searchPlaceholder names what a search finds.
 	searchPlaceholder = "Search songs, albums, artists, podcasts"
 )
@@ -71,6 +75,11 @@ type searchState struct {
 	suggestions youtube.SearchSuggestions
 	suggest     task
 	suggestOpen bool
+	// listened are the songs of the history that match the text being typed.
+	// suggestRecent shows the recent searches in the panel instead, as it
+	// does from the press on the bar until something is typed.
+	listened      []youtube.MusicItem
+	suggestRecent bool
 }
 
 // runSearch searches for query with the filter given. It is the only way a
@@ -397,9 +406,12 @@ func (a *app) suggestSearches(query string) {
 	query = strings.TrimSpace(query)
 	a.cancelSuggestions()
 	if query == "" {
+		// The field was emptied by hand: back to the recent searches.
+		a.showRecentSearches()
 		return
 	}
 	a.search.suggestOpen = true
+	a.search.listened = listenedMatches(a.history, query, suggestListened)
 	client := a.client()
 	startTask(a, &a.search.suggest, suggestDelay+suggestTimeout, func(ctx context.Context) (*youtube.SearchSuggestions, error) {
 		if err := a.sleep(ctx, suggestDelay); err != nil {
@@ -420,7 +432,18 @@ func (a *app) suggestSearches(query string) {
 func (a *app) cancelSuggestions() {
 	a.search.suggest.stop()
 	a.search.suggestions = youtube.SearchSuggestions{}
-	a.search.suggestOpen = false
+	a.search.listened = nil
+	a.search.suggestOpen, a.search.suggestRecent = false, false
+}
+
+// showRecentSearches opens the panel under the bar on the searches made
+// before. The search page lists them itself until its first search.
+func (a *app) showRecentSearches() {
+	r, _ := a.route()
+	if len(a.settings.Recent) == 0 || r.id == routeSearch && a.search.submitted == "" {
+		return
+	}
+	a.search.suggestOpen, a.search.suggestRecent = true, true
 }
 
 // searchBar is the field every page searches from, in the top bar. Submitting
@@ -446,65 +469,143 @@ func (a *app) searchBar(c *ui.Context) ui.Element {
 	case result.Cleared:
 		a.search.query = ""
 		a.cancelSuggestions()
+		a.showRecentSearches()
 	case result.Changed:
 		a.suggestSearches(a.search.query)
+	case result.Pressed && !a.search.suggestOpen:
+		a.showRecentSearches()
 	}
 	return bar
 }
 
-// searchSuggestions shows under the bar what YouTube Music offers for the text
-// being typed: the completed queries, and the items it already matches.
-// Choosing either searches what it names.
+// searchSuggestions shows under the bar the recent searches, until something is
+// typed, and then what matches the text: the songs the listener has played,
+// the queries YouTube Music completes it to, and the items it finds.
 func (a *app) searchSuggestions(c *ui.Context, bar ui.Element) {
 	s := &a.search
-	if !s.suggestOpen || strings.TrimSpace(s.query) == "" {
+	if !s.suggestOpen {
+		return
+	}
+	if s.suggestRecent {
+		a.recentSearchesPanel(c, bar)
+		return
+	}
+	if strings.TrimSpace(s.query) == "" {
 		return
 	}
 	queries := s.suggestions.Queries
 	if len(queries) > suggestQueries {
 		queries = queries[:suggestQueries]
 	}
-	items := s.suggestions.Items
-	if len(items) > suggestItems {
-		items = items[:suggestItems]
+	listened := s.listened
+	items := make([]youtube.MusicItem, 0, suggestItems)
+	for _, item := range s.suggestions.Items {
+		if len(items) < suggestItems && (!item.IsTrack() || indexOf(listened, item.Key()) < 0) {
+			items = append(items, item)
+		}
 	}
-	if len(queries) == 0 && len(items) == 0 {
+	if len(listened) == 0 && len(queries) == 0 && len(items) == 0 {
 		return
 	}
-	width := bar.Bounds().W
-	if width < 320 {
-		width = 320
-	}
-	ui.PopoverBase(c, bar, &s.suggestOpen, func(panel ui.Element) {
+	a.searchPanel(c, bar, func() {
+		tracks := slices.Clone(listened)
+		for _, item := range items {
+			if item.IsTrack() {
+				tracks = append(tracks, item)
+			}
+		}
+		if len(listened) > 0 {
+			searchPanelHeading(c, "You listened to")
+			for i, item := range listened {
+				a.suggestionItem(c, item, tracks, i)
+			}
+		}
+		if len(listened) > 0 && len(queries)+len(items) > 0 {
+			searchPanelDivider(c)
+		}
+		for _, query := range queries {
+			a.suggestionRow(c, query)
+		}
+		if len(queries) > 0 && len(items) > 0 {
+			searchPanelDivider(c)
+		}
+		for i, item := range items {
+			a.suggestionItem(c, item, tracks, len(listened)+i)
+		}
+	})
+}
+
+// searchPanel is the panel under the search bar.
+func (a *app) searchPanel(c *ui.Context, bar ui.Element, content func()) {
+	width := max(bar.Bounds().W, 320)
+	ui.PopoverBase(c, bar, &a.search.suggestOpen, func(panel ui.Element) {
 		sc := m3.Of(c).Scheme
 		panel.Key("search-suggestions").Width(width).Padding(8).Gap(2).Radius(m3.Large).Margin(8, 0, 0, 0).
 			Background(sc.SurfaceContainerHigh).TextColor(sc.OnSurface)
 		m3.Elevation(c, panel, 3)
+		// A short window scrolls the panel rather than cutting it off.
+		_, window := c.Size()
+		room := max(window-bar.Bounds().Y-bar.Bounds().H-32, 160)
 		panel.Children(func() {
-			for _, query := range queries {
-				a.suggestionRow(c, query)
-			}
-			if len(queries) > 0 && len(items) > 0 {
-				ui.Box(c).Height(1).FillWidth().Margin(8, 8).Background(sc.OutlineVariant)
-			}
-			var tracks []youtube.MusicItem
-			for _, item := range items {
-				if item.IsTrack() {
-					tracks = append(tracks, item)
-				}
-			}
-			for i, item := range items {
-				a.suggestionItem(c, item, tracks, i)
-			}
+			ui.Scroll(c.Key("search-panel-rows")).MaxHeight(room - 16).Gap(2).Children(content)
 		})
 	})
+}
+
+func searchPanelHeading(c *ui.Context, text string) {
+	m3.Text(c, m3.LabelMedium, text).Padding(6, 12, 4).Shrink(0).TextColor(m3.Of(c).Scheme.OnSurfaceVariant)
+}
+
+func searchPanelDivider(c *ui.Context) {
+	ui.Box(c).Height(1).Shrink(0).Margin(8, 8).Background(m3.Of(c).Scheme.OutlineVariant)
+}
+
+// recentSearchesPanel is the panel under the search bar before anything is
+// typed: the searches made before, each of which can be forgotten.
+func (a *app) recentSearchesPanel(c *ui.Context, bar ui.Element) {
+	if len(a.settings.Recent) == 0 {
+		return
+	}
+	a.searchPanel(c, bar, func() {
+		searchPanelHeading(c, "Recent searches")
+		for _, query := range slices.Clone(a.settings.Recent) {
+			switch chosen, removed := recentSearchRow(c, query, m3.MinTarget, 12); {
+			case removed:
+				a.forgetSearch(query)
+			case chosen:
+				a.runSearchFrom(query)
+			}
+		}
+	})
+}
+
+// recentSearchRow is one search made before, with a button that forgets it. It
+// reports whether the search was chosen and whether it was forgotten.
+func recentSearchRow(c *ui.Context, query string, height, padding float32) (chosen, removed bool) {
+	sc := m3.Of(c).Scheme
+	row := ui.ButtonBase(c.Key("recent-" + query))
+	row.Height(height).Shrink(0).Padding(0, 4, 0, padding).Gap(padding).AlignItems(ui.Center).Radius(m3.Medium).
+		Cursor(ui.CursorPointer).Label(query).
+		Background(m3.StateFill(ui.Transparent, sc.OnSurface, row.Hovered(), row.Pressed(), row.FocusVisible()))
+	row.Children(func() {
+		ui.Icon(c, m3.IconHistory).FontSize(20).TextColor(sc.OnSurfaceVariant)
+		m3.Text(c, m3.BodyLarge, query).Grow(1).MinWidth(0).SingleLine().Tooltip(query).TextColor(sc.OnSurface)
+		removed = m3.IconButton(c, m3.IconButtonSpec{Icon: m3.IconClose, Label: "Remove " + query, Size: m3.ExtraSmall32, Key: "forget-" + query}).Clicked()
+	})
+	return row.Clicked() && !removed, removed
+}
+
+// forgetSearch takes a search out of the recent ones.
+func (a *app) forgetSearch(query string) {
+	a.settings.Forget(query)
+	a.saveSettings()
 }
 
 // suggestionRow is one completed query of the panel under the search bar.
 func (a *app) suggestionRow(c *ui.Context, query string) {
 	sc := m3.Of(c).Scheme
 	row := ui.ButtonBase(c.Key("suggestion-" + query))
-	row.Height(m3.MinTarget).PaddingX(12).Gap(12).AlignItems(ui.Center).Radius(m3.Medium).
+	row.Height(m3.MinTarget).Shrink(0).PaddingX(12).Gap(12).AlignItems(ui.Center).Radius(m3.Medium).
 		Cursor(ui.CursorPointer).Label(query).
 		Background(m3.StateFill(ui.Transparent, sc.OnSurface, row.Hovered(), row.Pressed(), row.FocusVisible()))
 	row.Children(func() {
@@ -526,7 +627,7 @@ func (a *app) suggestionItem(c *ui.Context, item youtube.MusicItem, tracks []you
 	sc := m3.Of(c).Scheme
 	key := "suggestion-item-" + strconv.Itoa(position)
 	row := ui.ButtonBase(c.Key(key))
-	row.Height(56).Padding(8, 8).Gap(12).Radius(m3.Medium).AlignItems(ui.Center).
+	row.Height(56).Shrink(0).Padding(8, 8).Gap(12).Radius(m3.Medium).AlignItems(ui.Center).
 		Cursor(ui.CursorPointer).Label(item.Title).
 		Background(m3.StateFill(ui.Transparent, sc.OnSurface, row.Hovered(), row.Pressed(), row.FocusVisible()))
 	var menuAnchor ui.Element
@@ -648,8 +749,7 @@ func (a *app) searchLanding(c *ui.Context) {
 			})
 			switch {
 			case removed:
-				a.settings.Forget(query)
-				a.saveSettings()
+				a.forgetSearch(query)
 			case row.Clicked():
 				a.runSearch(query, "")
 			}

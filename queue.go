@@ -182,6 +182,15 @@ func (q *queue) insert(item youtube.MusicItem, playNext, autoPlay bool) {
 	}
 }
 
+// insertNow adds a chosen track after the current one and makes it the current
+// one. What was to play next still is.
+func (q *queue) insertNow(item youtube.MusicItem, autoPlay bool) {
+	next := q.playNext
+	q.insert(item, true, autoPlay)
+	q.playNext = next
+	q.moveTo(min(q.index+1, len(q.items)-1))
+}
+
 // remove drops the track at index, which must not be the current one. The
 // current place, the play-next mark and the boundary of the generated tracks
 // follow. It reports whether anything was removed.
@@ -489,35 +498,40 @@ func (q *queue) moveRows(rows []int, to int) bool {
 	if q.hasDivider() && to > q.recStart {
 		toIndex--
 	}
-	current := q.current()
-	moved := reorder(q.items, indices, toIndex)
-	index := slices.IndexFunc(moved, func(item youtube.MusicItem) bool { return item.Key() == current.Key() })
+	// The queue can hold a song twice, so the places are followed rather than
+	// the songs.
+	places := make([]int, len(q.items))
+	for i := range places {
+		places[i] = i
+	}
+	places = reorder(places, indices, toIndex)
+	index := slices.Index(places, q.index)
 	if index < 0 {
 		return false
 	}
-	q.items, q.index = moved, index
-	q.recStart = -1
-	if len(q.generated) > 0 {
-		q.recStart = slices.IndexFunc(moved, func(item youtube.MusicItem) bool {
-			_, ok := q.generated[item.Key()]
-			return ok
-		})
+	moved, boundary := make([]youtube.MusicItem, len(places)), -1
+	for i, place := range places {
+		moved[i] = q.items[place]
+		if _, ok := q.generated[moved[i].Key()]; ok && boundary < 0 && q.recStart >= 0 && place >= q.recStart {
+			boundary = i
+		}
 	}
+	q.items, q.index, q.recStart = moved, index, boundary
 	return true
 }
 
 // reorder moves the items at indices, in any order, to before index to, a
 // place in items as they stand before the move, and returns the result in a
 // new slice.
-func reorder(items []youtube.MusicItem, indices []int, to int) []youtube.MusicItem {
+func reorder[T any](items []T, indices []int, to int) []T {
 	at := make(map[int]struct{}, len(indices))
 	for _, index := range indices {
 		if index >= 0 && index < len(items) {
 			at[index] = struct{}{}
 		}
 	}
-	moving := make([]youtube.MusicItem, 0, len(at))
-	rest := make([]youtube.MusicItem, 0, len(items))
+	moving := make([]T, 0, len(at))
+	rest := make([]T, 0, len(items))
 	for i, item := range items {
 		if _, ok := at[i]; ok {
 			moving = append(moving, item)

@@ -177,6 +177,8 @@ func (a *app) rowOrigin(item youtube.MusicItem, o songOptions) meirosync.Origin 
 	switch {
 	case o.related:
 		return meirosync.Origin{Kind: meirosync.OriginRelated}
+	case o.played:
+		return meirosync.Origin{Kind: meirosync.OriginHistory}
 	case o.list == "queue":
 		return a.queue.originOf(item.Key())
 	}

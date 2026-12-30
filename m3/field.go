@@ -30,6 +30,8 @@ type SearchSpec struct {
 type SearchResult struct {
 	// Focused is true while the bar or one of its controls owns focus.
 	Focused bool
+	// Pressed is the bar pressed, on its text or around it.
+	Pressed bool
 	// Submitted is Enter pressed: the one moment a search should run.
 	Submitted bool
 	Changed   bool
@@ -96,6 +98,10 @@ func SearchBar(c *ui.Context, spec SearchSpec) (SearchResult, ui.Element) {
 	// focuses the field, as a press on the text does.
 	if bar.Clicked() {
 		input.Focus()
+		result.Pressed = true
+	}
+	if input.Clicked() {
+		result.Pressed = true
 	}
 	result.Focused = bar.FocusWithin()
 	return result, bar

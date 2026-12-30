@@ -232,7 +232,9 @@ func appRoutes() []route {
 			view: (*app).downloadsPage,
 		},
 		{
-			id: routeHistory, pattern: "/history", title: "Listening history", heading: heading("Listening history"), nav: routeSettings, bare: true,
+			id: routeHistory, pattern: "/history", title: "Listening history",
+			rail:    &railEntry{label: "History", icon: m3.IconHistory, filled: m3.IconHistory},
+			heading: heading("Listening history"), nav: routeHistory, bare: true,
 			view: (*app).historyPage, open: (*app).openHistory,
 		},
 		{
