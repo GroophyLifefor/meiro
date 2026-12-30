@@ -18,6 +18,8 @@ import (
 type gameServer struct {
 	sessions []meirosync.GameSession
 	lists    int
+	// pushes counts the lists of songs sent.
+	pushes int
 }
 
 func (s *gameServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -36,6 +38,9 @@ func (s *gameServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		s.sessions = append(s.sessions, body.Sessions...)
 		_, _ = w.Write([]byte(`{"accepted":[]}`))
+	case "/api/v1/sync/libraries":
+		s.pushes++
+		_, _ = w.Write([]byte(`{}`))
 	default:
 		http.NotFound(w, r)
 	}
@@ -89,5 +94,39 @@ func TestGamesCanBeTurnedOff(t *testing.T) {
 	a.noteGames()
 	if a.settings.Games || looks != 1 {
 		t.Errorf("turned off, Games is %v and it looked %d times", a.settings.Games, looks)
+	}
+}
+
+// With sending by itself off nothing goes until the user presses Sync now.
+func TestSyncNowSendsWithAutomaticOff(t *testing.T) {
+	server := &gameServer{}
+	ts := httptest.NewServer(server)
+	defer ts.Close()
+	a := signedInTo(t, ts.URL)
+	a.settings.SyncEnabled = false
+	at := time.Now().Add(-time.Hour)
+	for i := range 5 {
+		a.games.recorder.Observe(at.Add(time.Duration(i)*time.Minute), games.Snapshot{Processes: []games.Process{{Program: "osu!"}}})
+	}
+	a.games.recorder.Stop()
+	a.syncNow()
+	a.syncGames()
+	if server.pushes != 0 || len(server.sessions) != 0 {
+		t.Fatalf("sent by itself: %d deliveries, %d games", server.pushes, len(server.sessions))
+	}
+	if _, err := a.libraries.Create("Mine"); err != nil {
+		t.Fatal(err)
+	}
+	a.router.Push("/settings")
+	tt := ui.NewTester(a.view, 1000, 9000)
+	tt.Frame()
+	if err := tt.Click("Sync now"); err != nil {
+		t.Fatal(err)
+	}
+	if server.pushes == 0 || len(server.sessions) != 1 {
+		t.Errorf("Sync now sent %d deliveries and %d games", server.pushes, len(server.sessions))
+	}
+	if a.settings.SyncEnabled {
+		t.Error("Sync now turned sending by itself on")
 	}
 }

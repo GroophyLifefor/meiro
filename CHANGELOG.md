@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - The whole highlighted row of a song, a download or a playlist answers a click, not only the part inside its edges.
+- Sync now sends what waits when Send automatically is off, instead of doing nothing.
 - A search with no more results simply ends, instead of saying it could not load more.
 
 ### Removed

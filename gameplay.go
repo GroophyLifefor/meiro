@@ -52,11 +52,18 @@ func (a *app) setGames(on bool) {
 	}
 }
 
-// syncGames sends the sessions that are over and, once a day, reads the list of
-// games. An older server has neither, which is nothing to report.
+// syncGames is sendGames, unless the user turned sending by itself off.
 func (a *app) syncGames() {
+	if a.settings.SyncEnabled {
+		a.sendGames()
+	}
+}
+
+// sendGames sends the sessions that are over and, once a day, reads the list of
+// games. An older server has neither, which is nothing to report.
+func (a *app) sendGames() {
 	g := &a.games
-	if !a.settings.Games || !a.settings.SyncEnabled || a.sync.token == "" || g.load.busy() {
+	if !a.settings.Games || a.sync.token == "" || g.load.busy() {
 		return
 	}
 	client := &meirosync.Client{BaseURL: a.settings.SyncURL, Token: a.sync.token}

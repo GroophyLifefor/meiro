@@ -130,12 +130,19 @@ func (a *app) loadSyncToken() {
 	})
 }
 
-// syncNow sends what waits, off the main thread, if a delivery is not already
-// on its way and an account is signed in. A failure leaves everything in the
-// queue for the next try.
+// syncNow sends what waits, unless the user turned sending by itself off.
 func (a *app) syncNow() {
+	if a.settings.SyncEnabled {
+		a.sendWaiting()
+	}
+}
+
+// sendWaiting sends what waits, off the main thread, if a delivery is not
+// already on its way and an account is signed in. A failure leaves everything
+// in the queue for the next try.
+func (a *app) sendWaiting() {
 	s := &a.sync
-	if !a.settings.SyncEnabled || s.token == "" || s.push.busy() {
+	if s.token == "" || s.push.busy() {
 		return
 	}
 	client := &meirosync.Client{BaseURL: a.settings.SyncURL, Token: s.token}
@@ -596,20 +603,22 @@ func (a *app) syncAccount(c *ui.Context) {
 		}
 		settingLabel(c, a.settings.SyncEmail, body).Grow(1)
 		if m3.Button(c, m3.ButtonSpec{Label: "Sync now", Kind: m3.Tonal, Size: m3.Medium56, Key: "sync-now", Disabled: s.push.busy()}).Clicked() {
-			a.syncNow()
+			a.sendWaiting()
+			a.sendGames()
 		}
 		if m3.Button(c, m3.ButtonSpec{Label: "Sign out", Kind: m3.Outlined, Size: m3.Medium56, Key: "sync-sign-out"}).Clicked() {
 			a.signOutSync()
 		}
 	})
 	ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-		settingLabel(c, "Send automatically", "Turn off to stop sending; what waits is kept for when it is on again.").Grow(1)
+		settingLabel(c, "Send automatically", "Turn off to send only when you press Sync now; until then it waits on this computer.").Grow(1)
 		on := a.settings.SyncEnabled
 		if m3.Switch(c, &on, "Sync").Changed() {
 			a.settings.SyncEnabled = on
 			a.saveSettings()
 			if on {
 				a.syncNow()
+				a.syncGames()
 			}
 		}
 	})
