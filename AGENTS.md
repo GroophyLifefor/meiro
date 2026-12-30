@@ -18,6 +18,13 @@ A git `pre-push` hook (`.githooks/pre-push`) runs the format check and the
 linters and blocks the push if either fails. Enable it once per clone with
 `git config core.hooksPath .githooks`. Do not bypass it with `--no-verify`.
 
+## Publishing
+
+Never publish to the server's apps page (`meiro-server publish`, or an upload
+on the page) before Murat has said to publish that version. A finished, tested
+and pushed change is not a yes, and neither is a yes to an earlier version.
+Commit, push, then ask.
+
 ## Changelog
 
 A change a user can see adds an entry under `## [Unreleased]` in
